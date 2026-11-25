@@ -1,0 +1,29 @@
+# Serviços da aplicação.
+# Etapa 1: apenas o banco de dados. Backend e frontend serão adicionados
+# na etapa 7 (ver docs/planejamento.md).
+
+services:
+  db:
+    image: postgres:18-alpine
+    container_name: indicadores-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      TZ: America/Recife
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # Volume nomeado: os dados ficam no armazenamento do Docker (fora da
+      # pasta do projeto) e sobrevivem a "docker compose down".
+      # A partir do PostgreSQL 18 o ponto de montagem é /var/lib/postgresql.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:

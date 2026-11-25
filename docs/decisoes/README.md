@@ -1,0 +1,11 @@
+# Registro de decisões técnicas
+
+Cada decisão relevante do projeto é registrada em um arquivo curto, no formato
+ADR (*Architecture Decision Record*): contexto, decisão, alternativas
+consideradas e consequências.
+
+| # | Decisão | Etapa |
+|---|---|---|
+| [001](001-stack.md) | Stack: Django + Django REST Framework e React | 1 |
+| [002](002-postgresql-com-docker.md) | PostgreSQL como único banco, em Docker | 1 |
+| [003](003-configuracao-por-variaveis-de-ambiente.md) | Configuração por variáveis de ambiente | 1 |

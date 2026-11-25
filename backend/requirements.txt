@@ -1,0 +1,11 @@
+# Dependências do backend, com versões fixas para que a instalação seja
+# reproduzível em qualquer máquina.
+
+# Framework web
+Django==6.1.3
+# API REST (passa a ser usado na etapa 5)
+djangorestframework==3.18.3
+# Leitura de configurações a partir de variáveis de ambiente / .env
+django-environ==0.14.0
+# Driver do PostgreSQL (psycopg 3, com binários pré-compilados)
+psycopg[binary]==3.3.9
