@@ -32,6 +32,9 @@ commit.
   4. testes com cobertura, contra um PostgreSQL 18 de verdade.
 - **Dependências separadas:** `requirements.txt` (aplicação) e
   `requirements-dev.txt` (testes e qualidade).
+- **Nenhum segredo no arquivo do CI:** a `DJANGO_SECRET_KEY` é gerada
+  aleatoriamente a cada execução. As credenciais do banco no arquivo são só do
+  PostgreSQL temporário criado para o CI e descartado ao final.
 
 ## Alternativas consideradas
 

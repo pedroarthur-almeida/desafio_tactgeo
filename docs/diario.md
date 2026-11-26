@@ -210,3 +210,26 @@ ainda era só o projeto gerado pelo `startproject`.
   usuários, permissões por papel, upload de arquivos, *signals*): a plataforma
   é pública e só de leitura.
 - `DJANGO_DEBUG` deixou de existir: cada ambiente define o próprio `DEBUG`.
+
+**Primeira execução do CI: falha na checagem de segurança**
+
+O primeiro Pull Request da etapa disparou o CI, que falhou no passo
+"Checagem de segurança para produção":
+
+![Falha do CI: SECRET_KEY com menos de 50 caracteres](imagens/ci-falha-secret-key-curta.png)
+
+- **Causa:** o arquivo do CI definia uma `DJANGO_SECRET_KEY` fixa de 44
+  caracteres. O Django exige pelo menos 50 caracteres aleatórios e emitiu o
+  alerta `security.W009`; como o passo roda com `--fail-level WARNING`, o
+  alerta virou falha.
+- **Por que não apareceu antes:** a simulação local do CI usou a chave do
+  `.env` da máquina, que é longa e aleatória. O ambiente do GitHub era
+  diferente.
+- **Correção:** o CI passou a **gerar uma chave aleatória a cada execução**
+  (`secrets.token_urlsafe(50)`, 67 caracteres), no primeiro passo. Assim,
+  nenhuma chave fica escrita no repositório, e a checagem vale para o CI como
+  valeria em produção. A falha foi reproduzida localmente com a chave antiga e
+  a correção, validada com uma chave gerada.
+- **Lição:** a checagem cumpriu seu papel ao barrar uma chave fraca. E simular
+  o CI localmente não substitui rodá-lo de verdade, porque as variáveis de
+  ambiente podem ser diferentes.

@@ -38,8 +38,8 @@ jobs:
           --health-retries 10
 
     env:
-      # Valores só para o CI; não são segredos reais.
-      DJANGO_SECRET_KEY: chave-apenas-para-o-ci-nao-usar-em-producao
+      # Credenciais do banco temporário do CI (não são segredos reais).
+      # A DJANGO_SECRET_KEY é gerada a cada execução, no primeiro passo.
       POSTGRES_DB: indicadores
       POSTGRES_USER: indicadores
       POSTGRES_PASSWORD: senha-apenas-para-o-ci
@@ -51,6 +51,13 @@ jobs:
         working-directory: backend
 
     steps:
+      # Chave aleatória e forte a cada execução: nenhuma chave fica escrita no
+      # repositório, e a checagem de segurança (que exige 50+ caracteres
+      # aleatórios) vale para o CI como valeria em produção.
+      - name: Gerar DJANGO_SECRET_KEY
+        working-directory: .
+        run: echo "DJANGO_SECRET_KEY=$(python3 -c 'import secrets; print(secrets.token_urlsafe(50))')" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@v5
 
       - uses: actions/setup-python@v6
