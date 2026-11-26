@@ -1,0 +1,12 @@
+# Dependências de desenvolvimento: testes e qualidade de código.
+# Inclui as dependências da aplicação.
+-r requirements.txt
+
+# Testes
+pytest==9.2.0
+pytest-django==4.14.0
+# Medição de cobertura dos testes
+pytest-cov==7.1.0
+
+# Linter e formatador
+ruff==0.17.6

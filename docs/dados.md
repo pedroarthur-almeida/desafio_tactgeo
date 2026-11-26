@@ -356,6 +356,24 @@ enunciado (ver [planejamento](planejamento.md#referências-do-enunciado)):
      município).
 - **Página do município:** todos os indicadores de um município, comparados à
   sua UF e ao Brasil.
+
+### Insights que vão além de mostrar números
+
+O dashboard não deve só exibir indicadores, e sim apontar onde agir. Cada item
+abaixo cruza fontes para produzir uma informação que nenhuma delas dá sozinha:
+
+| Insight | Pergunta que responde | Como é calculado |
+|---|---|---|
+| **Acima do esperado** | Quais municípios têm IDEB maior do que a sua riqueza faria prever? | Diferença entre o IDEB observado e o previsto pelo PIB per capita (regressão sobre todos os municípios). Destaca redes eficientes, cujas práticas podem servir de referência |
+| **Onde a trajetória perde qualidade** | Em que municípios o IDEB mais cai entre os anos iniciais e os anos finais? | Diferença entre as duas etapas, por município |
+| **Prioridade de infraestrutura** | Onde faltam recursos básicos justamente onde o desempenho é baixo? | Quadrantes: % de escolas com o recurso × IDEB |
+| **Comparação com pares** | Como o município está em relação a municípios parecidos? | Posição entre municípios da mesma UF e de porte populacional semelhante |
+| **Distância da meta** | Quem estava longe da meta de 2021 e quanto avançou desde então? | Meta 2021 × IDEB 2021, 2023 e 2025 |
+| **Queda de matrículas** | Onde as matrículas mais caíram entre 2021 e 2025, e em qual rede? | Variação percentual por município e rede |
+| **Variação atípica** | Quais resultados mudaram muito de uma edição para outra? | Variação de 2 pontos ou mais entre edições do IDEB, sinalizada sem juízo de valor |
+
+Cada insight mostra a explicação do cálculo e suas limitações (por exemplo,
+"associação, não causa").
 - **Avisos contextuais:** motivo da ausência de dado (`ND`, `ND*`, `ND***`),
   impacto da pandemia em 2021 e variações atípicas.
 

@@ -1,5 +1,7 @@
 # Plataforma de Indicadores Educacionais e Demográficos
 
+[![CI](https://github.com/pedroarthur-almeida/desafio_tactgeo/actions/workflows/ci.yml/badge.svg)](https://github.com/pedroarthur-almeida/desafio_tactgeo/actions/workflows/ci.yml)
+
 Plataforma que coleta dados públicos do **INEP** e do **IBGE**, trata e relaciona
 essas informações por município, armazena o resultado em **PostgreSQL** e os
 disponibiliza por uma **API REST** e um **dashboard interativo**.
@@ -16,7 +18,9 @@ disponibiliza por uma **API REST** e um **dashboard interativo**.
 - [Arquitetura](#arquitetura)
 - [Stack e decisões técnicas](#stack-e-decisões-técnicas)
 - [Fontes de dados](#fontes-de-dados)
+- [Identidade visual](#identidade-visual)
 - [Como executar](#como-executar)
+- [Testes e qualidade](#testes-e-qualidade)
 - [Estrutura do repositório](#estrutura-do-repositório)
 - [Documentação](#documentação)
 
@@ -36,19 +40,38 @@ IBGE (APIs)    ──┘
    valores ausentes, padroniza e relaciona as fontes pelo código IBGE do
    município e grava no banco. Pode ser executado várias vezes sem duplicar
    dados.
-2. **API REST:** consulta, filtros, detalhes e indicadores agregados.
-3. **Dashboard:** indicadores, gráficos, mapa e filtros por recorte.
+2. **API REST:** consulta, filtros, detalhes e indicadores agregados, somente
+   leitura.
+3. **Dashboard:** indicadores, gráficos, mapa, filtros e insights que apontam
+   onde agir (ver [Insights](docs/dados.md#insights-que-vão-além-de-mostrar-números)).
 
 ## Arquitetura
-
-_Será detalhada ao longo do desenvolvimento._
 
 | Componente | Pasta | Situação |
 |---|---|---|
 | Banco de dados (PostgreSQL 18 em Docker) | `docker-compose.yml` | ✅ |
-| Backend (Django + DRF) | `backend/` | 🟨 projeto configurado |
-| ETL (comandos Django) | `backend/` | ⬜ |
+| Backend (Django + DRF) | `backend/` | 🟨 arquitetura, segurança e testes configurados |
+| ETL (comandos Django) | `backend/apps/ingestao/` | ⬜ |
+| API REST | `backend/apps/*/views.py` | ⬜ |
 | Frontend (React + TypeScript) | `frontend/` | ⬜ |
+
+### Backend
+
+O backend é organizado em **um app por domínio** e em **camadas** com papéis
+fixos ([ADR 006](docs/decisoes/006-arquitetura-do-backend.md)):
+
+| App | Responsabilidade |
+|---|---|
+| `core` | Código compartilhado: usuário, modelo base, utilidades da API |
+| `territorios` | Regiões, UFs e municípios (referência do IBGE) |
+| `educacao` | IDEB e Censo Escolar (INEP) |
+| `socioeconomico` | População e PIB (IBGE) |
+| `ingestao` | ETL: leitura, tratamento, carga e registro das execuções |
+
+As configurações são separadas por ambiente em `backend/config/settings/`
+(`development`, `test`, `production`). Em produção, a aplicação exige HTTPS,
+usa cookies seguros, HSTS e Content Security Policy, e passa no
+`manage.py check --deploy` sem alertas ([ADR 007](docs/decisoes/007-seguranca.md)).
 
 ## Stack e decisões técnicas
 
@@ -58,6 +81,7 @@ _Será detalhada ao longo do desenvolvimento._
 | Backend / API | Python, Django 6.1, Django REST Framework |
 | ETL | Comandos de gerenciamento do Django + pandas |
 | Frontend | React, TypeScript, Vite |
+| Testes e qualidade | pytest, pytest-django, pytest-cov, Ruff, GitHub Actions |
 
 Cada escolha está justificada em [docs/decisoes/](docs/decisoes/README.md).
 
@@ -81,6 +105,12 @@ Alguns achados da análise:
 - a qualidade cai ao longo da trajetória escolar: 6,2 (anos iniciais) → 5,1
   (anos finais) → 4,5 (ensino médio);
 - só 42,5% das escolas públicas têm internet para os alunos (eram 31,5% em 2021).
+
+## Identidade visual
+
+_Definida na etapa 6._ Nome da plataforma, logo, paleta de cores (validada
+para contraste e daltonismo), tipografia e padrões de gráficos serão
+documentados em `docs/identidade-visual.md` e resumidos aqui.
 
 ## Como executar
 
@@ -118,15 +148,20 @@ docker compose up -d --wait
 cd backend
 python -m venv .venv
 # Windows: .venv\Scripts\activate    |    Linux/macOS: source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # aplicação + testes e qualidade
 python manage.py migrate
 ```
+
+Para instalar só o necessário para rodar a aplicação, use `requirements.txt`.
 
 ### 4. Executar
 
 ```bash
 python manage.py runserver
 ```
+
+O `manage.py` usa as configurações de desenvolvimento. Para outro ambiente,
+defina `DJANGO_SETTINGS_MODULE` (ex.: `config.settings.production`).
 
 ### Exploração dos dados (opcional)
 
@@ -140,15 +175,48 @@ python exploracao/analisar_fontes.py
 
 _As instruções do ETL, da API e do frontend serão adicionadas nas próximas etapas._
 
+## Testes e qualidade
+
+Os testes rodam no PostgreSQL (o banco precisa estar no ar). A partir de `backend/`:
+
+```bash
+pytest                 # testes
+pytest --cov           # testes com relatório de cobertura
+pytest --create-db     # recria o banco de testes (após mudar migrations)
+```
+
+Lint e formatação, a partir da raiz:
+
+```bash
+ruff check .
+ruff format .
+```
+
+O **CI** (GitHub Actions, [`.github/workflows/ci.yml`](.github/workflows/ci.yml))
+roda a cada push na `main` e a cada Pull Request: lint, verificação das
+migrations, checagem de segurança de produção e testes com cobertura
+([ADR 008](docs/decisoes/008-testes-qualidade-e-ci.md)).
+
 ## Estrutura do repositório
 
 ```
 .
+├── .github/workflows/       # Integração contínua (GitHub Actions)
 ├── backend/                 # Projeto Django (API e ETL)
+│   ├── apps/
+│   │   ├── core/            # Código compartilhado
+│   │   ├── territorios/     # Regiões, UFs e municípios
+│   │   ├── educacao/        # IDEB e Censo Escolar
+│   │   ├── socioeconomico/  # População e PIB
+│   │   └── ingestao/        # ETL
 │   ├── certs/               # Certificado intermediário do INEP (ver README da pasta)
-│   ├── config/              # Configurações do projeto
+│   ├── config/
+│   │   ├── settings/        # Configurações por ambiente
+│   │   └── urls.py
 │   ├── manage.py
-│   └── requirements.txt
+│   ├── pyproject.toml       # Configuração do pytest e da cobertura
+│   ├── requirements.txt     # Dependências da aplicação
+│   └── requirements-dev.txt # + testes e qualidade
 ├── data/                    # Pasta de dados padrão (configurável por DATA_DIR)
 │   ├── raw/                 # Arquivos baixados das fontes (não versionados)
 │   └── processed/           # Arquivos intermediários (não versionados)
@@ -159,12 +227,13 @@ _As instruções do ETL, da API e do frontend serão adicionadas nas próximas e
 │   └── planejamento.md      # Etapas e checklist do enunciado
 ├── exploracao/              # Scripts de análise exploratória das fontes
 ├── .env.example             # Modelo das variáveis de ambiente
-└── docker-compose.yml
+├── docker-compose.yml
+└── ruff.toml                # Configuração do linter
 ```
 
 ## Documentação
 
 - [Planejamento e checklist do enunciado](docs/planejamento.md)
-- [Dados: fontes, qualidade e conclusões](docs/dados.md)
+- [Dados: fontes, qualidade, conclusões e insights](docs/dados.md)
 - [Diário de desenvolvimento](docs/diario.md)
 - [Decisões técnicas (ADRs)](docs/decisoes/README.md)

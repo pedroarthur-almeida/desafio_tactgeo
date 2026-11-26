@@ -11,3 +11,6 @@ consideradas e consequências.
 | [003](003-configuracao-por-variaveis-de-ambiente.md) | Configuração por variáveis de ambiente | 1 |
 | [004](004-fontes-e-recortes-dos-dados.md) | Fontes e recortes dos dados | 2 |
 | [005](005-certificado-intermediario-inep.md) | Certificado intermediário para o download do INEP | 2 |
+| [006](006-arquitetura-do-backend.md) | Arquitetura do backend: settings por ambiente, apps por domínio, camadas | 3 |
+| [007](007-seguranca.md) | Segurança | 3 |
+| [008](008-testes-qualidade-e-ci.md) | Testes, qualidade de código e integração contínua | 3 |

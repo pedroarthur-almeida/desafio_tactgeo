@@ -150,3 +150,63 @@ tomadas. As decisões de maior impacto têm um registro próprio em
   pasta de dados passou a ser configurável pelo `.env`, com `data/` do
   repositório como padrão, e foi apontada para fora do OneDrive nesta máquina.
   O Django também lê essa configuração, para o ETL da etapa 4 usar o mesmo lugar.
+
+---
+
+## Etapa 3 – Modelagem
+
+### Parte 1: arquitetura do backend (antes dos models)
+
+Antes de criar as tabelas, a estrutura do backend foi revisada com base em
+guias de boas práticas de arquitetura e de segurança para Django. O backend
+ainda era só o projeto gerado pelo `startproject`.
+
+**Feito**
+
+- Configurações separadas por ambiente (`config/settings/`: `base`,
+  `development`, `test`, `production`); `manage.py` usa desenvolvimento e
+  `wsgi`/`asgi` usam produção ([ADR 006](decisoes/006-arquitetura-do-backend.md)).
+- Pasta `apps/` com cinco apps por domínio: `core`, `territorios`, `educacao`,
+  `socioeconomico` e `ingestao`.
+- Modelo de usuário próprio (`core.Usuario`) e modelo base com datas de
+  criação e atualização (`core.ModeloComDatas`).
+- Segurança ([ADR 007](decisoes/007-seguranca.md)): cabeçalhos de segurança,
+  Content Security Policy nativa do Django 6, HTTPS/HSTS/cookies seguros em
+  produção, senha mínima de 12 caracteres e logs de segurança.
+- Testes, qualidade e CI ([ADR 008](decisoes/008-testes-qualidade-e-ci.md)):
+  pytest + pytest-django no PostgreSQL, cobertura, Ruff e GitHub Actions.
+- Primeiros testes: modelo de usuário e configurações de segurança.
+
+**Verificações**
+
+- `check --deploy` (produção): antes, **1 erro e 4 alertas** (HTTPS, HSTS,
+  cookies, e-mail); depois, **nenhum**.
+- Testes: 7 passando, 95% de cobertura.
+- Ruff: nenhum problema (2 imports reordenados e 4 arquivos formatados
+  automaticamente na primeira execução).
+
+**Problemas encontrados e como foram resolvidos**
+
+- **Modelo de usuário próprio exige banco novo.** As tabelas padrão de
+  autenticação já tinham sido criadas na etapa 1. Como o banco não tinha
+  nenhum dado (verificado antes), ele foi recriado
+  (`docker compose down -v` e `up`).
+- **`DJANGO_ALLOWED_HOSTS` não era obrigatório em produção, ao contrário do
+  que dizia o comentário.** O `base.py` define um valor padrão para a
+  variável, e o `production.py` o herdava em silêncio. Confirmado com um teste
+  isolado do `django-environ` e corrigido: em produção, sem a variável, o
+  projeto não sobe. Um teste automatizado garante isso.
+- **Aviso de e-mail no `check --deploy`.** O Django considera os backends de
+  e-mail "console" e "dummy" próprios de desenvolvimento. Em vez de silenciar
+  o aviso, produção usa o backend SMTP padrão, que nunca é acionado porque a
+  aplicação não envia e-mails.
+- **Acentos corrompidos em arquivos gerados pelo PowerShell.** O Windows
+  PowerShell 5.1 interpretou os acentos do próprio script em outra
+  codificação. Os arquivos afetados foram reescritos em UTF-8.
+
+**Decisões**
+
+- O que dos guias **não** se aplica foi registrado com o motivo (login de
+  usuários, permissões por papel, upload de arquivos, *signals*): a plataforma
+  é pública e só de leitura.
+- `DJANGO_DEBUG` deixou de existir: cada ambiente define o próprio `DEBUG`.

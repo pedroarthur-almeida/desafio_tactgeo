@@ -68,14 +68,23 @@ previsto estão em [dados.md](dados.md); a justificativa das escolhas, no
 | 0 | Preparação | Repositório, `.gitignore`, instalação do Docker |
 | 1 | Fundação | Estrutura de pastas, README inicial, `docker-compose` com PostgreSQL, projeto Django configurado por variáveis de ambiente |
 | 2 | Exploração dos dados | Download e análise de cada fonte; levantamento dos problemas de qualidade; `docs/dados.md` |
-| 3 | Modelagem | Models, migrations, restrições de unicidade e índices; diagrama do banco; `docs/modelagem.md` |
+| 3 | Modelagem | Arquitetura do backend (settings por ambiente, apps por domínio, segurança, testes e CI); models, migrations, restrições de unicidade e índices; diagrama do banco; `docs/modelagem.md`; testes das restrições |
 | 4 | ETL | Comandos de ingestão (extração, transformação, carga), carga idempotente (*upsert*), registro de execuções, logs, testes |
-| 5 | API | Listagens, detalhe, agregados, filtros, validação, erros padronizados, paginação, documentação OpenAPI/Swagger, testes |
-| 6 | Dashboard | Indicadores principais, gráficos, mapa, filtros, identidade visual, layout responsivo |
-| 7 | Automação e Docker completo | Atualização agendada dos dados; aplicação inteira com `docker compose up` |
+| 5 | API | Listagens, detalhe, agregados, filtros, validação, erros padronizados, paginação, limite de requisições, CORS, documentação OpenAPI/Swagger, testes |
+| 6 | Dashboard | Identidade visual (nome, logo, paleta, tipografia; `docs/identidade-visual.md`), indicadores e insights, gráficos, mapa, filtros, layout responsivo, ESLint |
+| 7 | Automação e Docker completo | Atualização agendada dos dados; aplicação inteira com `docker compose up`; montagem das imagens no CI |
 | 8 | Fechamento | Revisão contra a checklist abaixo, README final, limitações e próximos passos |
 
 O andamento de cada etapa fica registrado no [diário de desenvolvimento](diario.md).
+
+### Fluxo de trabalho
+
+- **Uma branch por etapa** (`feat/modelagem`, `feat/etl`, `feat/api`,
+  `feat/dashboard`, ...), unida à `main` por Pull Request.
+- **Integração contínua** (GitHub Actions) a cada push na `main` e a cada Pull
+  Request: lint, migrations em dia, checagem de segurança de produção e testes
+  ([ADR 008](decisoes/008-testes-qualidade-e-ci.md)).
+- **Testes escritos junto com cada parte**, e não em uma etapa separada.
 
 ## Checklist do enunciado
 
@@ -128,12 +137,21 @@ A coluna "Situação" é atualizada ao longo do projeto.
 |---|---|---|
 | Decisões técnicas justificadas na documentação | todas | 🟨 em andamento ([decisões](decisoes/README.md)) |
 
+### Extras adotados (além do enunciado)
+
+| Item | Etapa | Situação |
+|---|---|---|
+| Integração contínua (GitHub Actions) | 3 | ✅ |
+| Linter e formatador (Ruff; ESLint no frontend) | 3, 6 | 🟨 backend |
+| Checagem de segurança de produção automatizada | 3 | ✅ |
+| Medição de cobertura de testes | 3 | ✅ |
+
 ### 5. Diferenciais
 
 | Diferencial | Etapa | Situação |
 |---|---|---|
 | Docker | 1, 7 | 🟨 banco em container |
-| Testes automatizados | 4, 5 | ⬜ |
+| Testes automatizados | 3 a 6 | 🟨 pytest + CI configurados; testes de segurança e do usuário |
 | Documentação da API | 5 | ⬜ |
 | Logs do processo de ingestão | 4 | ⬜ |
 | Atualização automática dos dados | 7 | ⬜ |
@@ -144,8 +162,8 @@ A coluna "Situação" é atualizada ao longo do projeto.
 |---|---|---|
 | Qualidade do processamento e da ingestão dos dados | Etapas 2 e 4; [dados.md](dados.md) | 🟨 problemas mapeados |
 | Coerência da modelagem do banco | Etapa 3 | ⬜ |
-| Organização e arquitetura da aplicação | Todas; README | 🟨 em andamento |
-| Qualidade e legibilidade do código | Todas | 🟨 em andamento |
+| Organização e arquitetura da aplicação | Todas; README; [ADR 006](decisoes/006-arquitetura-do-backend.md) | 🟨 arquitetura do backend definida |
+| Qualidade e legibilidade do código | Todas; [ADR 008](decisoes/008-testes-qualidade-e-ci.md) | 🟨 Ruff e CI ativos |
 | Funcionalidade e consistência da API | Etapa 5 | ⬜ |
 | Qualidade visual e usabilidade do dashboard | Etapa 6 | ⬜ |
 | Capacidade de interpretar os dados e produzir informações relevantes | Etapas 2 e 6; [perguntas e conclusões](dados.md#perguntas-que-os-dados-respondem) | 🟨 conclusões levantadas |

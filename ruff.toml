@@ -1,0 +1,32 @@
+# Configuração do Ruff (linter e formatador Python) para todo o repositório.
+# Uso, a partir da raiz:
+#   ruff check .           # aponta problemas
+#   ruff format .          # formata o código
+
+line-length = 110
+target-version = "py312"
+extend-exclude = ["**/migrations/*"]
+
+[lint]
+select = [
+    "E", "W",  # estilo (pycodestyle)
+    "F",       # erros comuns (pyflakes): imports e variáveis não usados etc.
+    "I",       # ordem dos imports
+    "B",       # armadilhas comuns (flake8-bugbear)
+    "UP",      # sintaxe moderna do Python
+    "DJ",      # boas práticas de Django
+    "S",       # segurança (flake8-bandit)
+    "SIM",     # simplificações
+]
+ignore = [
+    "E501",  # comprimento de linha: o formatador cuida
+]
+
+[lint.per-file-ignores]
+# assert é o padrão do pytest; senhas fixas em testes são dados de exemplo
+"**/tests/*" = ["S101", "S105", "S106"]
+# import * é a forma usual de herdar configurações entre ambientes
+"backend/config/settings/*" = ["F403", "F405"]
+
+[lint.isort]
+known-first-party = ["apps", "config"]

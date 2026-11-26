@@ -18,7 +18,6 @@ from pathlib import Path
 
 import certifi
 import requests
-
 from caminhos import DATA_DIR, RAIZ, RAW
 
 # O servidor do INEP não envia o certificado intermediário. Ele é somado às
