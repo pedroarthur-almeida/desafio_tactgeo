@@ -95,11 +95,11 @@ A coluna "Situação" é atualizada ao longo do projeto.
 
 | Requisito | Etapa | Situação |
 |---|---|---|
-| Ler as bases de dados | 2, 4 | 🟨 leitura testada na exploração |
-| Identificar e tratar inconsistências, duplicidades e valores ausentes | 2, 4 | 🟨 identificadas e com tratamento definido ([dados.md](dados.md#problemas-encontrados-e-tratamento)) |
-| Padronizar e relacionar informações de diferentes fontes | 2, 4 | 🟨 chave e correspondências definidas |
-| Armazenar os dados processados em um banco de dados | 1, 3, 4 | 🟨 tabelas criadas ([modelagem.md](modelagem.md)) |
-| Garantir a integridade dos dados em novas execuções da ingestão | 3, 4 | 🟨 unicidades no banco; falta a carga com *upsert* |
+| Ler as bases de dados | 2, 4 | ✅ [etl.md](etl.md) |
+| Identificar e tratar inconsistências, duplicidades e valores ausentes | 2, 4 | ✅ [validações e descartes](etl.md#validações-e-descartes) |
+| Padronizar e relacionar informações de diferentes fontes | 2, 4 | ✅ código IBGE como chave; nomes de UF mapeados |
+| Armazenar os dados processados em um banco de dados | 1, 3, 4 | ✅ 1,8 milhão de linhas carregadas ([resultado](etl.md#resultado-da-carga)) |
+| Garantir a integridade dos dados em novas execuções da ingestão | 3, 4 | ✅ [idempotência](etl.md#idempotência) testada e verificada com dados reais |
 
 ### 3.2 Modelagem de dados
 
@@ -151,16 +151,16 @@ A coluna "Situação" é atualizada ao longo do projeto.
 | Diferencial | Etapa | Situação |
 |---|---|---|
 | Docker | 1, 7 | 🟨 banco em container |
-| Testes automatizados | 3 a 6 | 🟨 pytest + CI configurados; testes de segurança e do usuário |
+| Testes automatizados | 3 a 6 | 🟨 127 testes (modelagem, segurança, ETL); faltam API e dashboard |
 | Documentação da API | 5 | ⬜ |
-| Logs do processo de ingestão | 4 | ⬜ |
+| Logs do processo de ingestão | 4 | ✅ `ExecucaoIngestao` + `logs/ingestao.log` |
 | Atualização automática dos dados | 7 | ⬜ |
 
 ### 6. Critérios de avaliação
 
 | Critério | Onde é atendido | Situação |
 |---|---|---|
-| Qualidade do processamento e da ingestão dos dados | Etapas 2 e 4; [dados.md](dados.md) | 🟨 problemas mapeados |
+| Qualidade do processamento e da ingestão dos dados | Etapas 2 e 4; [dados.md](dados.md), [etl.md](etl.md) | ✅ totais iguais aos oficiais |
 | Coerência da modelagem do banco | Etapa 3; [modelagem.md](modelagem.md), [ADR 009](decisoes/009-modelagem-do-banco.md) | ✅ |
 | Organização e arquitetura da aplicação | Todas; README; [ADR 006](decisoes/006-arquitetura-do-backend.md) | 🟨 arquitetura do backend definida |
 | Qualidade e legibilidade do código | Todas; [ADR 008](decisoes/008-testes-qualidade-e-ci.md) | 🟨 Ruff e CI ativos |
@@ -174,7 +174,7 @@ A coluna "Situação" é atualizada ao longo do projeto.
 | Item | Etapa | Situação |
 |---|---|---|
 | Código-fonte da aplicação | todas | 🟨 em andamento |
-| Scripts de processamento e ingestão | 4 | ⬜ |
+| Scripts de processamento e ingestão | 4 | ✅ `backend/apps/ingestao/` ([etl.md](etl.md)) |
 | Diagrama da modelagem do banco | 3 | ✅ [modelagem.md](modelagem.md#diagrama) |
 | README com instalação e execução | 1, 8 | 🟨 versão inicial |
 | Descrição da arquitetura e das decisões técnicas | todas | 🟨 em andamento |

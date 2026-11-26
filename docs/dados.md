@@ -180,6 +180,11 @@ casos, como "Açu"/"Assú"). O nome oficial adotado é sempre o do IBGE.
 | Rótulo da rede com chamada de nota de rodapé | "Privada (1)", "Total (3)(4)" | Remover as chamadas `(n)` |
 | Uma aba por etapa | "UF e Regiões (AI)", "(AF)", "(EM)" | Ler as três abas |
 
+**Defeito encontrado na carga (etapa 4):** na aba dos anos iniciais da
+planilha de regiões e UFs (edição 2025), o rendimento de 2025 foi publicado
+com o nome `VL_INDICADOR_REND_2023`, repetindo o de 2023. Confirmado pela
+fórmula do IDEB e corrigido pelo ETL ([etl.md](etl.md#correção-de-coluna-com-nome-errado-na-fonte)).
+
 Esses arquivos trazem as redes **Privada** e **Total**, que não existem no nível
 municipal, e o **valor oficial** de cada UF, que é ponderado pelo número de
 alunos. A média simples dos municípios pode diferir do valor oficial (em PE,
@@ -199,6 +204,11 @@ O dashboard usa o valor oficial sempre que mostrar UF, região ou Brasil.
 | Codificação `latin-1` e separador `;` | — | Informar explicitamente na leitura |
 | Arquivos grandes | CSV de 218 MB (2024); 537 MB compactados (2025) | Ler só as colunas necessárias |
 
+Na carga (etapa 4), apareceu mais um caso: em 2022, 4.259 escolas ativas
+têm **toda a infraestrutura em branco**. Todas são escolas sem matrícula de
+escolarização e são descartadas sem afetar nenhum total
+([etl.md](etl.md#resultado-da-carga)).
+
 Não foram encontradas escolas duplicadas, valores fora de 0/1 nos indicadores
 de infraestrutura nem códigos de município inexistentes no IBGE.
 
@@ -210,6 +220,7 @@ de infraestrutura nem códigos de município inexistentes no IBGE.
 | Anos sem estimativa populacional | 2007, 2010, 2022 e 2023 (anos de Contagem ou Censo) | 2022 vem do Censo (tabela 4709); os demais ficam sem valor, **sem interpolação** |
 | Município novo sem microrregião | Boa Esperança do Norte (MT, código 5101837): `microrregiao` nulo na API | Obter UF e região pelo caminho `regiao-imediata` → `regiao-intermediaria` → `UF`, que está sempre preenchido |
 | Município sem contorno na malha | o mesmo município (5101837) | O mapa o mostra sem polígono; os demais dados continuam disponíveis |
+| PIB negativo publicado pela fonte | Guamaré (RN), 2012: −19.046 mil reais | Descartar com motivo (PIB per capita negativo distorceria as comparações); documentado |
 | PIB em **mil reais** | `66351305` = R$ 66,4 bilhões (Recife, 2023) | Converter para reais na carga |
 | Primeira linha da resposta do SIDRA é cabeçalho | `{"V": "Valor", "D1C": "Município (Código)", ...}` | Descartar a primeira linha |
 
