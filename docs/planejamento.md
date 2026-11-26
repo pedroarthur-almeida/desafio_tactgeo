@@ -98,17 +98,17 @@ A coluna "Situação" é atualizada ao longo do projeto.
 | Ler as bases de dados | 2, 4 | 🟨 leitura testada na exploração |
 | Identificar e tratar inconsistências, duplicidades e valores ausentes | 2, 4 | 🟨 identificadas e com tratamento definido ([dados.md](dados.md#problemas-encontrados-e-tratamento)) |
 | Padronizar e relacionar informações de diferentes fontes | 2, 4 | 🟨 chave e correspondências definidas |
-| Armazenar os dados processados em um banco de dados | 1, 4 | 🟨 banco pronto |
-| Garantir a integridade dos dados em novas execuções da ingestão | 3, 4 | ⬜ |
+| Armazenar os dados processados em um banco de dados | 1, 3, 4 | 🟨 tabelas criadas ([modelagem.md](modelagem.md)) |
+| Garantir a integridade dos dados em novas execuções da ingestão | 3, 4 | 🟨 unicidades no banco; falta a carga com *upsert* |
 
 ### 3.2 Modelagem de dados
 
 | Requisito | Etapa | Situação |
 |---|---|---|
-| Organização das entidades e relacionamentos | 3 | ⬜ |
-| Integridade e consistência | 3 | ⬜ |
-| Eficiência na recuperação e agregação | 3 | ⬜ |
-| Possibilidade de expansão | 3 | ⬜ |
+| Organização das entidades e relacionamentos | 3 | ✅ [modelagem.md](modelagem.md#organização-das-entidades-e-relacionamentos) |
+| Integridade e consistência | 3 | ✅ restrições no banco, todas testadas |
+| Eficiência na recuperação e agregação | 3, 5 | 🟨 índices e tabela de resumo; validar com dados reais na API |
+| Possibilidade de expansão | 3 | ✅ [modelagem.md](modelagem.md#possibilidade-de-expansão) |
 
 ### 3.3 Backend (API REST)
 
@@ -161,7 +161,7 @@ A coluna "Situação" é atualizada ao longo do projeto.
 | Critério | Onde é atendido | Situação |
 |---|---|---|
 | Qualidade do processamento e da ingestão dos dados | Etapas 2 e 4; [dados.md](dados.md) | 🟨 problemas mapeados |
-| Coerência da modelagem do banco | Etapa 3 | ⬜ |
+| Coerência da modelagem do banco | Etapa 3; [modelagem.md](modelagem.md), [ADR 009](decisoes/009-modelagem-do-banco.md) | ✅ |
 | Organização e arquitetura da aplicação | Todas; README; [ADR 006](decisoes/006-arquitetura-do-backend.md) | 🟨 arquitetura do backend definida |
 | Qualidade e legibilidade do código | Todas; [ADR 008](decisoes/008-testes-qualidade-e-ci.md) | 🟨 Ruff e CI ativos |
 | Funcionalidade e consistência da API | Etapa 5 | ⬜ |
@@ -175,7 +175,7 @@ A coluna "Situação" é atualizada ao longo do projeto.
 |---|---|---|
 | Código-fonte da aplicação | todas | 🟨 em andamento |
 | Scripts de processamento e ingestão | 4 | ⬜ |
-| Diagrama da modelagem do banco | 3 | ⬜ |
+| Diagrama da modelagem do banco | 3 | ✅ [modelagem.md](modelagem.md#diagrama) |
 | README com instalação e execução | 1, 8 | 🟨 versão inicial |
 | Descrição da arquitetura e das decisões técnicas | todas | 🟨 em andamento |
 

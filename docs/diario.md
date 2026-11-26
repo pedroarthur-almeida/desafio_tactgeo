@@ -233,3 +233,50 @@ O primeiro Pull Request da etapa disparou o CI, que falhou no passo
 - **Lição:** a checagem cumpriu seu papel ao barrar uma chave fraca. E simular
   o CI localmente não substitui rodá-lo de verdade, porque as variáveis de
   ambiente podem ser diferentes.
+
+Depois da correção, o CI passou em todos os passos:
+
+![CI aprovado após a correção](imagens/ci-sucesso-apos-correcao.png)
+
+### Parte 2: models, restrições e diagrama
+
+**Feito**
+
+- Models dos quatro domínios ([modelagem.md](modelagem.md), com o diagrama,
+  e [ADR 009](decisoes/009-modelagem-do-banco.md)):
+  - territórios: `Regiao`, `UF`, `Municipio` (código IBGE como chave) e
+    `ContornoMunicipio` (GeoJSON, tabela 1 para 1);
+  - educação: `IdebMunicipal` e `IdebOficial` sobre uma base abstrata comum;
+    `Escola`, `CensoEscola` e `ResumoCensoMunicipio`;
+  - socioeconômico: `PopulacaoMunicipio` e `PibMunicipio`;
+  - ingestão: `ExecucaoIngestao`.
+- Mais de 60 restrições no PostgreSQL (unicidade e `CHECK`), conferidas
+  diretamente no catálogo do banco depois da migration.
+- Consultas reutilizáveis em `querysets.py` (ex.: `com_uf()`, `rede_publica()`).
+- Admin **somente leitura** para inspecionar os dados (os dados só entram pelo
+  ETL).
+- Testes: cada restrição tem um teste que tenta gravar um dado inválido e
+  confirma a recusa; as telas do admin abrem e não permitem criar dados.
+  Total: 75 testes, 95% de cobertura.
+
+**Problemas encontrados e como foram resolvidos**
+
+- **As opções (`choices`) do Django não viram restrição no banco.** Na
+  conferência das restrições criadas, ficou claro que o banco aceitaria, por
+  exemplo, `rede = 'XYZ'`. Foram adicionadas restrições `CHECK` com a lista de
+  valores de cada categoria. Como as migrations ainda não tinham sido
+  commitadas, foram regeradas do zero em vez de criar uma segunda migration.
+- **Unicidade com valores nulos.** No `IdebOficial`, a linha do Brasil tem
+  região e UF nulas. Por padrão, o PostgreSQL considera dois nulos diferentes,
+  e o Brasil poderia ser inserido duas vezes. Resolvido com
+  `nulls_distinct=False` (`NULLS NOT DISTINCT`), com um teste específico.
+- **Um teste passava pelo motivo errado.** O teste "rede inválida" usava o
+  valor `"INEXISTENTE"`, com 11 caracteres, e o banco o recusava por ser longo
+  demais (`DataError`), antes de chegar à restrição que se queria testar. O
+  valor foi trocado por `"XYZ"`, que cabe na coluna, para que o teste exercite
+  de fato a regra.
+- **Estimativa errada na documentação.** A primeira versão do
+  [modelagem.md](modelagem.md) dizia que a tabela de resumo do Censo teria
+  cerca de 30 mil linhas; a conta correta é cerca de 28 mil **por ano**
+  (5.570 municípios × até 6 redes), ou 140 mil nos cinco anos. Corrigido antes
+  do commit.

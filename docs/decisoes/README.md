@@ -14,3 +14,4 @@ consideradas e consequências.
 | [006](006-arquitetura-do-backend.md) | Arquitetura do backend: settings por ambiente, apps por domínio, camadas | 3 |
 | [007](007-seguranca.md) | Segurança | 3 |
 | [008](008-testes-qualidade-e-ci.md) | Testes, qualidade de código e integração contínua | 3 |
+| [009](009-modelagem-do-banco.md) | Modelagem do banco de dados | 3 |

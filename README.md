@@ -18,6 +18,7 @@ disponibiliza por uma **API REST** e um **dashboard interativo**.
 - [Arquitetura](#arquitetura)
 - [Stack e decisões técnicas](#stack-e-decisões-técnicas)
 - [Fontes de dados](#fontes-de-dados)
+- [Modelagem do banco](#modelagem-do-banco)
 - [Identidade visual](#identidade-visual)
 - [Como executar](#como-executar)
 - [Testes e qualidade](#testes-e-qualidade)
@@ -50,7 +51,7 @@ IBGE (APIs)    ──┘
 | Componente | Pasta | Situação |
 |---|---|---|
 | Banco de dados (PostgreSQL 18 em Docker) | `docker-compose.yml` | ✅ |
-| Backend (Django + DRF) | `backend/` | 🟨 arquitetura, segurança e testes configurados |
+| Backend (Django + DRF) | `backend/` | 🟨 arquitetura, segurança, testes e models prontos |
 | ETL (comandos Django) | `backend/apps/ingestao/` | ⬜ |
 | API REST | `backend/apps/*/views.py` | ⬜ |
 | Frontend (React + TypeScript) | `frontend/` | ⬜ |
@@ -105,6 +106,17 @@ Alguns achados da análise:
 - a qualidade cai ao longo da trajetória escolar: 6,2 (anos iniciais) → 5,1
   (anos finais) → 4,5 (ensino médio);
 - só 42,5% das escolas públicas têm internet para os alunos (eram 31,5% em 2021).
+
+## Modelagem do banco
+
+O município (código IBGE) é o centro do modelo: territórios, IDEB, Censo
+Escolar, população e PIB se ligam a ele. As regras de integridade (unicidade,
+escalas válidas, categorias válidas) ficam no próprio PostgreSQL e cada uma
+tem um teste automatizado.
+
+O **diagrama** e a explicação de cada tabela estão em
+[docs/modelagem.md](docs/modelagem.md); as decisões, no
+[ADR 009](docs/decisoes/009-modelagem-do-banco.md).
 
 ## Identidade visual
 
@@ -214,6 +226,7 @@ migrations, checagem de segurança de produção e testes com cobertura
 │   │   ├── settings/        # Configurações por ambiente
 │   │   └── urls.py
 │   ├── manage.py
+│   ├── conftest.py          # Dados de apoio compartilhados pelos testes
 │   ├── pyproject.toml       # Configuração do pytest e da cobertura
 │   ├── requirements.txt     # Dependências da aplicação
 │   └── requirements-dev.txt # + testes e qualidade
@@ -224,6 +237,8 @@ migrations, checagem de segurança de produção e testes com cobertura
 │   ├── decisoes/            # Registro das decisões técnicas (ADRs)
 │   ├── dados.md             # Fontes, qualidade dos dados, tratamentos e conclusões
 │   ├── diario.md            # Diário de desenvolvimento, etapa por etapa
+│   ├── imagens/             # Capturas de tela usadas na documentação
+│   ├── modelagem.md         # Diagrama e explicação do banco de dados
 │   └── planejamento.md      # Etapas e checklist do enunciado
 ├── exploracao/              # Scripts de análise exploratória das fontes
 ├── .env.example             # Modelo das variáveis de ambiente
@@ -235,5 +250,6 @@ migrations, checagem de segurança de produção e testes com cobertura
 
 - [Planejamento e checklist do enunciado](docs/planejamento.md)
 - [Dados: fontes, qualidade, conclusões e insights](docs/dados.md)
+- [Modelagem do banco (diagrama)](docs/modelagem.md)
 - [Diário de desenvolvimento](docs/diario.md)
 - [Decisões técnicas (ADRs)](docs/decisoes/README.md)
