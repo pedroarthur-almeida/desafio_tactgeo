@@ -72,3 +72,81 @@ tomadas. As decisões de maior impacto têm um registro próprio em
   preferir.
 - O Django 6.1 trouxe a configuração `MAILERS`, que substitui
   `EMAIL_BACKEND`. Ela foi mantida como gerada pelo `startproject`.
+
+---
+
+## Etapa 2 – Exploração dos dados
+
+**Feito**
+
+- Extração dos links de referência do enunciado (os links não vinham no texto
+  do PDF, apenas os rótulos). As fontes sugeridas são as páginas de microdados
+  do INEP e de downloads do IBGE; os dashboards de exemplo foram analisados e
+  seus padrões registrados no [planejamento](planejamento.md#referências-do-enunciado).
+- Script [`exploracao/baixar_fontes.py`](../exploracao/baixar_fontes.py): baixa
+  todas as fontes para `data/raw/` (cerca de 750 MB), com novas tentativas em
+  caso de falha.
+- Script [`exploracao/analisar_fontes.py`](../exploracao/analisar_fontes.py):
+  relatório reproduzível com estrutura, problemas de qualidade e teste das
+  perguntas do dashboard.
+- Documentação completa das fontes, problemas, tratamentos e conclusões em
+  [dados.md](dados.md).
+- Dependências de dados adicionadas ao `requirements.txt` (pandas, openpyxl,
+  requests, certifi).
+
+**Problemas encontrados e como foram resolvidos**
+
+- **Download do INEP falhando por certificado.** O servidor do INEP não envia o
+  certificado intermediário. Em vez de desligar a verificação de HTTPS, o
+  intermediário foi obtido do endereço oficial, validado com `openssl verify` e
+  somado às autoridades padrão ([ADR 005](decisoes/005-certificado-intermediario-inep.md)).
+- **Conexões derrubadas pelo servidor do INEP.** Resolvido com novas tentativas
+  automáticas; o ETL terá o mesmo mecanismo.
+- **Dados mais novos que o previsto.** O planejamento partia do IDEB 2023, mas
+  a verificação mostrou que o IDEB 2025 e o Censo Escolar 2025 já estavam
+  publicados. Os dados mais recentes foram adotados.
+- **Censo Escolar 2025 mudou de formato** (tabelas separadas por tema em vez de
+  um arquivo único). Verificado que as tabelas se ligam pelo código da escola
+  sem inconsistências e que as colunas necessárias existem em todos os anos.
+- **Muitos formatos de "dado ausente" e números como texto no IDEB** (`-`,
+  `ND`, `ND*`, `ND***`, `200,40`, `195,00*`). O significado de cada um foi
+  obtido das notas de rodapé das próprias planilhas.
+- **Média dos municípios × valor oficial.** Para não apresentar médias simples
+  como se fossem o IDEB de uma UF, foram incluídos os arquivos oficiais por
+  região/UF e Brasil, que trazem ainda as redes privada e total.
+
+**Decisões**
+
+- [ADR 004](decisoes/004-fontes-e-recortes-dos-dados.md): fontes, abrangência
+  nacional, IDEB 2005–2025, Censo Escolar 2021–2025, sem interpolação e com
+  valores oficiais para agregados.
+- [ADR 005](decisoes/005-certificado-intermediario-inep.md): certificado
+  intermediário do INEP.
+- Os scripts de exploração ficam separados do ETL: servem para investigar; a
+  ingestão definitiva será escrita na etapa 4.
+
+**Principais conclusões dos dados** (detalhes em [dados.md](dados.md#perguntas-que-os-dados-respondem))
+
+- O IDEB dos anos iniciais subiu de 3,6 (2005) para 6,2 (2025), com queda em 2021.
+- A qualidade cai ao longo da trajetória: 6,2 → 5,1 → 4,5 (2025).
+- Só 30% dos municípios atingiram a meta de 2021 nos anos iniciais.
+- O PIB per capita tem associação fraca com o IDEB (r = 0,27).
+- Só 42,5% das escolas públicas têm internet para alunos (31,5% em 2021).
+- As matrículas caíram de 47,4 milhões (2022) para 46,0 milhões (2025).
+
+**Revisão da etapa** (antes do commit)
+
+- **Contagem de variações atípicas corrigida.** A primeira versão contava 123
+  "municípios e redes" com variação de 2 pontos ou mais no IDEB, mas o mesmo
+  município entrava duas vezes (redes Municipal e Pública, quase sempre com o
+  mesmo valor). Considerando só a rede Pública, são 53 municípios.
+- **Totais validados com os números oficiais.** As matrículas calculadas a
+  partir dos microdados conferem com as divulgadas pelo INEP de 2021 a 2025.
+  A verificação revelou o critério oficial de contagem de escolas (em
+  atividade **e** com matrícula), adotado pela plataforma; ver
+  [dados.md](dados.md#inep--microdados-do-censo-escolar).
+- **Pasta de dados configurável (`DATA_DIR`).** Os arquivos baixados (cerca de
+  750 MB) ficavam dentro da pasta do projeto, sincronizada pelo OneDrive. A
+  pasta de dados passou a ser configurável pelo `.env`, com `data/` do
+  repositório como padrão, e foi apontada para fora do OneDrive nesta máquina.
+  O Django também lê essa configuração, para o ETL da etapa 4 usar o mesmo lugar.

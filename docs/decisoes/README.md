@@ -9,3 +9,5 @@ consideradas e consequências.
 | [001](001-stack.md) | Stack: Django + Django REST Framework e React | 1 |
 | [002](002-postgresql-com-docker.md) | PostgreSQL como único banco, em Docker | 1 |
 | [003](003-configuracao-por-variaveis-de-ambiente.md) | Configuração por variáveis de ambiente | 1 |
+| [004](004-fontes-e-recortes-dos-dados.md) | Fontes e recortes dos dados | 2 |
+| [005](005-certificado-intermediario-inep.md) | Certificado intermediário para o download do INEP | 2 |

@@ -116,6 +116,13 @@ AUTH_PASSWORD_VALIDATORS = [
 
 
 # ---------------------------------------------------------------------------
+# Dados: pasta dos arquivos baixados das fontes (usada pelo ETL).
+# Vazio = pasta data/ do repositório.
+# ---------------------------------------------------------------------------
+DATA_DIR = Path(env("DATA_DIR", default="") or ROOT_DIR / "data").expanduser().resolve()
+
+
+# ---------------------------------------------------------------------------
 # Internacionalização
 # ---------------------------------------------------------------------------
 LANGUAGE_CODE = "pt-br"

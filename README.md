@@ -63,15 +63,24 @@ Cada escolha está justificada em [docs/decisoes/](docs/decisoes/README.md).
 
 ## Fontes de dados
 
-| Fonte | Acesso | Conteúdo |
-|---|---|---|
-| IBGE – Localidades | API REST | Regiões, UFs e municípios |
-| IBGE – SIDRA | API REST | População e PIB municipal |
-| IBGE – Malhas | API REST (GeoJSON) | Contorno dos municípios |
-| INEP – IDEB | Arquivo .xlsx | IDEB, SAEB e taxa de aprovação por município |
-| INEP – Censo Escolar | Arquivo .csv | Escolas, matrículas e infraestrutura |
+| Fonte | Acesso | Conteúdo | Período |
+|---|---|---|---|
+| IBGE – Localidades | API REST | Regiões, UFs e municípios | atual |
+| IBGE – SIDRA | API REST | População e PIB municipal | 2001–2026 |
+| IBGE – Malhas | API REST (GeoJSON) | Contorno dos municípios | atual |
+| INEP – IDEB | Arquivo .xlsx | IDEB, SAEB, taxa de aprovação e metas por município, UF e Brasil | 2005–2025 |
+| INEP – Censo Escolar (microdados) | Arquivo .csv | Escolas, matrículas, turmas, docentes e infraestrutura | 2021–2025 |
 
-Detalhes em [docs/planejamento.md](docs/planejamento.md#fontes-de-dados).
+A análise de cada fonte, os problemas de qualidade encontrados, o tratamento
+de cada um e as principais conclusões estão em [docs/dados.md](docs/dados.md).
+
+Alguns achados da análise:
+
+- o IDEB dos anos iniciais (rede pública, mediana dos municípios) subiu de 3,6
+  em 2005 para 6,2 em 2025, com queda em 2021 (pandemia);
+- a qualidade cai ao longo da trajetória escolar: 6,2 (anos iniciais) → 5,1
+  (anos finais) → 4,5 (ensino médio);
+- só 42,5% das escolas públicas têm internet para os alunos (eram 31,5% em 2021).
 
 ## Como executar
 
@@ -89,6 +98,8 @@ cp .env.example .env
 No PowerShell: `Copy-Item .env.example .env`.
 
 Edite o `.env` e defina ao menos `DJANGO_SECRET_KEY` e `POSTGRES_PASSWORD`.
+Opcionalmente, `DATA_DIR` define onde ficam os arquivos baixados das fontes
+(cerca de 750 MB); vazio, usa a pasta `data/` do repositório.
 Para gerar uma chave:
 
 ```bash
@@ -117,6 +128,16 @@ python manage.py migrate
 python manage.py runserver
 ```
 
+### Exploração dos dados (opcional)
+
+Scripts usados para analisar as fontes antes da construção do ETL (cerca de
+750 MB de download). Detalhes em [exploracao/README.md](exploracao/README.md).
+
+```bash
+python exploracao/baixar_fontes.py
+python exploracao/analisar_fontes.py
+```
+
 _As instruções do ETL, da API e do frontend serão adicionadas nas próximas etapas._
 
 ## Estrutura do repositório
@@ -124,16 +145,19 @@ _As instruções do ETL, da API e do frontend serão adicionadas nas próximas e
 ```
 .
 ├── backend/                 # Projeto Django (API e ETL)
+│   ├── certs/               # Certificado intermediário do INEP (ver README da pasta)
 │   ├── config/              # Configurações do projeto
 │   ├── manage.py
 │   └── requirements.txt
-├── data/
+├── data/                    # Pasta de dados padrão (configurável por DATA_DIR)
 │   ├── raw/                 # Arquivos baixados das fontes (não versionados)
 │   └── processed/           # Arquivos intermediários (não versionados)
 ├── docs/
 │   ├── decisoes/            # Registro das decisões técnicas (ADRs)
+│   ├── dados.md             # Fontes, qualidade dos dados, tratamentos e conclusões
 │   ├── diario.md            # Diário de desenvolvimento, etapa por etapa
 │   └── planejamento.md      # Etapas e checklist do enunciado
+├── exploracao/              # Scripts de análise exploratória das fontes
 ├── .env.example             # Modelo das variáveis de ambiente
 └── docker-compose.yml
 ```
@@ -141,5 +165,6 @@ _As instruções do ETL, da API e do frontend serão adicionadas nas próximas e
 ## Documentação
 
 - [Planejamento e checklist do enunciado](docs/planejamento.md)
+- [Dados: fontes, qualidade e conclusões](docs/dados.md)
 - [Diário de desenvolvimento](docs/diario.md)
 - [Decisões técnicas (ADRs)](docs/decisoes/README.md)
