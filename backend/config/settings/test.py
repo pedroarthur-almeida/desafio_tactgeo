@@ -15,5 +15,6 @@ DEBUG = False
 # algoritmo lento (que é o desejável em produção).
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
-# Menos ruído na saída dos testes.
+# Menos ruído na saída dos testes, e nada gravado no arquivo de log da ingestão.
 LOGGING["root"]["level"] = "WARNING"
+LOGGING["loggers"]["apps.ingestao"] = {"handlers": ["console"], "level": "WARNING", "propagate": False}
