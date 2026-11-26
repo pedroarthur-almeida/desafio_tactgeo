@@ -1,30 +1,30 @@
 """
-Configurações do projeto Django.
+Configurações comuns a todos os ambientes.
 
-Todas as configurações sensíveis ou que mudam entre ambientes (chave secreta,
-modo debug, credenciais do banco) são lidas de variáveis de ambiente, com o
-arquivo `.env` na raiz do repositório como fonte em desenvolvimento.
-Ver docs/decisoes/003-configuracao-por-variaveis-de-ambiente.md.
+Tudo o que é sensível ou muda entre ambientes vem de variáveis de ambiente
+(arquivo .env na raiz do repositório, em desenvolvimento).
+Ver docs/decisoes/003-configuracao-por-variaveis-de-ambiente.md e
+docs/decisoes/007-seguranca.md.
 """
 
 from pathlib import Path
 
 import environ
+from django.utils.csp import CSP
 
 # backend/
-BASE_DIR = Path(__file__).resolve().parent.parent
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
 # raiz do repositório (onde ficam o .env e o docker-compose.yml)
 ROOT_DIR = BASE_DIR.parent
 
 env = environ.Env(
-    DJANGO_DEBUG=(bool, False),
     DJANGO_ALLOWED_HOSTS=(list, ["localhost", "127.0.0.1"]),
     POSTGRES_HOST=(str, "localhost"),
     POSTGRES_PORT=(int, 5432),
 )
 
 # Lê o .env da raiz, se existir. Variáveis já definidas no ambiente
-# (ex.: dentro de um container) têm prioridade sobre o arquivo.
+# (ex.: dentro de um container ou no CI) têm prioridade sobre o arquivo.
 environ.Env.read_env(ROOT_DIR / ".env")
 
 
@@ -35,16 +35,37 @@ environ.Env.read_env(ROOT_DIR / ".env")
 # não sobe, em vez de rodar com uma chave conhecida.
 SECRET_KEY = env("DJANGO_SECRET_KEY")
 
-# Padrão False: o modo debug precisa ser ligado explicitamente.
-DEBUG = env("DJANGO_DEBUG")
+# Desligado por padrão; só development.py o liga.
+DEBUG = False
 
 ALLOWED_HOSTS = env("DJANGO_ALLOWED_HOSTS")
+
+# Cabeçalhos de segurança (alguns já são o padrão do Django; ficam explícitos
+# para documentar a intenção).
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
+X_FRAME_OPTIONS = "DENY"
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"
+
+# Content Security Policy (suporte nativo do Django 6): o navegador só carrega
+# recursos servidos pelo próprio backend. O backend serve JSON, o admin e a
+# documentação da API; o dashboard é uma aplicação separada.
+SECURE_CSP = {
+    "default-src": [CSP.SELF],
+    "img-src": [CSP.SELF, "data:"],
+    "object-src": [CSP.NONE],
+    "base-uri": [CSP.SELF],
+    "frame-ancestors": [CSP.NONE],
+}
 
 
 # ---------------------------------------------------------------------------
 # Aplicações
 # ---------------------------------------------------------------------------
-INSTALLED_APPS = [
+DJANGO_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -53,8 +74,24 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
 ]
 
+THIRD_PARTY_APPS = [
+    "rest_framework",
+]
+
+# Um app por domínio. Ver docs/decisoes/006-arquitetura-do-backend.md.
+LOCAL_APPS = [
+    "apps.core",
+    "apps.territorios",
+    "apps.educacao",
+    "apps.socioeconomico",
+    "apps.ingestao",
+]
+
+INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
+
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -75,6 +112,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "django.template.context_processors.csp",
             ],
         },
     },
@@ -105,11 +143,17 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
 # ---------------------------------------------------------------------------
-# Validação de senhas (usada pelo admin do Django)
+# Usuários: modelo próprio desde o início (recomendação da documentação do
+# Django). Usado apenas pelo admin; a API é pública e somente de leitura.
 # ---------------------------------------------------------------------------
+AUTH_USER_MODEL = "core.Usuario"
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "OPTIONS": {"min_length": 12},
+    },
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
@@ -139,18 +183,20 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 
 # ---------------------------------------------------------------------------
-# E-mail (não usado pelo projeto; saída no console)
+# E-mail: a aplicação não envia e-mails. O backend "dummy" descarta qualquer
+# tentativa de envio, em todos os ambientes.
 # ---------------------------------------------------------------------------
 MAILERS = {
     "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
+        "BACKEND": "django.core.mail.backends.dummy.EmailBackend",
     },
 }
 
 
 # ---------------------------------------------------------------------------
 # Logs: saída no console, nível configurável por variável de ambiente.
-# A configuração de logs do processo de ingestão será ampliada na etapa de ETL.
+# Eventos de segurança do Django (django.security) ficam sempre visíveis.
+# A configuração dos logs da ingestão é ampliada na etapa de ETL.
 # ---------------------------------------------------------------------------
 LOGGING = {
     "version": 1,
@@ -165,4 +211,7 @@ LOGGING = {
         "console": {"class": "logging.StreamHandler", "formatter": "padrao"},
     },
     "root": {"handlers": ["console"], "level": env("DJANGO_LOG_LEVEL", default="INFO")},
+    "loggers": {
+        "django.security": {"handlers": ["console"], "level": "WARNING", "propagate": False},
+    },
 }

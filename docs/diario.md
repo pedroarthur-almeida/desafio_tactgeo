@@ -150,3 +150,133 @@ tomadas. As decisões de maior impacto têm um registro próprio em
   pasta de dados passou a ser configurável pelo `.env`, com `data/` do
   repositório como padrão, e foi apontada para fora do OneDrive nesta máquina.
   O Django também lê essa configuração, para o ETL da etapa 4 usar o mesmo lugar.
+
+---
+
+## Etapa 3 – Modelagem
+
+### Parte 1: arquitetura do backend (antes dos models)
+
+Antes de criar as tabelas, a estrutura do backend foi revisada com base em
+guias de boas práticas de arquitetura e de segurança para Django. O backend
+ainda era só o projeto gerado pelo `startproject`.
+
+**Feito**
+
+- Configurações separadas por ambiente (`config/settings/`: `base`,
+  `development`, `test`, `production`); `manage.py` usa desenvolvimento e
+  `wsgi`/`asgi` usam produção ([ADR 006](decisoes/006-arquitetura-do-backend.md)).
+- Pasta `apps/` com cinco apps por domínio: `core`, `territorios`, `educacao`,
+  `socioeconomico` e `ingestao`.
+- Modelo de usuário próprio (`core.Usuario`) e modelo base com datas de
+  criação e atualização (`core.ModeloComDatas`).
+- Segurança ([ADR 007](decisoes/007-seguranca.md)): cabeçalhos de segurança,
+  Content Security Policy nativa do Django 6, HTTPS/HSTS/cookies seguros em
+  produção, senha mínima de 12 caracteres e logs de segurança.
+- Testes, qualidade e CI ([ADR 008](decisoes/008-testes-qualidade-e-ci.md)):
+  pytest + pytest-django no PostgreSQL, cobertura, Ruff e GitHub Actions.
+- Primeiros testes: modelo de usuário e configurações de segurança.
+
+**Verificações**
+
+- `check --deploy` (produção): antes, **1 erro e 4 alertas** (HTTPS, HSTS,
+  cookies, e-mail); depois, **nenhum**.
+- Testes: 7 passando, 95% de cobertura.
+- Ruff: nenhum problema (2 imports reordenados e 4 arquivos formatados
+  automaticamente na primeira execução).
+
+**Problemas encontrados e como foram resolvidos**
+
+- **Modelo de usuário próprio exige banco novo.** As tabelas padrão de
+  autenticação já tinham sido criadas na etapa 1. Como o banco não tinha
+  nenhum dado (verificado antes), ele foi recriado
+  (`docker compose down -v` e `up`).
+- **`DJANGO_ALLOWED_HOSTS` não era obrigatório em produção, ao contrário do
+  que dizia o comentário.** O `base.py` define um valor padrão para a
+  variável, e o `production.py` o herdava em silêncio. Confirmado com um teste
+  isolado do `django-environ` e corrigido: em produção, sem a variável, o
+  projeto não sobe. Um teste automatizado garante isso.
+- **Aviso de e-mail no `check --deploy`.** O Django considera os backends de
+  e-mail "console" e "dummy" próprios de desenvolvimento. Em vez de silenciar
+  o aviso, produção usa o backend SMTP padrão, que nunca é acionado porque a
+  aplicação não envia e-mails.
+- **Acentos corrompidos em arquivos gerados pelo PowerShell.** O Windows
+  PowerShell 5.1 interpretou os acentos do próprio script em outra
+  codificação. Os arquivos afetados foram reescritos em UTF-8.
+
+**Decisões**
+
+- O que dos guias **não** se aplica foi registrado com o motivo (login de
+  usuários, permissões por papel, upload de arquivos, *signals*): a plataforma
+  é pública e só de leitura.
+- `DJANGO_DEBUG` deixou de existir: cada ambiente define o próprio `DEBUG`.
+
+**Primeira execução do CI: falha na checagem de segurança**
+
+O primeiro Pull Request da etapa disparou o CI, que falhou no passo
+"Checagem de segurança para produção":
+
+![Falha do CI: SECRET_KEY com menos de 50 caracteres](imagens/ci-falha-secret-key-curta.png)
+
+- **Causa:** o arquivo do CI definia uma `DJANGO_SECRET_KEY` fixa de 44
+  caracteres. O Django exige pelo menos 50 caracteres aleatórios e emitiu o
+  alerta `security.W009`; como o passo roda com `--fail-level WARNING`, o
+  alerta virou falha.
+- **Por que não apareceu antes:** a simulação local do CI usou a chave do
+  `.env` da máquina, que é longa e aleatória. O ambiente do GitHub era
+  diferente.
+- **Correção:** o CI passou a **gerar uma chave aleatória a cada execução**
+  (`secrets.token_urlsafe(50)`, 67 caracteres), no primeiro passo. Assim,
+  nenhuma chave fica escrita no repositório, e a checagem vale para o CI como
+  valeria em produção. A falha foi reproduzida localmente com a chave antiga e
+  a correção, validada com uma chave gerada.
+- **Lição:** a checagem cumpriu seu papel ao barrar uma chave fraca. E simular
+  o CI localmente não substitui rodá-lo de verdade, porque as variáveis de
+  ambiente podem ser diferentes.
+
+Depois da correção, o CI passou em todos os passos:
+
+![CI aprovado após a correção](imagens/ci-sucesso-apos-correcao.png)
+
+### Parte 2: models, restrições e diagrama
+
+**Feito**
+
+- Models dos quatro domínios ([modelagem.md](modelagem.md), com o diagrama,
+  e [ADR 009](decisoes/009-modelagem-do-banco.md)):
+  - territórios: `Regiao`, `UF`, `Municipio` (código IBGE como chave) e
+    `ContornoMunicipio` (GeoJSON, tabela 1 para 1);
+  - educação: `IdebMunicipal` e `IdebOficial` sobre uma base abstrata comum;
+    `Escola`, `CensoEscola` e `ResumoCensoMunicipio`;
+  - socioeconômico: `PopulacaoMunicipio` e `PibMunicipio`;
+  - ingestão: `ExecucaoIngestao`.
+- Mais de 60 restrições no PostgreSQL (unicidade e `CHECK`), conferidas
+  diretamente no catálogo do banco depois da migration.
+- Consultas reutilizáveis em `querysets.py` (ex.: `com_uf()`, `rede_publica()`).
+- Admin **somente leitura** para inspecionar os dados (os dados só entram pelo
+  ETL).
+- Testes: cada restrição tem um teste que tenta gravar um dado inválido e
+  confirma a recusa; as telas do admin abrem e não permitem criar dados.
+  Total: 75 testes, 95% de cobertura.
+
+**Problemas encontrados e como foram resolvidos**
+
+- **As opções (`choices`) do Django não viram restrição no banco.** Na
+  conferência das restrições criadas, ficou claro que o banco aceitaria, por
+  exemplo, `rede = 'XYZ'`. Foram adicionadas restrições `CHECK` com a lista de
+  valores de cada categoria. Como as migrations ainda não tinham sido
+  commitadas, foram regeradas do zero em vez de criar uma segunda migration.
+- **Unicidade com valores nulos.** No `IdebOficial`, a linha do Brasil tem
+  região e UF nulas. Por padrão, o PostgreSQL considera dois nulos diferentes,
+  e o Brasil poderia ser inserido duas vezes. Resolvido com
+  `nulls_distinct=False` (`NULLS NOT DISTINCT`), com um teste específico.
+- **Um teste passava pelo motivo errado.** O teste "rede inválida" usava o
+  valor `"INEXISTENTE"`, com 11 caracteres, e o banco o recusava por ser longo
+  demais (`DataError`), antes de chegar à restrição que se queria testar. O
+  valor foi trocado por `"XYZ"`, que cabe na coluna, para que o teste exercite
+  de fato a regra.
+- **Estimativa errada na documentação.** A primeira versão do
+  [modelagem.md](modelagem.md) dizia que a tabela de resumo do Censo teria
+  cerca de 30 mil linhas; a conta correta é cerca de 28 mil **por ano**
+  (5.570 municípios × até 6 redes), ou 140 mil nos cinco anos. Corrigido antes
+  do commit.

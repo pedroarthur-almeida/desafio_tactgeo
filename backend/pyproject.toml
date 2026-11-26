@@ -1,0 +1,22 @@
+# Configuração das ferramentas do backend.
+# As dependências ficam em requirements.txt e requirements-dev.txt.
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["test_*.py"]
+testpaths = ["apps"]
+addopts = [
+    "--strict-markers",
+    # Reaproveita o banco de testes entre execuções locais (mais rápido);
+    # use --create-db quando as migrations mudarem.
+    "--reuse-db",
+]
+filterwarnings = ["error::RuntimeWarning"]
+
+[tool.coverage.run]
+source = ["apps", "config"]
+omit = ["*/migrations/*", "*/tests/*", "config/asgi.py", "config/wsgi.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true
