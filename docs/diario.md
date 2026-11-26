@@ -280,3 +280,73 @@ Depois da correção, o CI passou em todos os passos:
   cerca de 30 mil linhas; a conta correta é cerca de 28 mil **por ano**
   (5.570 municípios × até 6 redes), ou 140 mil nos cinco anos. Corrigido antes
   do commit.
+
+---
+
+## Etapa 4 – ETL
+
+Branch `feat/etl`. O processo completo está em [etl.md](etl.md) e as
+decisões, no [ADR 010](decisoes/010-arquitetura-do-etl.md).
+
+**Feito**
+
+- Estrutura do ETL em `backend/apps/ingestao/`: catálogo das fontes,
+  download com novas tentativas, transformações como funções puras, carga
+  idempotente, estrutura comum dos pipelines e o comando `manage.py ingerir`.
+- Sete pipelines: localidades, malhas, população, PIB, IDEB municipal, IDEB
+  oficial e Censo Escolar.
+- Validações com descarte por motivo e arquivo de descartes; limite de
+  qualidade (5% de descartes inesperados interrompe a carga antes de gravar).
+- Registro de cada execução em `ExecucaoIngestao` (nova situação "Sem
+  alterações" e contagem de linhas removidas, migration `0002`) e log em
+  arquivo com rotação (`logs/ingestao.log`).
+- Primeira carga completa: cerca de 1,85 milhão de linhas gravadas.
+- 56 testes do ETL, sem acesso à internet; 127 testes no total.
+
+**Revisão com o guia de boas práticas de pipelines (skill ETL Pipeline)**
+
+O ETL foi revisado item a item contra o guia: idempotência, checagens de
+qualidade (faixa, unicidade, integridade referencial), regras de negócio,
+novas tentativas com espera crescente, registros rejeitados salvos, métricas
+por execução e testes já estavam atendidos. Faltava o **alerta de taxa de
+erro alta**: foi implementado como o limite de 5% de descartes inesperados,
+que interrompe a carga. Itens do guia que não se aplicam (data warehouse,
+CDC, alertas por Slack) estão justificados no ADR 010.
+
+**Problemas encontrados e como foram resolvidos**
+
+- **Coluna com nome errado na planilha oficial do INEP.** A primeira carga
+  do IDEB oficial falhou com `'DataFrame' object has no attribute 'str'`. A
+  mensagem ficou registrada na execução, o que levou direto à causa: na aba
+  dos anos iniciais por UF, a coluna `VL_INDICADOR_REND_2023` aparece duas
+  vezes. A hipótese de que a segunda é o rendimento de 2025 foi **verificada
+  pela fórmula do IDEB** antes de qualquer correção (ela fecha o IDEB de 2025
+  em 100% das linhas e o de 2023 em só 49%). A leitura passou a corrigir
+  nomes repetidos pelo ano do bloco de colunas, registrando a correção; se
+  não for possível corrigir, a leitura falha.
+- **Nova regra de qualidade a partir desse caso.** A fórmula
+  "IDEB = nota média × rendimento" virou uma validação permanente. Antes, foi
+  medida na base municipal: 320.415 de 320.422 linhas batem exatamente e as
+  outras 7 diferem em 0,1 (arredondamento), o que definiu a tolerância.
+- **4.259 escolas de 2022 descartadas por infraestrutura em branco.**
+  Investigado antes de aceitar: todas sem nenhuma matrícula (escolas só de
+  atividade complementar). Os totais de matrículas carregados batem com os
+  oficiais nos cinco anos, com diferença zero.
+- **PIB negativo.** Guamaré (RN), 2012: −R$ 19 milhões, valor oficial do IBGE.
+  Mantido fora do banco (a restrição exige PIB positivo), com a decisão
+  documentada em [etl.md](etl.md#resultado-da-carga).
+- **Scripts de várias linhas no `manage.py shell` pelo PowerShell.** O
+  PowerShell não repassou o script corretamente; os scripts de investigação
+  passaram a ser executados a partir de um arquivo
+  (`shell -c "exec(open(...).read())"`).
+- **`argparse` com lista opcional e `choices`.** A validação nativa não lida
+  bem com a lista vazia; as fontes passaram a ser validadas manualmente, com
+  uma mensagem que lista as opções.
+
+**Verificações com os dados reais**
+
+- Matrículas carregadas = números oficiais do INEP em 2021–2025 (diferença 0).
+- Total de escolas de 2025 = 178.766 (oficial).
+- Idempotência: segunda execução sem mudanças é pulada; com `--forcar`,
+  nenhuma inserção nem remoção; Censo 2025 recarregado: 0 inseridas,
+  387.169 atualizadas, 0 removidas.

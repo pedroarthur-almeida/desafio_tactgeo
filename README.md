@@ -19,6 +19,7 @@ disponibiliza por uma **API REST** e um **dashboard interativo**.
 - [Stack e decisões técnicas](#stack-e-decisões-técnicas)
 - [Fontes de dados](#fontes-de-dados)
 - [Modelagem do banco](#modelagem-do-banco)
+- [ETL](#etl)
 - [Identidade visual](#identidade-visual)
 - [Como executar](#como-executar)
 - [Testes e qualidade](#testes-e-qualidade)
@@ -52,7 +53,7 @@ IBGE (APIs)    ──┘
 |---|---|---|
 | Banco de dados (PostgreSQL 18 em Docker) | `docker-compose.yml` | ✅ |
 | Backend (Django + DRF) | `backend/` | 🟨 arquitetura, segurança, testes e models prontos |
-| ETL (comandos Django) | `backend/apps/ingestao/` | ⬜ |
+| ETL (comandos Django) | `backend/apps/ingestao/` | ✅ |
 | API REST | `backend/apps/*/views.py` | ⬜ |
 | Frontend (React + TypeScript) | `frontend/` | ⬜ |
 
@@ -118,6 +119,32 @@ O **diagrama** e a explicação de cada tabela estão em
 [docs/modelagem.md](docs/modelagem.md); as decisões, no
 [ADR 009](docs/decisoes/009-modelagem-do-banco.md).
 
+## ETL
+
+Um comando carrega todas as fontes, na ordem certa:
+
+```bash
+cd backend
+python manage.py ingerir --todas
+```
+
+Cada fonte passa por extração (com novas tentativas), transformação
+(limpeza, padronização e validação), checagem de qualidade e carga numa
+transação. O processo é **idempotente**: rodar de novo não duplica dados, e
+uma fonte que não mudou é pulada. Cada execução fica registrada (tabela
+`ExecucaoIngestao`, visível no admin, e `logs/ingestao.log`), e as linhas
+descartadas são salvas com o motivo.
+
+Resultado da primeira carga: cerca de **1,85 milhão de linhas**. As
+matrículas carregadas batem **exatamente** com os números oficiais do INEP
+de 2021 a 2025.
+
+Durante a carga, o ETL encontrou e corrigiu, de forma verificada, um defeito
+numa planilha oficial do INEP (o rendimento de 2025 publicado com o nome de
+2023). Detalhes, opções do comando, validações e resultados em
+[docs/etl.md](docs/etl.md); decisões no
+[ADR 010](docs/decisoes/010-arquitetura-do-etl.md).
+
 ## Identidade visual
 
 _Definida na etapa 6._ Nome da plataforma, logo, paleta de cores (validada
@@ -166,7 +193,15 @@ python manage.py migrate
 
 Para instalar só o necessário para rodar a aplicação, use `requirements.txt`.
 
-### 4. Executar
+### 4. Carregar os dados
+
+```bash
+python manage.py ingerir --todas
+```
+
+Baixa cerca de 750 MB na primeira vez (ver [ETL](#etl)).
+
+### 5. Executar
 
 ```bash
 python manage.py runserver
@@ -174,6 +209,8 @@ python manage.py runserver
 
 O `manage.py` usa as configurações de desenvolvimento. Para outro ambiente,
 defina `DJANGO_SETTINGS_MODULE` (ex.: `config.settings.production`).
+
+_As instruções da API e do frontend serão adicionadas nas próximas etapas._
 
 ### Exploração dos dados (opcional)
 
@@ -184,8 +221,6 @@ Scripts usados para analisar as fontes antes da construção do ETL (cerca de
 python exploracao/baixar_fontes.py
 python exploracao/analisar_fontes.py
 ```
-
-_As instruções do ETL, da API e do frontend serão adicionadas nas próximas etapas._
 
 ## Testes e qualidade
 
@@ -237,6 +272,7 @@ migrations, checagem de segurança de produção e testes com cobertura
 │   ├── decisoes/            # Registro das decisões técnicas (ADRs)
 │   ├── dados.md             # Fontes, qualidade dos dados, tratamentos e conclusões
 │   ├── diario.md            # Diário de desenvolvimento, etapa por etapa
+│   ├── etl.md               # Processo de ingestão, validações e resultados
 │   ├── imagens/             # Capturas de tela usadas na documentação
 │   ├── modelagem.md         # Diagrama e explicação do banco de dados
 │   └── planejamento.md      # Etapas e checklist do enunciado
@@ -251,5 +287,6 @@ migrations, checagem de segurança de produção e testes com cobertura
 - [Planejamento e checklist do enunciado](docs/planejamento.md)
 - [Dados: fontes, qualidade, conclusões e insights](docs/dados.md)
 - [Modelagem do banco (diagrama)](docs/modelagem.md)
+- [ETL: processo, validações e resultados](docs/etl.md)
 - [Diário de desenvolvimento](docs/diario.md)
 - [Decisões técnicas (ADRs)](docs/decisoes/README.md)

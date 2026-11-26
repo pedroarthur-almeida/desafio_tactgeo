@@ -15,3 +15,4 @@ consideradas e consequências.
 | [007](007-seguranca.md) | Segurança | 3 |
 | [008](008-testes-qualidade-e-ci.md) | Testes, qualidade de código e integração contínua | 3 |
 | [009](009-modelagem-do-banco.md) | Modelagem do banco de dados | 3 |
+| [010](010-arquitetura-do-etl.md) | Arquitetura do ETL | 4 |

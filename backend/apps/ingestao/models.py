@@ -24,6 +24,7 @@ class Fonte(models.TextChoices):
 class SituacaoExecucao(models.TextChoices):
     EM_ANDAMENTO = "EM_ANDAMENTO", "Em andamento"
     SUCESSO = "SUCESSO", "Sucesso"
+    SEM_ALTERACOES = "SEM_ALTERACOES", "Sem alterações (fonte igual à da última carga)"
     FALHA = "FALHA", "Falha"
 
 
@@ -32,7 +33,7 @@ class ExecucaoIngestao(models.Model):
 
     fonte = models.CharField(max_length=30, choices=Fonte.choices)
     situacao = models.CharField(
-        max_length=15, choices=SituacaoExecucao.choices, default=SituacaoExecucao.EM_ANDAMENTO
+        max_length=20, choices=SituacaoExecucao.choices, default=SituacaoExecucao.EM_ANDAMENTO
     )
     iniciada_em = models.DateTimeField(auto_now_add=True)
     finalizada_em = models.DateTimeField(null=True, blank=True)
@@ -41,15 +42,19 @@ class ExecucaoIngestao(models.Model):
         "parâmetros", default=dict, blank=True, help_text="Ex.: anos processados, URL de origem."
     )
     hash_arquivo = models.CharField(
-        "hash SHA-256 do arquivo de origem",
+        "hash SHA-256 da origem",
         max_length=64,
         blank=True,
-        help_text="Permite saber se a fonte mudou desde a última carga.",
+        help_text="Hash dos arquivos ou respostas de origem: se for igual ao da última carga "
+        "bem-sucedida, a fonte não mudou e a carga é pulada.",
     )
 
     linhas_lidas = models.PositiveIntegerField(default=0)
     linhas_inseridas = models.PositiveIntegerField(default=0)
     linhas_atualizadas = models.PositiveIntegerField(default=0)
+    linhas_removidas = models.PositiveIntegerField(
+        default=0, help_text="Registros que deixaram de existir na fonte e foram removidos."
+    )
     linhas_descartadas = models.PositiveIntegerField(default=0)
     descartes_por_motivo = models.JSONField(
         default=dict, blank=True, help_text='Ex.: {"municipio_inexistente": 2}.'

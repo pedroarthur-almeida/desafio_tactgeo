@@ -194,10 +194,16 @@ MAILERS = {
 
 
 # ---------------------------------------------------------------------------
-# Logs: saída no console, nível configurável por variável de ambiente.
-# Eventos de segurança do Django (django.security) ficam sempre visíveis.
-# A configuração dos logs da ingestão é ampliada na etapa de ETL.
+# Logs
+# - Console: tudo, com nível configurável (DJANGO_LOG_LEVEL).
+# - Arquivo da ingestão: o ETL (apps.ingestao) também grava em
+#   <LOG_DIR>/ingestao.log, com rotação (5 arquivos de até 5 MB). Junto com a
+#   tabela ExecucaoIngestao, é o registro do processo de ingestão.
+# - Eventos de segurança do Django (django.security) ficam sempre visíveis.
 # ---------------------------------------------------------------------------
+LOG_DIR = Path(env("LOG_DIR", default="") or ROOT_DIR / "logs").expanduser().resolve()
+LOG_DIR.mkdir(parents=True, exist_ok=True)
+
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
@@ -209,9 +215,22 @@ LOGGING = {
     },
     "handlers": {
         "console": {"class": "logging.StreamHandler", "formatter": "padrao"},
+        "arquivo_ingestao": {
+            "class": "logging.handlers.RotatingFileHandler",
+            "filename": LOG_DIR / "ingestao.log",
+            "maxBytes": 5 * 1024 * 1024,
+            "backupCount": 5,
+            "encoding": "utf-8",
+            "formatter": "padrao",
+        },
     },
     "root": {"handlers": ["console"], "level": env("DJANGO_LOG_LEVEL", default="INFO")},
     "loggers": {
         "django.security": {"handlers": ["console"], "level": "WARNING", "propagate": False},
+        "apps.ingestao": {
+            "handlers": ["console", "arquivo_ingestao"],
+            "level": "INFO",
+            "propagate": False,
+        },
     },
 }
