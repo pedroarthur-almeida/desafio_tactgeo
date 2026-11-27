@@ -1,7 +1,7 @@
 # API
 
-API REST somente leitura, feita com Django REST Framework. As decisões estão
-no [ADR 011](decisoes/011-api.md).
+API REST somente leitura (Django REST Framework). Decisões no
+[ADR 011](decisoes/011-api.md).
 
 | Endereço | O que é |
 |---|---|
@@ -10,12 +10,12 @@ no [ADR 011](decisoes/011-api.md).
 | `/api/redoc/` | Documentação em Redoc |
 | `/api/schema/` | Esquema OpenAPI |
 
-A documentação é gerada a partir do código, então acompanha os endpoints. O
-CI falha se o esquema tiver qualquer aviso.
+Esquema gerado a partir do código (`drf-spectacular`), validado no CI sem
+avisos.
 
 ## Endpoints
 
-Todos os caminhos abaixo são relativos a `/api/v1/` e aceitam só `GET`.
+Caminhos relativos a `/api/v1/`. Só `GET`.
 
 ### Territórios
 
@@ -46,8 +46,7 @@ Todos os caminhos abaixo são relativos a `/api/v1/` e aceitam só `GET`.
 
 ### Indicadores
 
-Estes endpoints cruzam as fontes e entregam o que o dashboard precisa sem
-cálculos no navegador.
+Consultas que cruzam fontes, usadas pelo dashboard.
 
 | Endpoint | Descrição | Parâmetros |
 |---|---|---|
@@ -73,7 +72,7 @@ cálculos no navegador.
 | `ordenar` | Campo de ordenação, com `-` na frente para ordem decrescente: `ordenar=-ideb` |
 | `pagina`, `por_pagina` | Paginação das listagens: 50 por página por padrão, no máximo 500 |
 
-As listagens respondem neste formato:
+Formato das listagens:
 
 ```json
 { "total": 185, "pagina": 1, "paginas": 4, "proxima": "…?pagina=2", "anterior": null, "resultados": [ … ] }
@@ -83,7 +82,7 @@ As listagens respondem neste formato:
 
 Respostas reais, com os dados carregados.
 
-Os três maiores IDEB dos anos iniciais (rede pública) em Pernambuco, em 2025:
+Maiores IDEB dos anos iniciais (rede pública) em Pernambuco, 2025:
 
 ```
 GET /api/v1/ideb/ranking/?uf=PE&limite=3
@@ -99,7 +98,7 @@ GET /api/v1/ideb/ranking/?uf=PE&limite=3
 }
 ```
 
-Resumo de Pernambuco, usado nos cartões:
+Resumo de Pernambuco (cartões):
 
 ```
 GET /api/v1/indicadores/resumo/?uf=PE
@@ -121,10 +120,10 @@ GET /api/v1/indicadores/resumo/?uf=PE
 }
 ```
 
-O ensino médio vem com a rede estadual porque o INEP não publica a rede
-pública do ensino médio por UF. O campo `rede` diz qual foi usada.
+Ensino médio com rede estadual: o INEP não publica a rede pública do ensino
+médio por UF. O campo `rede` indica a rede usada.
 
-Uma linha da tabela por município (Recife):
+Linha da tabela por município (Recife):
 
 ```
 GET /api/v1/indicadores/municipios/?uf=PE
@@ -141,20 +140,20 @@ GET /api/v1/indicadores/municipios/?uf=PE
 }
 ```
 
-A mesma resposta traz o modelo usado no IDEB esperado, ajustado sobre os
-5.477 municípios com IDEB e PIB per capita:
+Modelo do IDEB esperado, incluído na mesma resposta (5.477 municípios com
+IDEB e PIB per capita):
 
 ```json
 { "intercepto": 2.8177, "inclinacao": 0.3333, "r": 0.2722, "n": 5477,
   "descricao": "IDEB = intercepto + inclinacao × ln(PIB per capita), ajustado sobre todos os municípios" }
 ```
 
-Pelo modelo, Recife tem IDEB 0,55 abaixo do que a riqueza do município faria
-esperar. É uma associação estatística (r = 0,27), não uma relação de causa.
+`diferenca_do_esperado = -0.55`: IDEB de Recife 0,55 abaixo do previsto pelo
+PIB per capita. Associação estatística (r = 0,27), não causalidade.
 
 ## Erros
 
-Todo erro tem o mesmo formato:
+Formato de erro:
 
 ```json
 {
@@ -179,25 +178,24 @@ Todo erro tem o mesmo formato:
 
 ## Segurança
 
-O [ADR 007](decisoes/007-seguranca.md) tem o quadro completo. Na API:
+Ver [ADR 007](decisoes/007-seguranca.md). Na API:
 
-- Só `GET`. Os dados entram apenas pelo ETL.
-- Sem autenticação nem sessão: os dados são públicos e a API não usa cookies.
-- Todo parâmetro é validado, com resposta 400 quando inválido.
-- Limite de requisições por IP, 300 por minuto por padrão
+- Só `GET`; escrita apenas pelo ETL.
+- Sem autenticação nem sessão; sem cookies.
+- Todo parâmetro validado; 400 quando inválido.
+- Limite por IP: 300 requisições por minuto por padrão
   (`API_LIMITE_REQUISICOES`).
-- CORS liberado só para a origem do dashboard (`CORS_ALLOWED_ORIGINS`).
-- Consultas só pelo ORM, sem SQL montado com texto vindo da requisição.
-- Nenhum erro expõe detalhes internos. O histórico do ETL não mostra a
-  mensagem de erro completa nem caminhos de arquivos do servidor.
-- Cabeçalhos de segurança e Content Security Policy em todas as respostas. A
-  página do Swagger tem uma CSP própria, um pouco mais permissiva (estilos
-  inline), e os arquivos dela são servidos pelo próprio backend, sem CDN.
+- CORS restrito à origem do dashboard (`CORS_ALLOWED_ORIGINS`).
+- Consultas só pelo ORM.
+- Erros sem detalhes internos; o histórico do ETL omite a mensagem completa e
+  caminhos do servidor.
+- Cabeçalhos de segurança e CSP em todas as respostas. CSP própria na página
+  do Swagger (permite estilos inline); arquivos servidos pelo backend, sem
+  CDN.
 
 ## Desempenho
 
-Medido no servidor local, com os dados reais (cerca de 1,85 milhão de
-linhas):
+Servidor local, dados reais (~1,85 milhão de linhas):
 
 | Endpoint | Tempo | Observação |
 |---|---:|---|
@@ -207,14 +205,13 @@ linhas):
 | `indicadores/municipios/`, com cache | 54 ms | |
 | `municipios/contornos/?uf=PE` | 52 ms, 26 ms com cache | 85 KB |
 
-As respostas pesadas ficam em cache numa tabela do PostgreSQL (`cache_api`,
-criada com `python manage.py createcachetable`). O cache é compartilhado entre
-o servidor e o comando do ETL, que o limpa depois de cada carga com sucesso.
+Cache das respostas pesadas na tabela `cache_api` do PostgreSQL (criada com
+`python manage.py createcachetable`), compartilhada com o comando do ETL, que
+a limpa após cada carga.
 
 ## Testes
 
-Cada app tem um `tests/test_api.py`. Eles cobrem filtros, validação, formato
-de erro, recusa de métodos de escrita, CORS, cabeçalhos, a documentação, os
-cálculos (ranking, totais, PIB per capita, resumo, regressão) e a ausência de
-consultas por linha. A base de teste, pequena mas completa, fica em
-`backend/conftest.py`.
+`tests/test_api.py` em cada app: filtros, validação, formato de erro, recusa
+de métodos de escrita, CORS, cabeçalhos, documentação, cálculos (ranking,
+totais, PIB per capita, resumo, regressão) e ausência de consultas por linha.
+Base de teste em `backend/conftest.py`.

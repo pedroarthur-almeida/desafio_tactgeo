@@ -1,36 +1,33 @@
-# 003. Configuração por variáveis de ambiente
+# ADR 003: Configuração por variáveis de ambiente
 
-Aceita em 25/11/2026.
+Status: aceita · 25/11/2026
 
 ## Contexto
 
-O `settings.py` gerado pelo Django traz a chave secreta no código,
-`DEBUG = True` e o banco fixo. O projeto roda em lugares diferentes (máquina
-de desenvolvimento, containers, CI, a máquina de quem avaliar), e senhas não
-podem ir para o repositório.
+O `settings.py` gerado pelo `startproject` tem a chave secreta no código,
+`DEBUG = True` e o banco fixo. A aplicação roda em ambientes diferentes
+(desenvolvimento, containers, CI), e credenciais não podem ser versionadas.
 
 ## Decisão
 
-Tudo que varia entre ambientes ou é sensível vem de variáveis de ambiente,
-lidas com `django-environ`. Em desenvolvimento, elas ficam num `.env` na raiz,
-fora do Git; o `.env.example`, versionado, documenta cada uma. O mesmo `.env`
-alimenta o Django e o `docker-compose.yml`, então as credenciais do banco
-ficam num lugar só.
+- Valores sensíveis ou que variam por ambiente vêm de variáveis de ambiente,
+  lidas com `django-environ`.
+- Em desenvolvimento, as variáveis ficam em `.env` na raiz (fora do Git). O
+  `.env.example` documenta todas.
+- O mesmo `.env` alimenta o Django e o `docker-compose.yml`.
+- `DJANGO_SECRET_KEY` não tem valor padrão. `DEBUG` é desligado por padrão.
 
-A `DJANGO_SECRET_KEY` não tem valor padrão: sem ela, o projeto não sobe. O
-`DEBUG` começa desligado.
+## Alternativas descartadas
 
-## Alternativas
-
-- Valores escritos em arquivos de settings por ambiente: as senhas
-  continuariam precisando vir de fora do código. Os arquivos por ambiente
-  acabaram adotados depois ([ADR 006](006-arquitetura-do-backend.md)), mas só
-  para separar comportamento; valores sensíveis continuam nas variáveis.
-- `python-decouple`: equivalente. Escolhi o `django-environ` pela conversão
-  de tipos (listas, booleanos, inteiros).
+- Valores em arquivos de settings por ambiente: as credenciais continuariam
+  precisando de uma origem externa. Os settings por ambiente foram adotados
+  depois ([ADR 006](006-arquitetura-do-backend.md)), só para separar
+  comportamento.
+- `python-decouple`: equivalente; o `django-environ` converte listas e
+  booleanos diretamente.
 
 ## Consequências
 
-Quem clonar o repositório precisa criar o `.env` a partir do `.env.example`.
-Variáveis já definidas no ambiente têm prioridade sobre o `.env`, o que
-permite a um container sobrescrever, por exemplo, `POSTGRES_HOST=db`.
+- O `.env` precisa ser criado a partir do `.env.example` na instalação.
+- Variáveis do ambiente têm prioridade sobre o `.env`, o que permite a um
+  container sobrescrever valores (`POSTGRES_HOST=db`).

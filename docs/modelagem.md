@@ -1,8 +1,7 @@
 # Modelagem do banco de dados
 
-O banco gira em torno do município: é a única unidade que aparece em todas as
-fontes, e o código IBGE dele é a chave que liga tudo. As decisões por trás do
-modelo estão no [ADR 009](decisoes/009-modelagem-do-banco.md).
+Modelo centrado no município, chave comum a todas as fontes (código IBGE).
+Decisões no [ADR 009](decisoes/009-modelagem-do-banco.md).
 
 ## Diagrama
 
@@ -124,15 +123,13 @@ erDiagram
     }
 ```
 
-Para o diagrama caber na tela, colunas parecidas aparecem agrupadas
-(`matriculas_por_etapa`, por exemplo, são cinco colunas). Todas as tabelas de
-dados também têm `criado_em` e `atualizado_em`. As tabelas padrão do Django
-(usuários, sessões, permissões) ficaram de fora.
+Colunas do mesmo tipo aparecem agrupadas (`matriculas_por_etapa` são cinco
+colunas). Todas as tabelas de dados têm `criado_em` e `atualizado_em`.
+Tabelas padrão do Django omitidas.
 
 ## Tabelas
 
-As tabelas estão divididas entre os apps do backend
-([ADR 006](decisoes/006-arquitetura-do-backend.md)):
+Divisão por app ([ADR 006](decisoes/006-arquitetura-do-backend.md)):
 
 | App | Tabelas |
 |---|---|
@@ -143,69 +140,55 @@ As tabelas estão divididas entre os apps do backend
 
 ### Territórios
 
-`Regiao`, `UF` e `Municipio` seguem a hierarquia do IBGE e usam o próprio
-código IBGE como chave primária. Ele já é único e estável, e é a chave que
-vem nas fontes, então não faz sentido criar um id interno e manter uma tabela
-de correspondência.
+`Regiao`, `UF` e `Municipio`: hierarquia do IBGE, com o código IBGE como
+chave primária.
 
-O contorno de cada município (GeoJSON, usado só pelo mapa) fica em
-`ContornoMunicipio`, numa relação 1 para 1. Assim, as consultas de
-municípios, que são muito mais frequentes, não carregam os polígonos.
+`ContornoMunicipio`: GeoJSON de cada município, em relação 1:1, separado para
+que as consultas de municípios não carreguem os polígonos.
 
 ### IDEB
 
-O INEP publica o IDEB em dois níveis, em arquivos diferentes:
+- `IdebMunicipal`: município, etapa, rede e edição. Redes federal, estadual,
+  municipal e pública (o INEP não publica a privada por município).
+- `IdebOficial`: valores oficiais de Brasil, regiões e UFs, ponderados pelo
+  número de alunos, incluindo as redes privada e total. `abrangencia` indica o
+  nível; só a chave correspondente é preenchida.
 
-- `IdebMunicipal`: um resultado por município, etapa, rede e edição. Só tem
-  as redes federal, estadual, municipal e pública, porque o INEP não publica a
-  privada por município.
-- `IdebOficial`: os valores oficiais do Brasil, das regiões e das UFs,
-  ponderados pelo número de alunos e com as redes privada e total. A coluna
-  `abrangencia` diz o nível da linha, e só a chave correspondente é
-  preenchida.
-
-As duas herdam campos e regras da classe abstrata `IndicadoresIdeb`, que não
-tem tabela própria. Quando o INEP não divulga um resultado, o valor fica nulo
-e o motivo vai para `motivo_ausencia` (participação insuficiente, não
-divulgação solicitada ou extravio de provas), para o dashboard poder explicar
-a ausência.
+Campos e regras comuns na classe abstrata `IndicadoresIdeb`. Resultado não
+divulgado: valor nulo e motivo em `motivo_ausencia` (participação
+insuficiente, não divulgação solicitada, extravio de provas).
 
 ### Censo Escolar
 
-Também em dois níveis. `Escola` guarda o cadastro (código, nome, município) e
-`CensoEscola`, os dados de cada ano. A rede fica no dado anual porque uma
-escola pode mudar de rede.
+- `Escola`: cadastro (código INEP, nome, município).
+- `CensoEscola`: dados anuais da escola. A rede fica aqui porque pode mudar
+  de um ano para outro.
+- `ResumoCensoMunicipio`: totais por município, ano e rede, incluindo as
+  linhas agregadas "pública" e "total". Recalculado pelo ETL a cada carga;
+  base dos gráficos.
 
-`ResumoCensoMunicipio` traz os totais por município, ano e rede, já com as
-linhas agregadas "pública" e "total". O ETL recalcula essa tabela a cada
-carga, a partir do detalhe. Os gráficos usam o resumo; o detalhe serve para
-consultas pontuais.
-
-Só entram escolas em atividade. As paralisadas e extintas não têm matrícula
-nem infraestrutura na fonte.
+Só escolas em atividade (paralisadas e extintas não têm matrícula nem
+infraestrutura na fonte).
 
 ### População e PIB
 
-`PopulacaoMunicipio` tem um valor por município e ano, com a origem
-(estimativa anual ou Censo 2022). `PibMunicipio` guarda o PIB a preços
-correntes em reais; o SIDRA publica em mil reais e o ETL converte.
+- `PopulacaoMunicipio`: município e ano, com a origem (estimativa ou Censo
+  2022).
+- `PibMunicipio`: PIB a preços correntes, em reais (o SIDRA publica em mil
+  reais).
 
-O PIB per capita não é armazenado: a API calcula na consulta, dividindo pelo
-total de habitantes do mesmo ano. Guardar o resultado criaria um terceiro
-valor que poderia divergir dos outros dois.
+PIB per capita não é armazenado; é calculado na consulta com a população do
+mesmo ano.
 
 ### Ingestão
 
-`ExecucaoIngestao` tem uma linha por execução do ETL: fonte, situação, início
-e fim, parâmetros, hash do arquivo de origem, contagens (lidas, inseridas,
-atualizadas, removidas e descartadas), descartes por motivo e a mensagem de
-erro, quando há.
+`ExecucaoIngestao`: uma linha por execução do ETL (fonte, situação, início,
+fim, parâmetros, hash da origem, contagens, descartes por motivo, erro).
 
 ## Integridade
 
-As regras ficam no próprio PostgreSQL, como restrições. Assim, valem para
-qualquer forma de escrita, inclusive para um bug no ETL ou um
-`bulk_create`, que não passa pelas validações dos models.
+Regras implementadas como restrições do PostgreSQL; valem para qualquer
+escrita, inclusive `bulk_create`, que ignora as validações dos models.
 
 | Regra | Como |
 |---|---|
@@ -221,44 +204,34 @@ qualquer forma de escrita, inclusive para um bug no ETL ou um
 | Escolas com um recurso nunca acima do total de escolas | `CHECK` |
 | Execução do ETL encerrada só com data de fim, e o fim depois do início | `CHECK` |
 
-Cada regra tem um teste que tenta gravar um dado inválido e confere que o
-banco recusa (`apps/*/tests/test_models.py`). As restrições têm nomes
-descritivos, como `idebmunicipal_ideb_0_a_10`, para que a mensagem de erro já
-diga qual regra foi violada.
+Cada restrição tem um teste que tenta gravar um valor inválido
+(`apps/*/tests/test_models.py`). Nomes descritivos
+(`idebmunicipal_ideb_0_a_10`) identificam a regra na mensagem de erro.
 
-Os indicadores usam `DECIMAL`, e não ponto flutuante: 5,8 é guardado como
-5,8, e uma comparação como "IDEB ≥ meta" não erra por arredondamento.
+Indicadores em `DECIMAL`, sem erro de arredondamento em comparações como
+"IDEB ≥ meta".
 
-Todas as chaves estrangeiras usam `PROTECT`: não dá para apagar uma UF que
-tenha municípios, nem um município que tenha indicadores.
+Chaves estrangeiras com `PROTECT`.
 
 ## Desempenho
 
-A tabela de resumo do Censo evita agregar 180 mil escolas a cada requisição:
-um gráfico de um ano lê cerca de 28 mil linhas (5.570 municípios × até 6
-redes).
-
-Os índices foram pensados para as consultas do dashboard. As restrições de
-unicidade começam pelo município, o que já atende à série histórica de um
-município. Para rankings e mapas de um ano inteiro, há índices em
-`(ano, etapa, rede)` no IDEB, `(ano, rede)` no resumo do Censo e
-`(ano, dependencia)` no Censo por escola. As chaves estrangeiras são
-indexadas automaticamente.
-
-Nas consultas, `Municipio.objects.com_uf()` e os outros métodos de
-`querysets.py` trazem UF e região na mesma consulta, evitando uma consulta
-por linha.
+- Resumo do Censo: um gráfico de um ano lê ~28 mil linhas (5.570 municípios
+  × até 6 redes) em vez de agregar 180 mil escolas.
+- Índices de unicidade começando pelo município: séries históricas por
+  município.
+- Índices para rankings e mapas de um ano: `(ano, etapa, rede)` no IDEB,
+  `(ano, rede)` no resumo do Censo, `(ano, dependencia)` no Censo por escola.
+- `querysets.py` (`Municipio.objects.com_uf()` etc.) traz UF e região na
+  mesma consulta, sem consulta por linha.
 
 ## Expansão
 
-- Uma nova edição do IDEB ou um novo ano do Censo entram como linhas, sem
-  mudar a estrutura.
-- Um indicador novo de uma fonte existente vira uma coluna, com migration.
-- Uma fonte nova vira uma tabela no app do domínio, ligada ao município, e um
-  pipeline novo no ETL. A população por faixa etária do Censo 2022, por
-  exemplo, permitiria calcular taxas de atendimento escolar.
-- Um nível territorial novo, como as regiões intermediárias do IBGE, entra
-  como mais uma tabela na hierarquia, sem afetar os indicadores.
-- Se surgirem consultas espaciais ("municípios num raio de 50 km"), os
-  contornos podem sair do `JSONField` para o PostGIS sem mexer nas outras
-  tabelas.
+- Nova edição do IDEB ou ano do Censo: novas linhas, sem mudança de
+  estrutura.
+- Novo indicador de fonte existente: nova coluna, com migration.
+- Nova fonte: tabela no app do domínio ligada ao município e pipeline no ETL
+  (ex.: população por faixa etária do Censo 2022, para taxas de atendimento).
+- Novo nível territorial (regiões intermediárias do IBGE): tabela na
+  hierarquia, sem afetar os indicadores.
+- Consultas espaciais: contornos migráveis de `JSONField` para PostGIS sem
+  alterar as demais tabelas.

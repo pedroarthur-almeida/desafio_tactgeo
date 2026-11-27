@@ -1,40 +1,37 @@
-# 002. PostgreSQL como único banco, em Docker
+# ADR 002: PostgreSQL como único banco, em Docker
 
-Aceita em 25/11/2026.
+Status: aceita · 25/11/2026
 
 ## Contexto
 
-O enunciado pede armazenamento em banco, integridade quando a ingestão roda
-de novo e eficiência nas consultas e agregações.
+A carga precisa ser idempotente, com integridade garantida no banco, e as
+consultas do dashboard agregam centenas de milhares de linhas.
 
 ## Decisão
 
-PostgreSQL 18 como único banco, em desenvolvimento e nos testes, rodando em
-Docker pelo `docker-compose.yml`. SQLite não é usado em nenhum momento.
+- PostgreSQL 18 em todos os ambientes, inclusive nos testes. Sem SQLite.
+- Banco em Docker, definido no `docker-compose.yml`.
 
-## Por quê
+## Justificativa
 
-Restrições de unicidade compostas e chaves estrangeiras garantem no próprio
-banco que reexecutar a ingestão não gera duplicatas. O PostgreSQL também tem
-`INSERT ... ON CONFLICT`, que o Django usa em
-`bulk_create(update_conflicts=True)` para a carga idempotente.
+- Restrições de unicidade compostas e chaves estrangeiras impedem duplicatas
+  na reexecução da carga.
+- `INSERT ... ON CONFLICT`, usado pelo Django em
+  `bulk_create(update_conflicts=True)`, permite o upsert.
+- Testes no mesmo banco da aplicação evitam diferenças de tipos, ordenação e
+  restrições.
+- Docker dispensa instalação e configuração local do PostgreSQL.
 
-Rodar os testes no mesmo banco da aplicação evita diferenças de
-comportamento entre bancos (tipos, ordenação, restrições).
+## Alternativas descartadas
 
-Com Docker, quem for rodar o projeto não precisa instalar nem configurar o
-PostgreSQL.
-
-## Alternativas
-
-- SQLite: dispensa servidor, mas tem suporte limitado a tipos e concorrência,
-  e testar num banco diferente do real esconde erros.
-- PostgreSQL instalado direto na máquina: funciona, mas cada pessoa teria de
-  instalar e configurar o banco.
+- SQLite: tipos e concorrência limitados; testar num banco diferente do real
+  esconde erros.
+- PostgreSQL instalado na máquina: configuração manual em cada ambiente.
 
 ## Consequências
 
-Docker passa a ser pré-requisito (ou um PostgreSQL acessível, configurado no
-`.env`). O usuário do banco precisa de permissão para criar bancos, porque o
-pytest cria um banco temporário; o usuário criado pelo container já tem. Os
-dados ficam no volume `pgdata` e só somem com `docker compose down -v`.
+- Docker é pré-requisito, ou um PostgreSQL acessível configurado no `.env`.
+- O usuário do banco precisa poder criar bancos (o pytest cria um banco
+  temporário). O usuário criado pelo container já tem essa permissão.
+- Os dados ficam no volume `pgdata` e só são apagados com
+  `docker compose down -v`.

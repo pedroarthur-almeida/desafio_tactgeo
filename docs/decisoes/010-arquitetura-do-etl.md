@@ -1,76 +1,59 @@
-# 010. Arquitetura do ETL
+# ADR 010: Arquitetura do ETL
 
-Aceita em 26/11/2026.
+Status: aceita · 26/11/2026
 
 ## Contexto
 
-O enunciado pede uma ingestão que leia as bases, trate inconsistências,
-duplicidades e ausências, padronize e relacione as fontes, grave no banco e
-mantenha a integridade quando rodar de novo. Logs e atualização automática
-são diferenciais. As fontes têm formatos muito diferentes (APIs JSON,
-planilhas com cabeçalho decorativo, CSVs de dois layouts), com os problemas
-levantados em [dados.md](../dados.md).
+Sete fontes com formatos diferentes: APIs JSON e GeoJSON, planilhas com
+cabeçalho decorativo e formato largo, CSVs com dois layouts. A carga precisa
+ser reexecutável sem duplicar dados, registrar cada execução e tolerar
+problemas pontuais da fonte. Problemas conhecidos de cada fonte em
+[dados.md](../dados.md).
 
 ## Decisão
 
-1. Um pipeline por fonte, todos sobre a classe `Pipeline`:
-   `extrair → transformar → carregar`. Registro, hash, checagem de qualidade e
-   transação ficam na classe base.
-2. Transformações como funções puras (`transformacoes/`), sem banco nem rede,
-   separadas da orquestração (`fontes/`).
-3. Carga idempotente por upsert (`INSERT ... ON CONFLICT DO UPDATE`) sobre as
-   restrições de unicidade, removendo, dentro do escopo da carga, o que a
-   fonte deixou de publicar.
-4. A carga é pulada quando a origem não mudou, comparando o hash SHA-256 com o
-   da última carga bem sucedida.
-5. Só a linha com problema é descartada, com o motivo, e os descartes vão para
-   um CSV. Se os descartes inesperados passarem de 5%, a carga é interrompida.
-6. A carga roda numa transação: grava tudo ou nada.
-7. Cada execução é registrada numa tabela (`ExecucaoIngestao`) e num log com
-   rotação.
-8. Um comando só (`manage.py ingerir`), sempre na ordem de dependência, com as
-   localidades primeiro.
-9. Defeitos da fonte só são corrigidos quando dá para verificar a correção
-   (como a coluna com nome errado, confirmada pela fórmula do IDEB), e cada
-   correção é registrada.
+1. Um pipeline por fonte, subclasse de `Pipeline`
+   (`extrair → transformar → carregar`). Registro, hash, checagem de
+   qualidade e transação ficam na classe base.
+2. Transformações como funções puras (`transformacoes/`), sem banco nem rede.
+3. Upsert (`INSERT ... ON CONFLICT DO UPDATE`) sobre as restrições de
+   unicidade, com remoção, dentro do escopo da carga, do que saiu da fonte.
+4. Hash SHA-256 da origem: carga pulada se igual ao da última execução bem
+   sucedida.
+5. Descarte por linha, com motivo, gravado em CSV. Mais de 5% de descartes
+   inesperados interrompe a carga.
+6. Carga em transação única.
+7. Execuções registradas em `ExecucaoIngestao` e em log com rotação.
+8. Comando único (`manage.py ingerir`), com ordem de dependência fixa.
+9. Correção de defeitos da fonte só quando verificável, sempre registrada.
 
-## Por quê
+## Justificativa
 
-Com a estrutura comum, cada fonte descreve só o que tem de específico, e as
-garantias (registro, transação, qualidade) não podem ser esquecidas numa
-fonte nova. As funções puras deixam cada problema da fonte virar um teste
-pequeno, sem internet nem banco.
+- Garantias comuns (registro, transação, qualidade) não dependem de cada
+  pipeline implementá-las.
+- Funções puras permitem testar cada problema da fonte sem internet nem
+  banco.
+- Upsert com escopo torna a reexecução determinística e propaga correções e
+  remoções da fonte.
+- O hash evita recargas desnecessárias na atualização automática.
+- Descarte por linha não bloqueia a carga por um registro inválido; o limite
+  de 5% bloqueia mudanças de formato.
 
-O upsert com escopo faz rodar de novo produzir o mesmo resultado: correções
-publicadas pela fonte são aplicadas e registros que ela removeu não ficam
-esquecidos no banco. O hash evita recargas desnecessárias, o que importa para
-a atualização automática.
+## Alternativas descartadas
 
-Um município inexistente não deve impedir a carga dos outros 5.569; já uma
-mudança de formato que descarte boa parte das linhas deve parar tudo, em vez
-de gravar dados incompletos. E a transação garante que uma falha no meio não
-deixe metade de uma carga no banco.
-
-## Alternativas
-
-- Orquestrador (Airflow, Prefect, Dagster): faz sentido com muitas fontes e
-  agendamentos, mas exige serviços próprios. Para 7 fontes com dependência
-  simples, um comando Django com ordem fixa basta, e o agendamento pode ficar
-  fora dele.
-- Apagar e recarregar a tabela inteira: simples, mas deixa a tabela vazia
-  durante a carga e não informa o que mudou.
-- `update_or_create` linha a linha: uma consulta por linha, inviável para 1,2
-  milhão de linhas do Censo.
-- Carga incremental por data de atualização: as fontes publicam arquivos
-  completos, sem data por registro; o hash da origem faz esse papel.
-- Descartar em silêncio ou preencher ausências com valores padrão: esconde
-  problemas e cria dados que a fonte não publicou.
+- Orquestrador (Airflow, Prefect, Dagster): infraestrutura própria
+  desproporcional a 7 fontes com dependência linear.
+- Truncar e recarregar: tabela vazia durante a carga e sem registro do que
+  mudou.
+- `update_or_create` por linha: uma consulta por linha, inviável para 1,2
+  milhão de linhas.
+- Carga incremental por data: as fontes publicam arquivos completos, sem data
+  por registro.
+- Preencher ausências com valores padrão: cria dados não publicados.
 
 ## Consequências
 
-Uma fonte nova é um pipeline em `fontes/`, funções em `transformacoes/` e
-testes; o resto vem da classe base. O Censo Escolar carrega cerca de 1,2
-milhão de linhas em menos de 3 minutos. Os arquivos de descartes se acumulam
-em `<DATA_DIR>/processed/descartes/` (fora do Git), e a limpeza deles fica
-com a automação. Mudar a escala de um indicador exige ajustar as faixas do
-ETL e as restrições do banco juntas.
+- Fonte nova: pipeline em `fontes/`, funções em `transformacoes/` e testes.
+- Censo Escolar (~1,2 milhão de linhas) carrega em menos de 3 minutos.
+- Arquivos de descarte se acumulam em `<DATA_DIR>/processed/descartes/`.
+- Mudança de escala exige ajustar ETL e restrições do banco juntos.

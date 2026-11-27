@@ -1,8 +1,8 @@
 # ETL
 
-Como os dados saem das fontes públicas e chegam ao banco. As decisões de
-arquitetura estão no [ADR 010](decisoes/010-arquitetura-do-etl.md) e os
-problemas de cada fonte, em [dados.md](dados.md#problemas-encontrados-e-tratamento).
+Ingestão das fontes no PostgreSQL. Decisões de arquitetura no
+[ADR 010](decisoes/010-arquitetura-do-etl.md); problemas de cada fonte em
+[dados.md](dados.md#problemas-encontrados-e-tratamento).
 
 ## Como executar
 
@@ -24,9 +24,9 @@ Fontes disponíveis: `IBGE_LOCALIDADES`, `IBGE_MALHAS`, `IBGE_POPULACAO`,
 `IBGE_PIB`, `INEP_IDEB_MUNICIPIOS`, `INEP_IDEB_OFICIAL` e
 `INEP_CENSO_ESCOLAR`.
 
-A primeira carga baixa cerca de 750 MB para `<DATA_DIR>/raw/`. Com os
-arquivos já em disco, a carga completa leva uns 7 minutos, a maior parte
-consultando a API do SIDRA e processando o Censo Escolar.
+A primeira execução baixa cerca de 750 MB para `<DATA_DIR>/raw/`. Com os
+arquivos em disco, a carga completa leva cerca de 7 minutos (a maior parte em
+consultas ao SIDRA e no Censo Escolar).
 
 ## Estrutura
 
@@ -50,10 +50,9 @@ backend/apps/ingestao/
 └── management/commands/ingerir.py
 ```
 
-Quando o INEP publicar uma edição nova do IDEB ou um ano novo do Censo, a
-mudança fica no `catalogo.py`.
+Novas edições do IDEB e novos anos do Censo: `catalogo.py`.
 
-Para incluir uma fonte nova: escreva as funções de transformação em
+Fonte nova: escreva as funções de transformação em
 `transformacoes/`, crie uma subclasse de `Pipeline` em `fontes/` com
 `extrair`, `transformar` e `carregar`, registre-a em `PIPELINES`
 (`fontes/__init__.py`, na ordem de dependência) e acrescente o nome em
@@ -83,9 +82,8 @@ base.
                     registrar contagens e situação em ExecucaoIngestao
 ```
 
-Um erro em qualquer passo marca a execução como falha, guarda a mensagem com
-o rastro do erro e desfaz a transação. O banco nunca fica com metade de uma
-carga.
+Erro em qualquer passo: execução marcada como falha, mensagem e rastro
+registrados, transação desfeita.
 
 ## Fontes e pipelines
 
@@ -101,23 +99,22 @@ carga.
 
 ### Coluna com nome errado na planilha do INEP
 
-Na planilha oficial do IDEB 2025 por UF, na aba dos anos iniciais, o
-rendimento de 2025 foi publicado com o nome `VL_INDICADOR_REND_2023`,
-repetindo o de 2023. Com o nome repetido, o pandas devolve uma tabela em vez
-de uma coluna, e a primeira carga falhou com
-`'DataFrame' object has no attribute 'str'`.
+Na planilha oficial do IDEB 2025 por UF (aba dos anos iniciais), o
+rendimento de 2025 está publicado como `VL_INDICADOR_REND_2023`, repetindo o
+nome da coluna de 2023. Com nome repetido, o pandas devolve um `DataFrame` em
+vez de uma `Series` (`'DataFrame' object has no attribute 'str'`).
 
-A fórmula do IDEB (nota média × rendimento) confirma qual é qual: com a
-segunda coluna, o IDEB de 2025 fecha em todas as linhas; com a primeira, em
-menos da metade. A leitura agora renomeia colunas repetidas pelo ano do bloco
-em que estão e registra cada correção no log e na execução
-(`parametros.correcoes_na_origem`). Se não conseguir resolver a repetição, a
-leitura falha, em vez de seguir com um valor errado.
+Verificação pela fórmula do IDEB (nota média × rendimento): com a segunda
+coluna, o IDEB de 2025 fecha em 100% das linhas; com a primeira, em 49%.
+
+Tratamento: colunas repetidas são renomeadas pelo ano do bloco em que estão,
+e cada correção é registrada no log e em `parametros.correcoes_na_origem`.
+Repetição sem correção possível interrompe a leitura.
 
 ## Validações e descartes
 
-Linha que não pode ser gravada é descartada com um motivo. A contagem por
-motivo vai para `ExecucaoIngestao.descartes_por_motivo`, e as linhas, para
+Linhas inválidas são descartadas com motivo. Contagem por motivo em
+`ExecucaoIngestao.descartes_por_motivo`; linhas em
 `<DATA_DIR>/processed/descartes/<fonte>_<execução>.csv`.
 
 | Validação | Motivo | Fontes |
@@ -136,27 +133,29 @@ motivo vai para `ExecucaoIngestao.descartes_por_motivo`, e as linhas, para
 | Códigos de rede e localização válidos | `dependencia_ou_localizacao_invalida` | Censo |
 | Quantidades não negativas | `quantidade_negativa` | Censo |
 
-Se mais de 5% das linhas lidas forem descartadas por motivos inesperados, a
-execução falha antes de gravar. Isso normalmente significa que a fonte mudou
-de formato, e carregar o resto deixaria os dados incompletos sem ninguém
-perceber. Os descartes que são filtros previstos (escolas paralisadas, `...`
-do SIDRA) não contam para o limite.
+Limite de qualidade: mais de 5% de descartes por motivos inesperados
+interrompe a execução antes da gravação (sinal de mudança de formato na
+fonte). Filtros previstos (escolas paralisadas, `...` do SIDRA) não contam.
 
 As mesmas regras existem como restrições no banco
-([modelagem.md](modelagem.md#integridade)). No ETL, elas permitem descartar
-só a linha com problema e registrar o motivo; no banco, são a garantia final.
+([modelagem.md](modelagem.md#integridade)). O ETL descarta só a linha
+inválida e registra o motivo; o banco é a garantia final.
 
 ## Idempotência
 
-A carga ([`carga.py`](../backend/apps/ingestao/carga.py)) faz
-`INSERT ... ON CONFLICT DO UPDATE` sobre as restrições de unicidade. Registro
-novo é inserido; registro existente é atualizado; registro que saiu da fonte é
-removido, mas só dentro do escopo da carga. No Censo, por exemplo, o escopo é
-o ano carregado, e os outros anos não são tocados.
+[`carga.py`](../backend/apps/ingestao/carga.py) executa
+`INSERT ... ON CONFLICT DO UPDATE` sobre as restrições de unicidade:
 
-Antes disso, o hash SHA-256 da origem é comparado com o da última carga bem
-sucedida da mesma fonte. Se for igual, a execução termina como "Sem
-alterações". Rodando de novo sobre os dados reais:
+- registro novo: inserido;
+- registro existente: atualizado;
+- registro ausente da fonte: removido, só dentro do escopo da carga (no
+  Censo, o ano carregado).
+
+Antes da carga, o hash SHA-256 da origem é comparado com o da última execução
+bem sucedida da mesma fonte; se igual, a execução termina como "Sem
+alterações".
+
+Reexecuções com os dados reais:
 
 | Execução | Resultado |
 |---|---|
@@ -167,13 +166,12 @@ alterações". Rodando de novo sobre os dados reais:
 
 ## Execuções e logs
 
-Cada execução vira uma linha em `ExecucaoIngestao`, visível no admin e em
-`/api/v1/ingestao/execucoes/`: fonte, situação, início, fim, hash da origem,
-contagens, descartes por motivo, correções feitas na origem, caminho do
-arquivo de descartes e, se falhou, a mensagem com o rastro do erro.
+`ExecucaoIngestao` (admin e `/api/v1/ingestao/execucoes/`): fonte, situação,
+início, fim, hash da origem, contagens, descartes por motivo, correções na
+origem, arquivo de descartes e, em caso de falha, mensagem com rastro.
 
-O log vai para o console e para `<LOG_DIR>/ingestao.log` (por padrão,
-`logs/` na raiz), com rotação de 5 arquivos de até 5 MB:
+Log: console e `<LOG_DIR>/ingestao.log` (padrão `logs/` na raiz), rotação de
+5 arquivos de 5 MB.
 
 ```
 [INFO] apps.ingestao.download: Baixando https://download.inep.gov.br/...
@@ -181,8 +179,7 @@ O log vai para o console e para `<LOG_DIR>/ingestao.log` (por padrão,
 [INFO] apps.ingestao.pipeline: [INEP_IDEB_OFICIAL] Sucesso em 2.3s | lidas=366 inseridas=4021 atualizadas=0 removidas=0 descartadas=0
 ```
 
-Depois de uma carga com sucesso, o comando limpa o cache da API, para ela
-não servir dados antigos.
+Após uma carga com sucesso, o comando limpa o cache da API.
 
 ## Resultado da carga
 
@@ -198,26 +195,23 @@ Primeira carga completa, em 26/11/2026:
 | INEP, IDEB oficial | 366 linhas de planilha | 4.021 | 0 | 2,3 s |
 | INEP, Censo Escolar | 1.093.151 | 1.227.030 (escolas, dados anuais e resumo) | 191.186 | 163 s |
 
-As matrículas carregadas são iguais às divulgadas pelo INEP nos cinco anos, e
-o total de escolas de 2025 (178.766) é o oficial.
+Matrículas carregadas iguais às divulgadas pelo INEP nos cinco anos; total
+de escolas de 2025 igual ao oficial (178.766).
 
-Sobre os descartes:
+Descartes:
 
 - `escola_nao_esta_em_atividade` (186.927): escolas paralisadas ou extintas.
-- `infraestrutura_nao_informada` (4.259): todas de 2022, sem nenhuma
-  matrícula e com a infraestrutura em branco na fonte. São escolas só de
-  atividade complementar e não afetam nenhum total.
-- `valor_indisponivel_na_fonte` (157): municípios que ainda não existiam no
-  ano.
-- `pib_nao_positivo` (1): Guamaré (RN), 2012, com PIB oficial de −R$ 19
-  milhões. O valor é o publicado pelo IBGE (o município depende muito da
-  indústria do petróleo, e um valor adicionado negativo pode deixar o PIB
-  negativo), mas um PIB per capita negativo distorceria as comparações, e
-  2012 está fora do período que o dashboard usa.
+- `infraestrutura_nao_informada` (4.259): escolas de 2022 sem matrícula e com
+  infraestrutura em branco (só atividade complementar). Não afetam nenhum
+  total.
+- `valor_indisponivel_na_fonte` (157): municípios ainda não instalados no ano.
+- `pib_nao_positivo` (1): Guamaré (RN), 2012, PIB oficial de −R$ 19 milhões
+  (valor adicionado negativo da indústria do petróleo). Excluído porque
+  geraria PIB per capita negativo; fora do período usado pelo dashboard.
 
 ## Testes
 
-Os testes ficam em `backend/apps/ingestao/tests/` e não acessam a internet:
+`backend/apps/ingestao/tests/`, sem acesso à internet:
 
 | Arquivo | O que cobre |
 |---|---|
