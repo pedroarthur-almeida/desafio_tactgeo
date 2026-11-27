@@ -22,7 +22,9 @@ insegura e regressões só aparecem quando alguém roda tudo manualmente.
   3. esquema OpenAPI válido, sem avisos;
   4. `check --deploy` com os settings de produção, falhando em qualquer
      alerta;
-  5. testes com cobertura contra PostgreSQL 18.
+  5. testes com cobertura contra PostgreSQL 18;
+
+  e, no frontend, ESLint, checagem de tipos, Vitest e build de produção.
 - `DJANGO_SECRET_KEY` do CI gerada a cada execução; nenhuma chave no
   workflow.
 - Dependências separadas: `requirements.txt` (aplicação) e

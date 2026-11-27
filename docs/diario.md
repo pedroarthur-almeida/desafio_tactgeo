@@ -174,3 +174,51 @@ Dois ajustes no logo: converti a palavra `alvor` em contornos, porque um SVG
 com texto depende da fonte instalada em quem abre, e desenhei uma versão
 simplificada para o favicon, já que em 16 px os arcos finos e a estrela viram
 ruído.
+
+## Dashboard: Panorama
+
+Antes do código, fiz protótipos em HTML com os dados reais de Pernambuco. O
+primeiro saiu genérico (cartões, um gráfico de barras, um mapa azul), e as
+versões seguintes mudaram o essencial: uma conclusão em destaque na abertura,
+o mapa na escala da identidade (da noite ao amanhecer) e três análises com o
+gráfico que as prova.
+
+Também testei cada análise com os dados antes de desenhá-la. Duas não se
+sustentaram como eu tinha pensado:
+
+- Separar os municípios em quatro perfis de nota × aprovação pela mediana não
+  funciona: a aprovação mediana é 99%, então "aprovação baixa" seria 98%. Ficou
+  o alerta de aprovação quase total com nota no quartil inferior do país.
+- Acompanhar a mesma turma do 5º ao 9º ano dá o mesmo resultado que comparar as
+  duas etapas no mesmo ano (correlação de 0,77 contra 0,76).
+
+A comparação com o "IDEB esperado" passou a ser dentro da UF: a UF sozinha
+explica 42% das diferenças entre municípios, e a reta nacional misturava a
+política do estado com a do município. Dentro de Pernambuco, a relação entre
+renda e IDEB é praticamente nula (r = −0,10), o que virou uma das análises.
+
+Ao olhar a queda de matrículas, Custódia aparecia com −45% de 2021 a 2025. A
+queda era toda da EJA, de 9,5 mil para 1,7 mil matrículas; o ensino regular
+estava estável. A variação de matrículas passou a considerar só o ensino
+regular.
+
+Para o Panorama, a API ganhou campos na tabela por município (nota e
+aprovação, alunos sem internet, esperado na UF, municípios parecidos) e o
+endpoint de desigualdade por edição.
+
+No React, testar outros recortes além de PE mostrou problemas que o protótipo
+escondia:
+
+- o protótipo colocava PE em 19º entre as UFs; o certo é 17º, empatado com RJ
+  e TO, porque a ordenação deixava PE por último entre os empatados;
+- "O IDEB de Brasil" e "de Bahia": os nomes precisam do artigo certo;
+- as faixas de cor do mapa estavam fixas para os anos iniciais, e no ensino
+  médio quase tudo caía na primeira faixa; agora vêm da distribuição do
+  recorte;
+- "4,3, acima do Brasil (4,3)" no empate;
+- "14.867 mil" alunos no recorte do Brasil, agora "14,9 mi".
+
+Para conferir o layout de celular, as capturas automáticas não serviam: a
+janela do navegador sem interface não fica mais estreita que 492 px. Passei a
+testar a página dentro de um quadro de 390 px.
+

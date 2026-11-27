@@ -106,19 +106,19 @@ junto com cada parte, e não no final. O que aconteceu em cada uma está no
 
 | Requisito | Onde |
 |---|---|
-| Indicadores relevantes | em construção |
-| Gráficos e visualizações interativas | em construção |
-| Filtros para diferentes recortes | em construção |
-| Identidade visual consistente | [identidade-visual.md](identidade-visual.md); aplicação no dashboard em construção |
-| Layout responsivo | em construção |
-| Organização e navegação | em construção |
+| Indicadores relevantes | Panorama: IDEB com posição entre as UFs, alunos sem internet e desigualdade entre municípios; demais análises em construção |
+| Gráficos e visualizações interativas | Mapa com três indicadores, distribuição por edição, curva de concentração e dispersão renda × IDEB, com dica e clique que abre o município |
+| Filtros para diferentes recortes | UF ou Brasil, etapa, rede e edição, guardados no endereço |
+| Identidade visual consistente | [identidade-visual.md](identidade-visual.md), aplicada no dashboard (modo claro e escuro) |
+| Layout responsivo | Barra lateral no desktop; topo com filtros no celular |
+| Organização e navegação | Abas por análise; Panorama pronto, demais em construção |
 
 ### Diferenciais
 
 | Diferencial | Onde |
 |---|---|
-| Docker | Banco em container; aplicação completa em construção |
-| Testes automatizados | Backend: modelagem, segurança, ETL e API. Dashboard em construção |
+| Docker | Banco e dashboard em containers; backend em construção |
+| Testes automatizados | Backend: modelagem, segurança, ETL e API. Dashboard: textos e cálculos (Vitest) |
 | Documentação da API | Swagger em `/api/docs/`, com o esquema validado no CI |
 | Logs do processo de ingestão | Tabela `ExecucaoIngestao` e `logs/ingestao.log` |
 | Atualização automática dos dados | em construção |

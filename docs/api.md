@@ -50,8 +50,9 @@ Consultas que cruzam fontes, usadas pelo dashboard.
 
 | Endpoint | Descrição | Parâmetros |
 |---|---|---|
-| `indicadores/resumo/` | Números dos cartões: IDEB mais recente de cada etapa (com variação e meta de 2021), matrículas, escolas, percentual de escolas públicas com internet para os alunos, população e PIB per capita | `uf` ou `municipio`; sem nenhum dos dois, o Brasil |
-| `indicadores/municipios/` | Uma linha por município com IDEB, variação, meta de 2021, IDEB das três etapas, população, PIB per capita, infraestrutura e o IDEB esperado pela riqueza do município | `ano`, `etapa`, `rede`, `uf` |
+| `indicadores/resumo/` | Números dos cartões: IDEB mais recente de cada etapa (com variação e meta de 2021), matrículas, escolas, percentual de escolas públicas com internet para os alunos, alunos da rede pública em escolas sem internet, população e PIB per capita | `uf` ou `municipio`; sem nenhum dos dois, o Brasil |
+| `indicadores/municipios/` | Uma linha por município com IDEB, nota e aprovação, variação, meta de 2021, IDEB das três etapas, população, PIB per capita, infraestrutura, alunos em escolas sem internet, variação das matrículas do ensino regular, municípios parecidos com IDEB maior e o IDEB esperado pela riqueza (no país e na UF) | `ano`, `etapa`, `rede`, `uf` |
+| `indicadores/desigualdade/` | Por edição do IDEB: 10º percentil, mediana, 90º percentil e amplitude entre os municípios do recorte e do Brasil; com `uf`, a série de cada município | `etapa`, `rede`, `uf` |
 | `indicadores/municipios/{codigo}/` | Ficha do município: resumo, séries históricas e comparação com a UF e o Brasil | |
 
 ### ETL
@@ -151,6 +152,18 @@ IDEB e PIB per capita):
 `diferenca_do_esperado = -0.55`: IDEB de Recife 0,55 abaixo do previsto pelo
 PIB per capita. Associação estatística (r = 0,27), não causalidade.
 
+### Campos de `indicadores/municipios/`
+
+| Campo | Significado |
+|---|---|
+| `nota_media`, `rendimento` | Componentes do IDEB: nota média padronizada do SAEB (0 a 10) e indicador de rendimento (0 a 1) |
+| `aprova_sem_aprender` | Rendimento de 0,98 ou mais com nota no quartil inferior do país |
+| `alunos`, `alunos_sem_internet` | Matrículas nas escolas da rede e, delas, as que estão em escolas sem internet para os alunos (Censo do ano do IDEB) |
+| `variacao_matriculas_regulares` | Variação percentual das matrículas do ensino regular (infantil, fundamental e médio, todas as redes) entre o primeiro Censo carregado e o do ano do IDEB. A EJA fica de fora porque oscila muito entre anos |
+| `ideb_esperado`, `diferenca_do_esperado` | Esperado pela reta nacional IDEB × ln(PIB per capita) (`modelo`) |
+| `ideb_esperado_na_uf`, `diferenca_do_esperado_na_uf` | Esperado com intercepto próprio por UF e inclinação comum (`modelo_na_uf`): compara com municípios de mesma riqueza na mesma UF |
+| `pares` | Até três municípios da mesma UF com população entre metade e o dobro, PIB per capita até 1,5 vez maior ou menor e IDEB pelo menos 0,5 ponto acima |
+
 ## Erros
 
 Formato de erro:
@@ -201,7 +214,8 @@ Servidor local, dados reais (~1,85 milhão de linhas):
 |---|---:|---|
 | Listagens com filtros | 30 a 50 ms | `select_related` evita uma consulta por linha, e há teste para isso |
 | `indicadores/resumo/` | 90 a 140 ms | |
-| `indicadores/municipios/`, primeira chamada | 820 ms | Monta a tabela e ajusta a regressão sobre 5.570 municípios |
+| `indicadores/municipios/`, primeira chamada | 2,1 s | Monta a tabela, soma os alunos sem internet por escola e ajusta as regressões sobre 5.570 municípios |
+| `indicadores/desigualdade/?uf=PE`, primeira chamada | 0,4 s | |
 | `indicadores/municipios/`, com cache | 54 ms | |
 | `municipios/contornos/?uf=PE` | 52 ms, 26 ms com cache | 85 KB |
 

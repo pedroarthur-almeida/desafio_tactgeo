@@ -66,7 +66,7 @@ IBGE (APIs)    ──┘
 | Backend (Django + DRF) | `backend/` | ✅ |
 | ETL (comandos Django) | `backend/apps/ingestao/` | ✅ |
 | API REST (DRF) | `backend/apps/*/views.py` | ✅ |
-| Frontend (React + TypeScript) | `frontend/` | ⬜ |
+| Frontend (React + TypeScript) | `frontend/` | 🟨 Panorama pronto; demais análises em construção |
 
 ### Backend
 
@@ -94,7 +94,7 @@ usa cookies seguros, HSTS e Content Security Policy, e passa no
 | Banco de dados | PostgreSQL 18 (Docker) |
 | Backend / API | Python, Django 6.1, Django REST Framework |
 | ETL | Comandos de gerenciamento do Django + pandas |
-| Frontend | React, TypeScript, Vite |
+| Frontend | React 19, TypeScript, Vite, React Router, TanStack Query; gráficos e mapa em SVG próprio |
 | Testes e qualidade | pytest, pytest-django, pytest-cov, Ruff, GitHub Actions |
 
 Cada escolha está justificada em [docs/decisoes/](docs/decisoes/README.md).
@@ -202,6 +202,8 @@ Logo em todas as versões, códigos das cores e regras de uso em
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (ou Docker Engine com Compose)
 - Python 3.12 ou superior
 
+O dashboard roda num container, então não é preciso instalar o Node.
+
 ### 1. Configurar as variáveis de ambiente
 
 ```bash
@@ -219,11 +221,14 @@ Para gerar uma chave:
 python -c "import secrets; print(secrets.token_urlsafe(50))"
 ```
 
-### 2. Subir o banco de dados
+### 2. Subir o banco de dados e o dashboard
 
 ```bash
 docker compose up -d --wait
 ```
+
+Sobe o PostgreSQL e o servidor de desenvolvimento do dashboard. Na primeira vez,
+o container do dashboard instala as dependências (cerca de 1 minuto).
 
 ### 3. Preparar o backend
 
@@ -249,13 +254,21 @@ Baixa cerca de 750 MB na primeira vez (ver [ETL](#etl)).
 ### 5. Executar
 
 ```bash
-python manage.py runserver
+python manage.py runserver 0.0.0.0:8000
 ```
 
-O `manage.py` usa as configurações de desenvolvimento. Para outro ambiente,
+O endereço `0.0.0.0` deixa a API acessível ao container do dashboard. O
+`manage.py` usa as configurações de desenvolvimento; para outro ambiente,
 defina `DJANGO_SETTINGS_MODULE` (ex.: `config.settings.production`).
 
-A API fica em http://127.0.0.1:8000/api/v1/ e a documentação em http://127.0.0.1:8000/api/docs/.
+| Endereço | O quê |
+|---|---|
+| http://localhost:5173 | Dashboard |
+| http://localhost:8000/api/v1/ | API |
+| http://localhost:8000/api/docs/ | Documentação da API (Swagger) |
+
+O dashboard repassa as chamadas a `/api` para o backend; o destino é a
+variável `API_ALVO` (padrão: o backend rodando na máquina).
 
 ### Análise exploratória
 
@@ -286,9 +299,19 @@ ruff check .
 ruff format .
 ```
 
+No dashboard, dentro do container:
+
+```bash
+docker compose exec frontend npm run lint        # ESLint
+docker compose exec frontend npm run typecheck   # TypeScript
+docker compose exec frontend npm test            # Vitest
+docker compose exec frontend npm run build       # build de produção
+```
+
 O **CI** (GitHub Actions, [`.github/workflows/ci.yml`](.github/workflows/ci.yml))
-roda a cada push na `main` e a cada Pull Request: lint, verificação das
-migrations, checagem de segurança de produção e testes com cobertura
+roda a cada push na `main` e a cada Pull Request, com dois jobs: no backend,
+lint, verificação das migrations, esquema OpenAPI, checagem de segurança de
+produção e testes com cobertura; no frontend, lint, tipos, testes e build
 ([ADR 008](docs/decisoes/008-testes-qualidade-e-ci.md)).
 
 ## Estrutura do repositório
@@ -328,6 +351,14 @@ migrations, checagem de segurança de produção e testes com cobertura
 │   ├── modelagem.md         # Diagrama e explicação do banco de dados
 │   └── planejamento.md      # Etapas e checklist do enunciado
 ├── exploracao/              # Scripts de análise exploratória das fontes
+├── frontend/                # Dashboard (React + TypeScript + Vite)
+│   ├── public/              # Logo e favicon
+│   └── src/
+│       ├── api/             # Cliente da API, tipos e consultas
+│       ├── componentes/     # Barra lateral, mapa, painel do município, gráficos
+│       ├── paginas/         # Panorama e demais análises
+│       ├── estilos/         # Identidade visual em variáveis CSS
+│       └── testes/
 ├── .env.example             # Modelo das variáveis de ambiente
 ├── docker-compose.yml
 └── ruff.toml                # Configuração do linter

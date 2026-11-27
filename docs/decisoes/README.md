@@ -16,3 +16,4 @@ consequências.
 | [009](009-modelagem-do-banco.md) | Modelagem do banco | 26/11/2026 |
 | [010](010-arquitetura-do-etl.md) | Arquitetura do ETL | 26/11/2026 |
 | [011](011-api.md) | API REST | 26/11/2026 |
+| [012](012-frontend.md) | Frontend do dashboard | 27/11/2026 |
