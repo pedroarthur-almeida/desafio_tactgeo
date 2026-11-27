@@ -7,8 +7,7 @@
   </picture>
 </p>
 
-A plataforma se chama **Alvor**. Este documento reúne o nome, o logo, as cores,
-as fontes e as regras de uso no dashboard.
+Nome, logo, cores e fontes do Alvor, e as regras de uso no dashboard.
 
 ## Nome
 
@@ -52,7 +51,7 @@ Regras de uso:
 
 ![Paleta de cores do Alvor](marca/paleta.svg)
 
-A interface é **neutra**, em grafite e off-white. A cor da marca, um âmbar de
+A interface é neutra, em grafite e off-white. A cor da marca, um âmbar de
 "primeira luz", aparece só onde há algo a destacar: o logo, o item ativo do
 menu, o botão principal e o insight em evidência. Nunca em blocos grandes de
 texto.
@@ -86,21 +85,21 @@ Cada tipo de cor tem uma função, e nenhuma é usada fora dela:
 
 | Função | Cores | Onde |
 |---|---|---|
-| **Identificar** (categórica) | Anos iniciais `#2B6CD4`, anos finais `#D9791A`, ensino médio `#16A08F`; no modo escuro, `#4A8BE8`, `#DD8622`, `#1FA996` | Comparações entre etapas de ensino |
-| **Intensidade** (sequencial) | `#DCE8F8` → `#A9C6EE` → `#6F9FE0` → `#3B74CC` → `#1F4F9C` | Mapa do IDEB e outros mapas de valor |
-| **Abaixo ou acima** (divergente) | `#B8561C` → `#E0A476` → `#E9E7E2` → `#7EA6E0` → `#2B5FB5` | Diferença entre o IDEB observado e o esperado pela riqueza do município |
-| **Situação** | Atingiu a meta `#1F7A3F`, abaixo da meta `#B3261E`, variação atípica `#A35A0C`; no modo escuro, `#5CC282`, `#F0776C`, `#F2A43A` | Selos e avisos, sempre com ícone e texto |
+| Identificar (categórica) | Anos iniciais `#2B6CD4`, anos finais `#D9791A`, ensino médio `#16A08F`; no modo escuro, `#4A8BE8`, `#DD8622`, `#1FA996` | Comparações entre etapas de ensino |
+| Intensidade (sequencial) | `#DCE8F8` → `#A9C6EE` → `#6F9FE0` → `#3B74CC` → `#1F4F9C` | Mapa do IDEB e outros mapas de valor |
+| Abaixo ou acima (divergente) | `#B8561C` → `#E0A476` → `#E9E7E2` → `#7EA6E0` → `#2B5FB5` | Diferença entre o IDEB observado e o esperado pela riqueza do município |
+| Situação | Atingiu a meta `#1F7A3F`, abaixo da meta `#B3261E`, variação atípica `#A35A0C`; no modo escuro, `#5CC282`, `#F0776C`, `#F2A43A` | Selos e avisos, sempre com ícone e texto |
 
 Regras:
 
-- **Cada etapa tem sempre a mesma cor**, em todos os gráficos. Um filtro que
+- Cada etapa tem sempre a mesma cor, em todos os gráficos. Um filtro que
   esconde uma etapa não repinta as outras.
-- **Escala sequencial em um só tom**, do claro (pouco) ao escuro (muito); nada
+- A escala sequencial usa um só tom, do claro (pouco) ao escuro (muito); nada
   de arco-íris.
-- **Escala divergente com cinza no meio**: o cinza significa "dentro do
+- A escala divergente tem cinza no meio: o cinza significa "dentro do
   esperado", e as duas pontas têm tons opostos (quente para abaixo, frio para
   acima).
-- **A cor nunca é a única pista.** Gráficos com mais de uma série têm legenda
+- A cor nunca é a única pista. Gráficos com mais de uma série têm legenda
   e rótulos diretos; selos de situação têm ícone e texto.
 
 As três cores das etapas foram verificadas com um validador de paletas que

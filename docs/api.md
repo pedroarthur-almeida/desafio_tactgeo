@@ -1,85 +1,79 @@
-# API REST
+# API
 
-API pública e **somente leitura** que disponibiliza os dados tratados pelo
-ETL. Construída com Django REST Framework; as decisões estão no
-[ADR 011](decisoes/011-api.md).
+API REST somente leitura, feita com Django REST Framework. As decisões estão
+no [ADR 011](decisoes/011-api.md).
 
-- **Base:** `/api/v1/`
-- **Documentação interativa (Swagger):** `/api/docs/`
-- **Documentação alternativa (Redoc):** `/api/redoc/`
-- **Esquema OpenAPI:** `/api/schema/`
+| Endereço | O que é |
+|---|---|
+| `/api/v1/` | Base da API |
+| `/api/docs/` | Documentação interativa (Swagger) |
+| `/api/redoc/` | Documentação em Redoc |
+| `/api/schema/` | Esquema OpenAPI |
 
-A documentação é gerada a partir do próprio código, então está sempre em dia
-com os endpoints; o CI falha se o esquema tiver qualquer aviso.
-
-## Sumário
-
-- [Endpoints](#endpoints)
-- [Parâmetros comuns](#parâmetros-comuns)
-- [Exemplos](#exemplos)
-- [Erros](#erros)
-- [Segurança](#segurança)
-- [Desempenho](#desempenho)
-- [Testes](#testes)
-
----
+A documentação é gerada a partir do código, então acompanha os endpoints. O
+CI falha se o esquema tiver qualquer aviso.
 
 ## Endpoints
+
+Todos os caminhos abaixo são relativos a `/api/v1/` e aceitam só `GET`.
 
 ### Territórios
 
 | Endpoint | Descrição | Filtros |
 |---|---|---|
-| `GET /regioes/` · `/regioes/{sigla}/` | Regiões | — |
-| `GET /ufs/` · `/ufs/{sigla}/` | UFs, com a região | `regiao` |
-| `GET /municipios/` · `/municipios/{codigo}/` | Municípios | `uf`, `regiao`, `busca` (parte do nome) |
-| `GET /municipios/contornos/` | Contornos em GeoJSON (para o mapa) | `uf` (vazio = Brasil) |
+| `regioes/`, `regioes/{sigla}/` | Regiões | |
+| `ufs/`, `ufs/{sigla}/` | UFs, com a região | `regiao` |
+| `municipios/`, `municipios/{codigo}/` | Municípios | `uf`, `regiao`, `busca` (parte do nome) |
+| `municipios/contornos/` | Contornos em GeoJSON, para o mapa | `uf` (sem ele, o Brasil inteiro) |
 
 ### Educação
 
 | Endpoint | Descrição | Filtros |
 |---|---|---|
-| `GET /ideb/municipios/` | IDEB por município, etapa, rede e ano (2005–2025), com motivo da ausência quando não divulgado | `uf`, `municipio`, `etapa`, `rede`, `ano`, `ano_min`, `ano_max`, `com_resultado` |
-| `GET /ideb/oficial/` | IDEB oficial do Brasil, das regiões e das UFs | `abrangencia`, `uf`, `regiao`, `etapa`, `rede`, `ano`, `ano_min`, `ano_max` |
-| `GET /ideb/ranking/` | Melhores ou piores municípios numa edição, com a variação desde a anterior | `ano`, `etapa`, `rede`, `uf`, `ordem` (`melhores`/`piores`), `limite` (1–100) |
-| `GET /censo/municipios/` | Censo Escolar: totais por município, ano e rede | `uf`, `municipio`, `rede`, `ano`, `ano_min`, `ano_max` |
-| `GET /censo/totais/` | Evolução dos totais (Brasil, UF ou município), com % de escolas com cada recurso e alunos por turma | `rede`, `uf`, `municipio` |
-| `GET /escolas/` · `/escolas/{codigo}/` | Escolas; o detalhe traz os dados de cada ano do Censo | `uf`, `municipio`, `busca` |
+| `ideb/municipios/` | IDEB por município, etapa, rede e ano (2005 a 2025), com o motivo quando o resultado não foi divulgado | `uf`, `municipio`, `etapa`, `rede`, `ano`, `ano_min`, `ano_max`, `com_resultado` |
+| `ideb/oficial/` | IDEB oficial do Brasil, das regiões e das UFs | `abrangencia`, `uf`, `regiao`, `etapa`, `rede`, `ano`, `ano_min`, `ano_max` |
+| `ideb/ranking/` | Melhores ou piores municípios de uma edição, com a variação em relação à anterior | `ano`, `etapa`, `rede`, `uf`, `ordem` (`melhores` ou `piores`), `limite` (1 a 100) |
+| `censo/municipios/` | Totais do Censo Escolar por município, ano e rede | `uf`, `municipio`, `rede`, `ano`, `ano_min`, `ano_max` |
+| `censo/totais/` | Evolução dos totais do Brasil, de uma UF ou de um município, com o percentual de escolas com cada recurso e a média de alunos por turma | `rede`, `uf`, `municipio` |
+| `escolas/`, `escolas/{codigo}/` | Escolas; o detalhe traz os dados de cada ano do Censo | `uf`, `municipio`, `busca` |
 
-### Socioeconômico
+### População e PIB
 
 | Endpoint | Descrição | Filtros |
 |---|---|---|
-| `GET /populacao/` | População por município e ano (estimativa ou Censo) | `uf`, `municipio`, `ano`, `ano_min`, `ano_max`, `fonte` |
-| `GET /pib/` | PIB por município e ano, com **PIB per capita** calculado na consulta | `uf`, `municipio`, `ano`, `ano_min`, `ano_max` |
+| `populacao/` | População por município e ano (estimativa ou Censo) | `uf`, `municipio`, `ano`, `ano_min`, `ano_max`, `fonte` |
+| `pib/` | PIB por município e ano, com o PIB per capita | `uf`, `municipio`, `ano`, `ano_min`, `ano_max` |
 
-### Indicadores (cruzam os domínios; base do dashboard)
+### Indicadores
+
+Estes endpoints cruzam as fontes e entregam o que o dashboard precisa sem
+cálculos no navegador.
 
 | Endpoint | Descrição | Parâmetros |
 |---|---|---|
-| `GET /indicadores/resumo/` | Números dos cartões: IDEB mais recente por etapa (com variação e meta de 2021), matrículas e escolas, % de escolas públicas com internet para alunos por ano, população e PIB per capita | `uf` **ou** `municipio` (nenhum = Brasil) |
-| `GET /indicadores/municipios/` | **Tabela analítica**: uma linha por município com IDEB, variação, variação atípica, meta de 2021, IDEB das três etapas, população, PIB per capita, infraestrutura e o **IDEB esperado pela riqueza** | `ano`, `etapa`, `rede`, `uf` |
-| `GET /indicadores/municipios/{codigo}/` | **Ficha do município**: resumo, séries históricas e comparação com a UF e o Brasil | — |
+| `indicadores/resumo/` | Números dos cartões: IDEB mais recente de cada etapa (com variação e meta de 2021), matrículas, escolas, percentual de escolas públicas com internet para os alunos, população e PIB per capita | `uf` ou `municipio`; sem nenhum dos dois, o Brasil |
+| `indicadores/municipios/` | Uma linha por município com IDEB, variação, meta de 2021, IDEB das três etapas, população, PIB per capita, infraestrutura e o IDEB esperado pela riqueza do município | `ano`, `etapa`, `rede`, `uf` |
+| `indicadores/municipios/{codigo}/` | Ficha do município: resumo, séries históricas e comparação com a UF e o Brasil | |
 
-### Transparência dos dados
+### ETL
 
 | Endpoint | Descrição | Filtros |
 |---|---|---|
-| `GET /ingestao/execucoes/` | Histórico das execuções do ETL (sem detalhes internos) | `fonte`, `situacao` |
-| `GET /status/` | API e banco no ar, e quando cada fonte foi atualizada | — |
+| `ingestao/execucoes/` | Histórico das execuções do ETL, sem detalhes internos | `fonte`, `situacao` |
+| `status/` | Se a API e o banco estão no ar e quando cada fonte foi atualizada | |
 
-## Parâmetros comuns
+## Parâmetros
 
 | Parâmetro | Valores |
 |---|---|
 | `etapa` | `AI` (anos iniciais), `AF` (anos finais), `EM` (ensino médio) |
 | `rede` | `FEDERAL`, `ESTADUAL`, `MUNICIPAL`, `PRIVADA`, `PUBLICA` (federal + estadual + municipal), `TOTAL` |
-| `uf` | Sigla, maiúscula ou minúscula (`PE`, `pe`) |
-| `municipio` | Código IBGE de 7 dígitos (ex.: `2611606`, Recife) |
-| `ordenar` | Campo de ordenação; `-` na frente para ordem decrescente (ex.: `ordenar=-ideb`) |
-| `pagina`, `por_pagina` | Paginação das listagens (padrão 50, máximo 500 por página) |
+| `uf` | Sigla, em maiúsculas ou minúsculas |
+| `municipio` | Código IBGE de 7 dígitos, por exemplo `2611606` (Recife) |
+| `ordenar` | Campo de ordenação, com `-` na frente para ordem decrescente: `ordenar=-ideb` |
+| `pagina`, `por_pagina` | Paginação das listagens: 50 por página por padrão, no máximo 500 |
 
-Listagens paginadas respondem neste formato:
+As listagens respondem neste formato:
 
 ```json
 { "total": 185, "pagina": 1, "paginas": 4, "proxima": "…?pagina=2", "anterior": null, "resultados": [ … ] }
@@ -89,7 +83,7 @@ Listagens paginadas respondem neste formato:
 
 Respostas reais, com os dados carregados.
 
-**Os 3 maiores IDEB dos anos iniciais (rede pública) em Pernambuco, 2025:**
+Os três maiores IDEB dos anos iniciais (rede pública) em Pernambuco, em 2025:
 
 ```
 GET /api/v1/ideb/ranking/?uf=PE&limite=3
@@ -105,7 +99,7 @@ GET /api/v1/ideb/ranking/?uf=PE&limite=3
 }
 ```
 
-**Resumo de Pernambuco (cartões):**
+Resumo de Pernambuco, usado nos cartões:
 
 ```
 GET /api/v1/indicadores/resumo/?uf=PE
@@ -127,10 +121,10 @@ GET /api/v1/indicadores/resumo/?uf=PE
 }
 ```
 
-O ensino médio aparece com a rede **estadual** porque o INEP não publica a
-rede "Pública" do ensino médio por UF; a resposta informa a rede usada.
+O ensino médio vem com a rede estadual porque o INEP não publica a rede
+pública do ensino médio por UF. O campo `rede` diz qual foi usada.
 
-**Uma linha da tabela analítica (Recife):**
+Uma linha da tabela por município (Recife):
 
 ```
 GET /api/v1/indicadores/municipios/?uf=PE
@@ -147,20 +141,20 @@ GET /api/v1/indicadores/municipios/?uf=PE
 }
 ```
 
-A resposta traz também o modelo usado no "IDEB esperado" (ajustado sobre os
-5.477 municípios com IDEB e PIB per capita, r = 0,27):
+A mesma resposta traz o modelo usado no IDEB esperado, ajustado sobre os
+5.477 municípios com IDEB e PIB per capita:
 
 ```json
 { "intercepto": 2.8177, "inclinacao": 0.3333, "r": 0.2722, "n": 5477,
   "descricao": "IDEB = intercepto + inclinacao × ln(PIB per capita), ajustado sobre todos os municípios" }
 ```
 
-Recife tem IDEB 0,55 abaixo do que a sua riqueza faria prever. É uma
-associação estatística, não uma relação de causa.
+Pelo modelo, Recife tem IDEB 0,55 abaixo do que a riqueza do município faria
+esperar. É uma associação estatística (r = 0,27), não uma relação de causa.
 
 ## Erros
 
-Todos os erros têm o mesmo formato:
+Todo erro tem o mesmo formato:
 
 ```json
 {
@@ -175,54 +169,52 @@ Todos os erros têm o mesmo formato:
 
 | Status | Código | Quando |
 |---|---|---|
-| 400 | `parametros_invalidos` | Filtro com valor inválido (ex.: `etapa=XX`, `ano=abc`, `limite=500`, `uf` e `municipio` juntos) |
-| 404 | `nao_encontrado` | Recurso inexistente (ex.: município `9999999`) |
+| 400 | `parametros_invalidos` | Filtro com valor inválido: `etapa=XX`, `ano=abc`, `limite=500`, `uf` e `municipio` juntos |
+| 404 | `nao_encontrado` | Recurso inexistente, como o município `9999999` |
 | 404 | `rota_nao_encontrada` | Endereço que não existe na API |
-| 405 | `metodo_nao_permitido` | Qualquer método que não seja GET (a API é somente leitura) |
-| 429 | `limite_de_requisicoes` | Limite de requisições atingido (`detalhes.aguarde_segundos`) |
-| 500 | `erro_interno` | Erro inesperado; a mensagem não expõe detalhes internos (o rastro fica no log) |
-| 503 | `banco_indisponivel` | `/status/` quando o banco não responde |
+| 405 | `metodo_nao_permitido` | Qualquer método além de `GET` |
+| 429 | `limite_de_requisicoes` | Limite de requisições atingido; `detalhes.aguarde_segundos` diz quanto esperar |
+| 500 | `erro_interno` | Erro inesperado; a resposta não expõe detalhes, e o rastro vai para o log |
+| 503 | `banco_indisponivel` | Só em `/status/`, quando o banco não responde |
 
 ## Segurança
 
-Seguindo o [ADR 007](decisoes/007-seguranca.md):
+O [ADR 007](decisoes/007-seguranca.md) tem o quadro completo. Na API:
 
-- **Somente leitura:** só `GET`; os dados entram apenas pelo ETL.
-- **Sem autenticação nem sessão:** os dados são públicos; não há o que proteger
-  com login, e a API não usa cookies.
-- **Validação de todos os parâmetros**, com resposta 400 clara.
-- **Limite de requisições** por IP (padrão 300 por minuto, configurável por
-  `API_LIMITE_REQUISICOES`).
-- **CORS restrito** à origem do dashboard (`CORS_ALLOWED_ORIGINS`).
-- **Somente ORM**, sem SQL montado com texto do usuário.
-- **Erros sem detalhes internos**; o histórico do ETL não expõe a mensagem de
-  erro completa nem caminhos de arquivos do servidor.
-- **Cabeçalhos de segurança e Content Security Policy** em todas as respostas.
-  A página de documentação tem uma CSP própria, um pouco mais flexível
-  (estilos inline), aplicada só a ela; seus arquivos são servidos pelo próprio
-  backend, sem CDN externo.
+- Só `GET`. Os dados entram apenas pelo ETL.
+- Sem autenticação nem sessão: os dados são públicos e a API não usa cookies.
+- Todo parâmetro é validado, com resposta 400 quando inválido.
+- Limite de requisições por IP, 300 por minuto por padrão
+  (`API_LIMITE_REQUISICOES`).
+- CORS liberado só para a origem do dashboard (`CORS_ALLOWED_ORIGINS`).
+- Consultas só pelo ORM, sem SQL montado com texto vindo da requisição.
+- Nenhum erro expõe detalhes internos. O histórico do ETL não mostra a
+  mensagem de erro completa nem caminhos de arquivos do servidor.
+- Cabeçalhos de segurança e Content Security Policy em todas as respostas. A
+  página do Swagger tem uma CSP própria, um pouco mais permissiva (estilos
+  inline), e os arquivos dela são servidos pelo próprio backend, sem CDN.
 
 ## Desempenho
 
-Medido com os dados reais (cerca de 1,85 milhão de linhas), servidor local:
+Medido no servidor local, com os dados reais (cerca de 1,85 milhão de
+linhas):
 
 | Endpoint | Tempo | Observação |
 |---|---:|---|
-| Listagens com filtros | 30–50 ms | `select_related` evita uma consulta por linha (testado) |
-| `/indicadores/resumo/` | 90–140 ms | |
-| `/indicadores/municipios/` (1ª vez) | 820 ms | Calcula a tabela e a regressão sobre 5.570 municípios |
-| `/indicadores/municipios/` (cache) | 54 ms | |
-| `/municipios/contornos/?uf=PE` | 52 ms → 26 ms com cache | 85 KB |
+| Listagens com filtros | 30 a 50 ms | `select_related` evita uma consulta por linha, e há teste para isso |
+| `indicadores/resumo/` | 90 a 140 ms | |
+| `indicadores/municipios/`, primeira chamada | 820 ms | Monta a tabela e ajusta a regressão sobre 5.570 municípios |
+| `indicadores/municipios/`, com cache | 54 ms | |
+| `municipios/contornos/?uf=PE` | 52 ms, 26 ms com cache | 85 KB |
 
-As respostas pesadas ficam em **cache** numa tabela do PostgreSQL
-(compartilhada entre o servidor e o comando do ETL). O comando `ingerir`
-limpa o cache sempre que carrega dados novos, então a API nunca serve dados
-desatualizados.
+As respostas pesadas ficam em cache numa tabela do PostgreSQL (`cache_api`,
+criada com `python manage.py createcachetable`). O cache é compartilhado entre
+o servidor e o comando do ETL, que o limpa depois de cada carga com sucesso.
 
 ## Testes
 
-Cada app tem `tests/test_api.py` (47 testes de API), cobrindo filtros,
-validação, formato de erro, somente leitura, CORS, cabeçalhos, documentação,
+Cada app tem um `tests/test_api.py`. Eles cobrem filtros, validação, formato
+de erro, recusa de métodos de escrita, CORS, cabeçalhos, a documentação, os
 cálculos (ranking, totais, PIB per capita, resumo, regressão) e a ausência de
-consultas por linha. Os testes usam uma base pequena e completa definida em
+consultas por linha. A base de teste, pequena mas completa, fica em
 `backend/conftest.py`.

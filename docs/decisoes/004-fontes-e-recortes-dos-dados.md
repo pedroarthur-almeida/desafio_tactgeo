@@ -1,79 +1,69 @@
-# ADR 004 – Fontes e recortes dos dados
+# 004. Fontes e recortes dos dados
 
-**Status:** aceita · **Etapa:** 2
+Aceita em 25/11/2026.
 
 ## Contexto
 
 O enunciado sugere bases do INEP e do IBGE e pede indicadores educacionais e
-demográficos, relacionando fontes diferentes. A escolha precisa permitir
-conclusões úteis e um dashboard rico, sem tornar o ETL desproporcional ao prazo.
-A análise completa está em [docs/dados.md](../dados.md).
+demográficos, relacionando fontes diferentes. A escolha precisava sustentar
+conclusões úteis sem deixar o ETL desproporcional. A análise completa está em
+[dados.md](../dados.md).
 
 ## Decisão
 
-1. **Fontes:**
-   - INEP: resultados do **IDEB** (por município, e valores oficiais por
-     região/UF e Brasil) e **microdados do Censo Escolar**;
-   - IBGE: **Localidades**, **SIDRA** (população e PIB) e **Malhas**, todas por API.
-2. **Unidade de análise:** o **município**, com agregações por UF, região e
-   Brasil. A chave entre as fontes é o **código IBGE**; nomes nunca são usados
-   como chave, e o nome oficial é o do IBGE.
-3. **Abrangência:** **todo o Brasil**. O dashboard abre com Pernambuco selecionado.
-4. **Períodos:**
-   - IDEB: **edição 2025** (a mais recente, publicada em agosto de 2026), que
-     traz a série de 2005 a 2025;
-   - Censo Escolar: **2021 a 2025** (cinco anos de tendência, incluindo os anos
-     do IDEB 2021, 2023 e 2025);
-   - População: todas as estimativas disponíveis e o Censo 2022;
-   - PIB: 2002 a 2023.
-5. **Sem interpolação:** anos sem estimativa populacional (2007, 2010, 2023)
-   ficam sem valor, e indicadores que dependem deles (PIB per capita) também.
-6. **Valores oficiais para agregados:** IDEB de UF, região e Brasil vem dos
-   arquivos oficiais, e não da média dos municípios.
+- Fontes: do INEP, os resultados do IDEB (por município e os valores oficiais
+  por região, UF e Brasil) e os microdados do Censo Escolar; do IBGE,
+  Localidades, SIDRA (população e PIB) e Malhas, todas por API.
+- Unidade de análise: o município, com agregações por UF, região e Brasil. A
+  chave entre as fontes é o código IBGE, e o nome oficial é sempre o do IBGE.
+- Abrangência: o Brasil inteiro. O dashboard abre em Pernambuco.
+- Períodos: IDEB da edição 2025, que traz a série de 2005 a 2025; Censo
+  Escolar de 2021 a 2025; todas as estimativas de população e o Censo 2022;
+  PIB de 2002 a 2023.
+- Anos sem estimativa populacional (2007, 2010, 2023) ficam sem valor, sem
+  interpolação, assim como o PIB per capita desses anos.
+- IDEB de UF, região e Brasil vem dos arquivos oficiais, e não da média dos
+  municípios.
 
-## Motivos
+## Por quê
 
-- **IDEB** é o principal indicador de qualidade da educação básica e tem 20
-  anos de série; combina aprendizagem e fluxo escolar.
-- **Censo Escolar** traz o que o IDEB não tem: tamanho das redes, matrículas e
-  infraestrutura, todos anuais. Os **microdados** foram preferidos à Sinopse
-  Estatística porque são CSV (a Sinopse é um conjunto de planilhas com
-  cabeçalhos complexos) e trazem o mesmo conteúdo por escola.
-- **IBGE** fornece o contexto demográfico e econômico (população, PIB) e a
-  referência territorial (municípios, UFs, regiões, contornos para o mapa).
-- A combinação gera fontes com estruturas realmente distintas (planilhas em
-  formato largo, CSVs de layouts diferentes, JSON, GeoJSON), o que atende ao
-  requisito de padronizar e relacionar diferentes fontes.
-- A análise confirmou que essas fontes respondem às perguntas do dashboard (ver
-  [Perguntas que os dados respondem](../dados.md#perguntas-que-os-dados-respondem)).
-- **Brasil inteiro** custa pouco a mais (o volume é o mesmo dos arquivos
-  nacionais) e permite comparar Pernambuco com outras UFs e com o país.
-- **Censo de 2021 a 2025:** os arquivos anteriores a 2025 têm o mesmo layout e
-  todas as colunas necessárias; cinco anos mostram tendências (por exemplo, o
-  acesso à internet para alunos subiu de 31,5% para 42,5%) com volume moderado.
-- **Não interpolar** evita apresentar números que nenhuma fonte publicou.
-- **Valores oficiais:** o IDEB de uma UF é ponderado pelo número de alunos, e
-  a média simples dos municípios pode diferir dele.
+O IDEB é o principal indicador de qualidade da educação básica, com 20 anos
+de série, e junta aprendizagem e fluxo. O Censo Escolar traz o que o IDEB não
+tem: tamanho das redes, matrículas e infraestrutura, todo ano. Preferi os
+microdados à Sinopse Estatística porque são CSV e trazem o mesmo conteúdo por
+escola. O IBGE dá o contexto demográfico e econômico e a referência
+territorial, inclusive os contornos do mapa.
 
-## Alternativas consideradas
+A combinação junta fontes com estruturas bem diferentes (planilhas em
+formato largo, CSVs de dois layouts, JSON, GeoJSON), o que é justamente o que
+o enunciado pede ao falar em padronizar e relacionar fontes. Antes de
+decidir, conferi que esses dados respondem às perguntas do dashboard
+([dados.md](../dados.md#perguntas-que-os-dados-respondem)).
 
-- **Só Pernambuco:** volume menor, mas sem comparação com outras UFs; e os
-  arquivos de origem são nacionais de qualquer forma.
-- **Sinopse Estatística do Censo Escolar:** planilhas de difícil leitura;
-  redundante com os microdados.
-- **Censo Escolar só do ano mais recente:** sem tendência.
-- **Interpolar a população de 2023:** daria um PIB per capita de 2023, mas com
-  um número calculado por nós e não publicado pelo IBGE.
-- **População por idade (Censo 2022):** útil para taxas de atendimento escolar,
-  mas exige outra consulta pesada ao SIDRA; registrada como expansão futura.
+Os arquivos de origem são nacionais de qualquer forma, então cobrir o Brasil
+custa pouco e permite comparar Pernambuco com outras UFs e com o país. Cinco
+anos de Censo mostram tendência (o acesso à internet para os alunos subiu de
+31,5% para 42,5%) com um volume moderado.
+
+Não interpolar evita mostrar números que nenhuma fonte publicou. E o IDEB
+oficial de uma UF é ponderado pelo número de alunos, então a média simples dos
+municípios pode ser diferente dele.
+
+## Alternativas
+
+- Só Pernambuco: menos volume, mas sem comparação com outras UFs.
+- Sinopse Estatística: planilhas de leitura difícil e redundantes com os
+  microdados.
+- Só o ano mais recente do Censo: sem tendência.
+- Interpolar a população de 2023: daria um PIB per capita de 2023, mas com um
+  número que o IBGE não publicou.
+- População por idade (Censo 2022): útil para taxas de atendimento escolar,
+  mas exige outra consulta pesada ao SIDRA. Fica como expansão.
 
 ## Consequências
 
-- O ETL precisa de **dois leitores do Censo Escolar** (layout único até 2024 e
-  tabelas por tema em 2025), com a mesma saída.
-- O ETL precisa de uma **tabela de correspondência** entre os nomes de UF do
-  INEP e os códigos do IBGE.
-- O volume baixado é de cerca de 750 MB (a maior parte é o Censo Escolar 2025),
-  que não é versionado.
-- Quando o INEP publicar o IDEB 2027 ou novos anos do Censo, basta ajustar a
-  configuração das fontes.
+O ETL precisa de dois leitores do Censo Escolar (arquivo único até 2024,
+tabelas por tema em 2025) e de uma tabela de correspondência entre os nomes de
+UF do INEP e os códigos do IBGE. São cerca de 750 MB de download, fora do
+Git. Quando sair o IDEB 2027 ou um ano novo do Censo, basta atualizar o
+catálogo das fontes.
