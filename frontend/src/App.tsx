@@ -1,0 +1,31 @@
+import { Route, Routes } from "react-router";
+
+import { BarraLateral, TopoMovel } from "./componentes/BarraLateral";
+import { ProvedorDica } from "./componentes/Dica";
+import { EmConstrucao } from "./paginas/EmConstrucao";
+import { Panorama } from "./paginas/Panorama";
+import { useTema } from "./tema";
+
+export function App() {
+  const [tema, alternarTema] = useTema();
+  return (
+    <ProvedorDica>
+      <div className="app">
+        <BarraLateral tema={tema} alternarTema={alternarTema} />
+        <div className="conteudo">
+          <TopoMovel tema={tema} alternarTema={alternarTema} />
+          <main id="conteudo">
+            <Routes>
+              <Route index element={<Panorama />} />
+              <Route path="diagnostico" element={<EmConstrucao titulo="Diagnóstico" />} />
+              <Route path="onde-agir" element={<EmConstrucao titulo="Onde agir" />} />
+              <Route path="demografia" element={<EmConstrucao titulo="Demografia e escola" />} />
+              <Route path="explorar" element={<EmConstrucao titulo="Explorar" />} />
+              <Route path="*" element={<EmConstrucao titulo="Página não encontrada" />} />
+            </Routes>
+          </main>
+        </div>
+      </div>
+    </ProvedorDica>
+  );
+}

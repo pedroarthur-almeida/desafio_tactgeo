@@ -1,0 +1,184 @@
+/** Painel lateral com o resumo de um município, aberto ao clicar no mapa ou num gráfico. */
+
+import { useEffect, useRef } from "react";
+
+import type { Desigualdade, LinhaMunicipio } from "../api/tipos";
+import { comSinal, numero } from "../util/formato";
+
+const ALERTA = (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
+    <path d="M12 9v4M12 17h.01" />
+    <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+  </svg>
+);
+
+function pontosDeAtencao(m: LinhaMunicipio): string[] {
+  const alertas: string[] = [];
+  if (m.aprova_sem_aprender) alertas.push("Aprova quase todos os alunos, mas a nota no SAEB está entre as 25% mais baixas do país.");
+  if (m.variacao_atipica && m.variacao !== null) alertas.push(`Variação atípica: ${comSinal(m.variacao)} ponto desde a edição anterior.`);
+  if (m.alunos && m.alunos_sem_internet !== null && m.alunos_sem_internet / m.alunos >= 0.8)
+    alertas.push(`${numero((m.alunos_sem_internet / m.alunos) * 100)}% dos alunos da rede estudam em escolas sem internet.`);
+  if (m.variacao_matriculas_regulares !== null && m.variacao_matriculas_regulares <= -10)
+    alertas.push(`As matrículas do ensino regular caíram ${numero(Math.abs(m.variacao_matriculas_regulares))}% desde 2021.`);
+  return alertas;
+}
+
+function Trajetoria({ m, desigualdade }: { m: LinhaMunicipio; desigualdade: Desigualdade | undefined }) {
+  const serie = desigualdade?.municipios.find((x) => x.municipio === m.municipio)?.serie;
+  const faixas = desigualdade?.recorte ?? [];
+  if (!serie || faixas.length < 2) return null;
+  const anos = faixas.map((f) => f.ano);
+  const valores = [...faixas.map((f) => f.mediana), ...Object.values(serie)];
+  const lo = Math.floor(Math.min(...valores));
+  const hi = Math.ceil(Math.max(...valores));
+  const x = (i: number) => 8 + (i * 344) / (anos.length - 1);
+  const y = (v: number) => 8 + (1 - (v - lo) / Math.max(1, hi - lo)) * 92;
+  const linha = (vals: (number | undefined)[]) =>
+    vals.map((v, i) => (v === undefined ? null : `${x(i).toFixed(1)},${y(v).toFixed(1)}`)).filter(Boolean).join(" ");
+  const doMunicipio = anos.map((a) => serie[String(a)]);
+  return (
+    <div className="bloco">
+      <h3>IDEB desde {anos[0]}</h3>
+      <svg width="100%" viewBox="0 0 360 120" role="img" aria-label={`Evolução do IDEB de ${m.municipio_nome}`}>
+        <polyline points={linha(faixas.map((f) => f.mediana))} style={{ fill: "none", stroke: "var(--neutro)", strokeWidth: 2, strokeDasharray: "4 4" }} />
+        <polyline points={linha(doMunicipio)} style={{ fill: "none", stroke: "var(--serie)", strokeWidth: 2.4, strokeLinejoin: "round" }} />
+        {doMunicipio.map((v, i) => (v === undefined ? null : <circle key={i} cx={x(i)} cy={y(v)} r={2.6} style={{ fill: "var(--serie)" }} />))}
+        <text x="8" y="118" style={{ fontSize: 10.5, fill: "var(--texto-3)" }}>
+          {anos[0]}
+        </text>
+        <text x="352" y="118" textAnchor="end" style={{ fontSize: 10.5, fill: "var(--texto-3)" }}>
+          {anos[anos.length - 1]}
+        </text>
+      </svg>
+      <div style={{ display: "flex", gap: 16, fontSize: 12, color: "var(--texto-2)", marginTop: 4 }}>
+        <span>
+          <b style={{ color: "var(--serie)" }}>━</b> {m.municipio_nome}
+        </span>
+        <span>
+          <b style={{ color: "var(--neutro)" }}>┅</b> mediana dos municípios
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export function PainelMunicipio({
+  municipio,
+  desigualdade,
+  aoFechar,
+  aoSelecionar,
+}: {
+  municipio: LinhaMunicipio | null;
+  desigualdade: Desigualdade | undefined;
+  aoFechar: () => void;
+  aoSelecionar: (codigo: number) => void;
+}) {
+  const fechar = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!municipio) return;
+    fechar.current?.focus({ preventScroll: true });
+    const tecla = (e: KeyboardEvent) => e.key === "Escape" && aoFechar();
+    document.addEventListener("keydown", tecla);
+    return () => document.removeEventListener("keydown", tecla);
+  }, [municipio, aoFechar]);
+
+  const m = municipio;
+  const dif = m?.diferenca_do_esperado_na_uf ?? null;
+  const posicao = dif === null ? 50 : Math.max(3, Math.min(97, 50 + (dif / 2.5) * 50));
+  const alertas = m ? pontosDeAtencao(m) : [];
+
+  return (
+    <aside className={`painel-mun ${m ? "aberto" : ""}`} aria-hidden={!m} aria-label={m ? `Resumo de ${m.municipio_nome}` : undefined}>
+      {m && (
+        <>
+          <button ref={fechar} className="fechar" aria-label="Fechar" onClick={aoFechar}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+          <h2>{m.municipio_nome}</h2>
+          <div className="sub">
+            {m.populacao ? `${numero(m.populacao)} habitantes` : m.uf}
+            {m.pib_per_capita ? ` · PIB per capita de R$ ${numero(m.pib_per_capita / 1000, 1)} mil` : ""}
+          </div>
+          <div className="metricas">
+            <div className="metrica">
+              <div className="r">IDEB</div>
+              <div className="v num">
+                {numero(m.ideb, 1)}{" "}
+                {m.variacao !== null && <small style={{ color: m.variacao >= 0 ? "var(--bom)" : "var(--ruim)" }}>{comSinal(m.variacao)}</small>}
+              </div>
+            </div>
+            <div className="metrica">
+              <div className="r">Esperado</div>
+              <div className="v num">{numero(m.ideb_esperado_na_uf, 1)}</div>
+            </div>
+            <div className="metrica">
+              <div className="r">Nota · aprovação</div>
+              <div className="v num">
+                {numero(m.nota_media, 1)} <small style={{ color: "var(--texto-2)" }}>{m.rendimento !== null ? `${numero(m.rendimento * 100)}%` : ""}</small>
+              </div>
+            </div>
+          </div>
+          {dif !== null && (
+            <div className="bloco">
+              <h3>Em relação ao esperado</h3>
+              <div className="regua">
+                <div className="linha" />
+                <div className="marca" style={{ left: `${posicao}%` }} />
+                <span className="rot" style={{ left: 0 }}>
+                  abaixo
+                </span>
+                <span className="rot" style={{ left: "50%", translate: "-50% 0" }}>
+                  esperado
+                </span>
+                <span className="rot" style={{ right: 0 }}>
+                  acima
+                </span>
+              </div>
+              <p>
+                {Math.abs(dif) < 0.3 ? (
+                  "Dentro do esperado para municípios de mesma riqueza na UF."
+                ) : (
+                  <>
+                    <b style={{ color: "var(--texto)" }}>{comSinal(dif)} ponto</b> {dif > 0 ? "acima" : "abaixo"} do que municípios de mesma riqueza na UF
+                    alcançam.
+                  </>
+                )}
+              </p>
+            </div>
+          )}
+          <Trajetoria m={m} desigualdade={desigualdade} />
+          {alertas.length > 0 && (
+            <div className="bloco">
+              <h3>Pontos de atenção</h3>
+              {alertas.map((a) => (
+                <div key={a} className="alerta">
+                  {ALERTA}
+                  <span>{a}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="bloco">
+            <h3>Com quem aprender</h3>
+            {m.pares.length ? (
+              m.pares.map((p) => (
+                <button key={p.municipio} className="par" onClick={() => aoSelecionar(p.municipio)}>
+                  <span>
+                    <b>{p.municipio_nome}</b>
+                    <br />
+                    <em>porte e renda parecidos</em>
+                  </span>
+                  <span className="num">{numero(p.ideb, 1)}</span>
+                </button>
+              ))
+            ) : (
+              <p>Nenhum município de porte e renda parecidos na UF tem IDEB pelo menos 0,5 ponto maior.</p>
+            )}
+          </div>
+        </>
+      )}
+    </aside>
+  );
+}

@@ -1,0 +1,67 @@
+/** Consultas à API com cache (TanStack Query). Os dados só mudam quando o ETL roda. */
+
+import { useQuery } from "@tanstack/react-query";
+
+import type { Filtros } from "../filtros";
+import { buscar } from "./cliente";
+import type { Contornos, Desigualdade, IdebOficial, Paginado, Resumo, TabelaMunicipios, UF } from "./tipos";
+
+export function useUfs() {
+  return useQuery({
+    queryKey: ["ufs"],
+    // O endpoint de UFs devolve a lista inteira, sem paginação (são só 27).
+    queryFn: ({ signal }) => buscar<UF[]>("ufs/", {}, signal),
+    staleTime: Infinity,
+  });
+}
+
+export function useResumo(uf: string | null) {
+  return useQuery({
+    queryKey: ["resumo", uf],
+    queryFn: ({ signal }) => buscar<Resumo>("indicadores/resumo/", { uf }, signal),
+  });
+}
+
+export function useTabela({ uf, etapa, rede, ano }: Filtros) {
+  return useQuery({
+    queryKey: ["tabela", uf, etapa, rede, ano],
+    queryFn: ({ signal }) => buscar<TabelaMunicipios>("indicadores/municipios/", { uf, etapa, rede, ano }, signal),
+  });
+}
+
+export function useDesigualdade({ uf, etapa, rede }: Filtros) {
+  return useQuery({
+    queryKey: ["desigualdade", uf, etapa, rede],
+    queryFn: ({ signal }) => buscar<Desigualdade>("indicadores/desigualdade/", { uf, etapa, rede }, signal),
+  });
+}
+
+/**
+ * IDEB oficial do Brasil e das UFs na edição escolhida e na anterior. Quando a fonte
+ * não publica a rede pública da etapa (ensino médio por UF), usa a rede estadual.
+ */
+export function useIdebOficial({ etapa, rede, ano }: Filtros) {
+  return useQuery({
+    queryKey: ["ideb-oficial", etapa, rede, ano],
+    queryFn: async ({ signal }) => {
+      const consultar = (r: string) =>
+        buscar<Paginado<IdebOficial>>(
+          "ideb/oficial/",
+          { etapa, rede: r, ano_min: ano - 2, ano_max: ano, por_pagina: 500 },
+          signal,
+        );
+      let dados = await consultar(rede);
+      const temUfs = dados.resultados.some((l) => l.abrangencia === "UF" && l.ideb !== null);
+      if (!temUfs && rede === "PUBLICA") dados = await consultar("ESTADUAL");
+      return dados.resultados;
+    },
+  });
+}
+
+export function useContornos(uf: string | null) {
+  return useQuery({
+    queryKey: ["contornos", uf],
+    queryFn: ({ signal }) => buscar<Contornos>("municipios/contornos/", { uf }, signal),
+    staleTime: Infinity,
+  });
+}
