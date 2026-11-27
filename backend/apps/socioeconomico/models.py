@@ -12,6 +12,8 @@ from django.db.models import Q
 from apps.core.models import ModeloComDatas
 from apps.territorios.models import Municipio
 
+from .querysets import PibQuerySet
+
 
 class FontePopulacao(models.TextChoices):
     ESTIMATIVA = "ESTIMATIVA", "Estimativa populacional (SIDRA 6579)"
@@ -52,6 +54,8 @@ class PibMunicipio(ModeloComDatas):
         "PIB a preços correntes (R$)",
         help_text="O SIDRA publica em mil reais; o ETL converte para reais.",
     )
+
+    objects = PibQuerySet.as_manager()
 
     class Meta:
         verbose_name = "PIB do município"

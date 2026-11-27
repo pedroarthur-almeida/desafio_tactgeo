@@ -3,8 +3,16 @@
 
 # Framework web
 Django==6.1.3
-# API REST (passa a ser usado na etapa 5)
+# API REST
 djangorestframework==3.18.3
+# Filtros da API por parâmetros (?uf=PE&ano=2025)
+django-filter==26.2
+# Documentação OpenAPI/Swagger gerada a partir do código
+drf-spectacular==0.30.0
+# Arquivos do Swagger servidos pelo próprio backend (sem CDN; compatível com a CSP)
+drf-spectacular-sidecar==2026.10.1
+# CORS: libera a API só para a origem do dashboard
+django-cors-headers==4.9.0
 # Leitura de configurações a partir de variáveis de ambiente / .env
 django-environ==0.14.0
 # Driver do PostgreSQL (psycopg 3, com binários pré-compilados)
@@ -13,6 +21,8 @@ psycopg[binary]==3.3.9
 # Dados (exploração e ETL)
 # Leitura e transformação de planilhas e CSVs
 pandas==3.1.1
+# Cálculo numérico (regressão dos insights; também usado pelo pandas)
+numpy==2.5.5
 # Leitura de arquivos .xlsx pelo pandas
 openpyxl==3.1.5
 # Download das fontes (HTTP)

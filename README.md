@@ -6,8 +6,9 @@ Plataforma que coleta dados públicos do **INEP** e do **IBGE**, trata e relacio
 essas informações por município, armazena o resultado em **PostgreSQL** e os
 disponibiliza por uma **API REST** e um **dashboard interativo**.
 
-> 🚧 **Em desenvolvimento.** Este README é atualizado a cada etapa. O andamento
-> está no [diário de desenvolvimento](docs/diario.md) e o que falta está na
+> Projeto em desenvolvimento: o dashboard e a execução completa em Docker
+> ainda estão em construção. O histórico está no
+> [diário de desenvolvimento](docs/diario.md) e o andamento, na
 > [checklist do planejamento](docs/planejamento.md#checklist-do-enunciado).
 
 ---
@@ -20,6 +21,7 @@ disponibiliza por uma **API REST** e um **dashboard interativo**.
 - [Fontes de dados](#fontes-de-dados)
 - [Modelagem do banco](#modelagem-do-banco)
 - [ETL](#etl)
+- [API](#api)
 - [Identidade visual](#identidade-visual)
 - [Como executar](#como-executar)
 - [Testes e qualidade](#testes-e-qualidade)
@@ -45,16 +47,16 @@ IBGE (APIs)    ──┘
 2. **API REST:** consulta, filtros, detalhes e indicadores agregados, somente
    leitura.
 3. **Dashboard:** indicadores, gráficos, mapa, filtros e insights que apontam
-   onde agir (ver [Insights](docs/dados.md#insights-que-vão-além-de-mostrar-números)).
+   onde agir (ver [Insights](docs/dados.md#insights)).
 
 ## Arquitetura
 
 | Componente | Pasta | Situação |
 |---|---|---|
 | Banco de dados (PostgreSQL 18 em Docker) | `docker-compose.yml` | ✅ |
-| Backend (Django + DRF) | `backend/` | 🟨 arquitetura, segurança, testes e models prontos |
+| Backend (Django + DRF) | `backend/` | ✅ |
 | ETL (comandos Django) | `backend/apps/ingestao/` | ✅ |
-| API REST | `backend/apps/*/views.py` | ⬜ |
+| API REST (DRF) | `backend/apps/*/views.py` | ✅ |
 | Frontend (React + TypeScript) | `frontend/` | ⬜ |
 
 ### Backend
@@ -69,6 +71,7 @@ fixos ([ADR 006](docs/decisoes/006-arquitetura-do-backend.md)):
 | `educacao` | IDEB e Censo Escolar (INEP) |
 | `socioeconomico` | População e PIB (IBGE) |
 | `ingestao` | ETL: leitura, tratamento, carga e registro das execuções |
+| `indicadores` | Consultas que cruzam domínios: resumo, tabela analítica (insights) e ficha do município |
 
 As configurações são separadas por ambiente em `backend/config/settings/`
 (`development`, `test`, `production`). Em produção, a aplicação exige HTTPS,
@@ -139,17 +142,37 @@ Resultado da primeira carga: cerca de **1,85 milhão de linhas**. As
 matrículas carregadas batem **exatamente** com os números oficiais do INEP
 de 2021 a 2025.
 
-Durante a carga, o ETL encontrou e corrigiu, de forma verificada, um defeito
-numa planilha oficial do INEP (o rendimento de 2025 publicado com o nome de
-2023). Detalhes, opções do comando, validações e resultados em
+Na primeira carga apareceu um defeito numa planilha oficial do INEP: o
+rendimento de 2025 publicado com o nome da coluna de 2023. O ETL corrige o
+nome depois de confirmar o valor pela fórmula do IDEB. Detalhes, opções do
+comando, validações e resultados em
 [docs/etl.md](docs/etl.md); decisões no
 [ADR 010](docs/decisoes/010-arquitetura-do-etl.md).
 
+## API
+
+API REST pública e **somente leitura** em `/api/v1/`, com documentação
+interativa em **`/api/docs/`** (Swagger, gerada do código).
+
+| Grupo | Exemplos de endpoints |
+|---|---|
+| Territórios | `/ufs/`, `/municipios/?uf=PE&busca=rec`, `/municipios/contornos/?uf=PE` (GeoJSON) |
+| Educação | `/ideb/municipios/`, `/ideb/oficial/`, `/ideb/ranking/?uf=PE`, `/censo/totais/?uf=PE`, `/escolas/{codigo}/` |
+| Socioeconômico | `/populacao/`, `/pib/` (com PIB per capita) |
+| Indicadores | `/indicadores/resumo/?uf=PE`, `/indicadores/municipios/` (tabela analítica com o IDEB esperado pela riqueza), `/indicadores/municipios/{codigo}/` (ficha) |
+| Transparência | `/ingestao/execucoes/`, `/status/` |
+
+Filtros e paginação em todas as listagens, validação de todos os parâmetros,
+formato único de erro, limite de requisições, CORS restrito ao dashboard e
+cache das respostas pesadas. Detalhes, exemplos reais e medições de
+desempenho em [docs/api.md](docs/api.md); decisões no
+[ADR 011](docs/decisoes/011-api.md).
+
 ## Identidade visual
 
-_Definida na etapa 6._ Nome da plataforma, logo, paleta de cores (validada
-para contraste e daltonismo), tipografia e padrões de gráficos serão
-documentados em `docs/identidade-visual.md` e resumidos aqui.
+Em construção, junto com o dashboard: nome da plataforma, logo, paleta de
+cores (com contraste e leitura por daltônicos verificados), tipografia e
+padrão dos gráficos.
 
 ## Como executar
 
@@ -189,6 +212,7 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate    |    Linux/macOS: source .venv/bin/activate
 pip install -r requirements-dev.txt   # aplicação + testes e qualidade
 python manage.py migrate
+python manage.py createcachetable   # tabela do cache da API
 ```
 
 Para instalar só o necessário para rodar a aplicação, use `requirements.txt`.
@@ -210,12 +234,14 @@ python manage.py runserver
 O `manage.py` usa as configurações de desenvolvimento. Para outro ambiente,
 defina `DJANGO_SETTINGS_MODULE` (ex.: `config.settings.production`).
 
-_As instruções da API e do frontend serão adicionadas nas próximas etapas._
+A API fica em http://127.0.0.1:8000/api/v1/ e a documentação em http://127.0.0.1:8000/api/docs/.
 
-### Exploração dos dados (opcional)
+### Análise exploratória
 
-Scripts usados para analisar as fontes antes da construção do ETL (cerca de
-750 MB de download). Detalhes em [exploracao/README.md](exploracao/README.md).
+Os scripts usados para analisar as fontes antes do ETL continuam no
+repositório e reproduzem os números de [docs/dados.md](docs/dados.md). Não
+são necessários para executar a plataforma. Detalhes em
+[exploracao/README.md](exploracao/README.md).
 
 ```bash
 python exploracao/baixar_fontes.py
@@ -255,7 +281,8 @@ migrations, checagem de segurança de produção e testes com cobertura
 │   │   ├── territorios/     # Regiões, UFs e municípios
 │   │   ├── educacao/        # IDEB e Censo Escolar
 │   │   ├── socioeconomico/  # População e PIB
-│   │   └── ingestao/        # ETL
+│   │   ├── ingestao/        # ETL
+│   │   └── indicadores/     # Consultas que cruzam domínios (sem tabelas)
 │   ├── certs/               # Certificado intermediário do INEP (ver README da pasta)
 │   ├── config/
 │   │   ├── settings/        # Configurações por ambiente
@@ -272,6 +299,7 @@ migrations, checagem de segurança de produção e testes com cobertura
 │   ├── decisoes/            # Registro das decisões técnicas (ADRs)
 │   ├── dados.md             # Fontes, qualidade dos dados, tratamentos e conclusões
 │   ├── diario.md            # Diário de desenvolvimento, etapa por etapa
+│   ├── api.md               # Endpoints, exemplos, erros e desempenho da API
 │   ├── etl.md               # Processo de ingestão, validações e resultados
 │   ├── imagens/             # Capturas de tela usadas na documentação
 │   ├── modelagem.md         # Diagrama e explicação do banco de dados
@@ -288,5 +316,6 @@ migrations, checagem de segurança de produção e testes com cobertura
 - [Dados: fontes, qualidade, conclusões e insights](docs/dados.md)
 - [Modelagem do banco (diagrama)](docs/modelagem.md)
 - [ETL: processo, validações e resultados](docs/etl.md)
+- [API: endpoints, exemplos, erros e desempenho](docs/api.md)
 - [Diário de desenvolvimento](docs/diario.md)
 - [Decisões técnicas (ADRs)](docs/decisoes/README.md)

@@ -16,3 +16,4 @@ consideradas e consequências.
 | [008](008-testes-qualidade-e-ci.md) | Testes, qualidade de código e integração contínua | 3 |
 | [009](009-modelagem-do-banco.md) | Modelagem do banco de dados | 3 |
 | [010](010-arquitetura-do-etl.md) | Arquitetura do ETL | 4 |
+| [011](011-api.md) | API REST | 5 |

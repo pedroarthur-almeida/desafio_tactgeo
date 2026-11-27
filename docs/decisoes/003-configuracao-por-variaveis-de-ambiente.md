@@ -20,12 +20,16 @@ não podem ir para o repositório.
   credenciais do banco fiquem definidas em um só lugar.
 - Valores padrão seguros:
   - `DJANGO_SECRET_KEY` **não tem valor padrão**: sem ela, o projeto não sobe;
-  - `DJANGO_DEBUG` é `False` por padrão.
+  - `DEBUG` desligado por padrão (depois do [ADR 006](006-arquitetura-do-backend.md),
+    cada ambiente define o seu, sem variável).
 
 ## Alternativas consideradas
 
-- **Vários arquivos de settings** (`dev.py`, `prod.py`): mais arquivos para
-  manter e as senhas continuariam precisando vir de algum lugar fora do código.
+- **Valores escritos em arquivos de settings por ambiente** (`dev.py`,
+  `prod.py`): as senhas continuariam precisando vir de algum lugar fora do
+  código. Os arquivos por ambiente foram adotados depois
+  ([ADR 006](006-arquitetura-do-backend.md)), mas só para separar
+  comportamento; valores sensíveis seguem nas variáveis de ambiente.
 - **python-decouple:** equivalente para este caso; o django-environ foi
   escolhido por converter tipos (listas, booleanos, inteiros) de forma direta.
 

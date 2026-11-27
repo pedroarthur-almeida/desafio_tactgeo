@@ -11,7 +11,7 @@ pede conhecimento em React, Django e API REST.
 ## Decisão
 
 - **Backend:** Python com **Django** e **Django REST Framework (DRF)**.
-- **ETL:** comandos de gerenciamento do Django (`manage.py ingest_...`) usando
+- **ETL:** comandos de gerenciamento do Django (`manage.py ingerir`) usando
   **pandas** para as transformações.
 - **Frontend:** **React** com **TypeScript**, criado com **Vite**.
 
