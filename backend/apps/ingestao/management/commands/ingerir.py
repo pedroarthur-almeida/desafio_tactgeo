@@ -10,7 +10,9 @@ Exemplos (a partir de backend/):
     python manage.py ingerir --todas --atualizar-arquivos   # baixa de novo os arquivos do INEP
 """
 
+from django.core.cache import cache
 from django.core.management.base import BaseCommand, CommandError
+from django.db import DatabaseError
 
 from apps.ingestao.fontes import PIPELINES
 from apps.ingestao.models import Fonte, SituacaoExecucao
@@ -66,6 +68,7 @@ class Command(BaseCommand):
             try:
                 execucao = PIPELINES[fonte](**parametros).executar()
             except Exception as erro:
+                self._limpar_cache(resultados)
                 self._resumo(resultados)
                 raise CommandError(
                     f"Falha em {fonte}: {erro}. As fontes seguintes não foram executadas. "
@@ -74,7 +77,21 @@ class Command(BaseCommand):
             resultados.append(execucao)
             self.stdout.write(self._linha(execucao))
 
+        self._limpar_cache(resultados)
         self._resumo(resultados)
+
+    def _limpar_cache(self, resultados) -> None:
+        """Os dados mudaram: as respostas da API guardadas em cache deixam de valer."""
+        if not any(e.situacao == SituacaoExecucao.SUCESSO for e in resultados):
+            return
+        try:
+            cache.clear()
+            self.stdout.write("   Cache da API limpo.")
+        except DatabaseError:
+            self.stderr.write(
+                "   Aviso: não foi possível limpar o cache da API. "
+                "Rode 'python manage.py createcachetable' (ver README)."
+            )
 
     def _linha(self, execucao) -> str:
         texto = (
