@@ -78,6 +78,9 @@ jobs:
       - name: Migrations em dia com os models
         run: python manage.py makemigrations --check --dry-run
 
+      - name: Documentação da API (esquema OpenAPI válido, sem avisos)
+        run: python manage.py spectacular --validate --fail-on-warn --file /tmp/schema.yml
+
       - name: Checagem de segurança para produção
         env:
           DJANGO_SETTINGS_MODULE: config.settings.production
