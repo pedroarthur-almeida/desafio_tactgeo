@@ -127,7 +127,7 @@ A coluna "Situação" é atualizada ao longo do projeto.
 | Indicadores relevantes | 6 | ⬜ |
 | Gráficos e visualizações interativas | 6 | ⬜ |
 | Filtros para diferentes recortes | 6 | ⬜ |
-| Identidade visual consistente | 6 | ⬜ |
+| Identidade visual consistente | 6 | 🟨 [identidade definida](identidade-visual.md); falta aplicar no dashboard |
 | Layout responsivo | 6 | ⬜ |
 | Boa organização e navegação | 6 | ⬜ |
 

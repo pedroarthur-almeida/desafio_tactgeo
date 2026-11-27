@@ -1,8 +1,17 @@
-# Plataforma de Indicadores Educacionais e Demográficos
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/marca/alvor-logo-escuro.svg">
+    <img src="docs/marca/alvor-logo.svg" alt="Alvor" height="72">
+  </picture>
+</h1>
 
-[![CI](https://github.com/pedroarthur-almeida/desafio_tactgeo/actions/workflows/ci.yml/badge.svg)](https://github.com/pedroarthur-almeida/desafio_tactgeo/actions/workflows/ci.yml)
+<p align="center">Plataforma de indicadores educacionais e demográficos dos municípios brasileiros</p>
 
-Plataforma que coleta dados públicos do **INEP** e do **IBGE**, trata e relaciona
+<p align="center">
+  <a href="https://github.com/pedroarthur-almeida/desafio_tactgeo/actions/workflows/ci.yml"><img src="https://github.com/pedroarthur-almeida/desafio_tactgeo/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+</p>
+
+O **Alvor** é uma plataforma que coleta dados públicos do **INEP** e do **IBGE**, trata e relaciona
 essas informações por município, armazena o resultado em **PostgreSQL** e os
 disponibiliza por uma **API REST** e um **dashboard interativo**.
 
@@ -170,9 +179,21 @@ desempenho em [docs/api.md](docs/api.md); decisões no
 
 ## Identidade visual
 
-Em construção, junto com o dashboard: nome da plataforma, logo, paleta de
-cores (com contraste e leitura por daltônicos verificados), tipografia e
-padrão dos gráficos.
+*Alvor* é a primeira claridade da manhã. O símbolo é um sol nascendo no
+horizonte, com arcos desenhados como as curvas de nível de um mapa, já que
+todos os dados são organizados por território.
+
+A interface é neutra, em grafite e off-white, e a cor da marca (um âmbar de
+"primeira luz") só aparece nos destaques. Nos gráficos, cada cor tem uma
+função fixa: identificar as etapas de ensino, mostrar intensidade no mapa ou
+indicar se um município está abaixo ou acima do esperado. As cores de texto
+passam no contraste mínimo de leitura (WCAG AA) e as dos gráficos foram
+verificadas para daltonismo. Títulos em Manrope; texto e números em Inter.
+
+![Paleta de cores do Alvor](docs/marca/paleta.svg)
+
+Logo em todas as versões, códigos das cores e regras de uso em
+[docs/identidade-visual.md](docs/identidade-visual.md).
 
 ## Como executar
 
@@ -301,7 +322,9 @@ migrations, checagem de segurança de produção e testes com cobertura
 │   ├── diario.md            # Diário de desenvolvimento, etapa por etapa
 │   ├── api.md               # Endpoints, exemplos, erros e desempenho da API
 │   ├── etl.md               # Processo de ingestão, validações e resultados
+│   ├── identidade-visual.md # Nome, logo, cores e fontes da plataforma
 │   ├── imagens/             # Capturas de tela usadas na documentação
+│   ├── marca/               # Arquivos do logo (SVG) e imagem da paleta
 │   ├── modelagem.md         # Diagrama e explicação do banco de dados
 │   └── planejamento.md      # Etapas e checklist do enunciado
 ├── exploracao/              # Scripts de análise exploratória das fontes
@@ -317,5 +340,6 @@ migrations, checagem de segurança de produção e testes com cobertura
 - [Modelagem do banco (diagrama)](docs/modelagem.md)
 - [ETL: processo, validações e resultados](docs/etl.md)
 - [API: endpoints, exemplos, erros e desempenho](docs/api.md)
+- [Identidade visual: nome, logo, cores e fontes](docs/identidade-visual.md)
 - [Diário de desenvolvimento](docs/diario.md)
 - [Decisões técnicas (ADRs)](docs/decisoes/README.md)

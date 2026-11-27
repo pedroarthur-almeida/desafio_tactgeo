@@ -417,3 +417,48 @@ decisões no [ADR 011](decisoes/011-api.md).
 - **Percentual de internet em 2022: 35,4% na API, 35,5% na exploração.** A
   exploração contou todas as escolas públicas ativas; a API segue o critério
   oficial (escolas ativas **com matrícula**). A diferença é esperada.
+
+---
+
+## Etapa 6 – Dashboard
+
+Branch `feat/dashboard`.
+
+### Identidade visual
+
+Antes de qualquer tela, foi definida a identidade da plataforma
+([identidade-visual.md](identidade-visual.md)).
+
+**Feito**
+
+- **Nome:** *Alvor*, a primeira claridade da manhã. Outros nomes foram
+  descartados por já serem muito usados por aplicativos ou por soarem pouco
+  profissionais.
+- **Logo:** sol nascendo no horizonte, com arcos em forma de curvas de nível
+  e a estrela da manhã. Sete arquivos SVG em `docs/marca/`: logo para fundo
+  claro e escuro, versão de uma cor, símbolo, ícone de aplicativo e um favicon
+  simplificado, que troca de cor quando o navegador está no modo escuro.
+- **Paleta:** interface neutra (grafite e off-white, modos claro e escuro),
+  âmbar como cor da marca e cores de gráfico com função fixa: categórica para
+  as etapas de ensino, sequencial para o mapa e divergente para "abaixo ou
+  acima do esperado".
+- **Tipografia:** Manrope nos títulos e no logo; Inter no texto e nos números.
+
+**Verificações**
+
+- Contraste de todas as cores de texto com o fundo calculado pela fórmula da
+  WCAG: de 5,2:1 a 16,1:1 (mínimo exigido: 4,5:1).
+- Cores dos gráficos verificadas com um validador que simula protanopia e
+  deuteranopia: as três etapas continuam distinguíveis entre si nos dois
+  modos.
+
+**Problemas encontrados e como foram resolvidos**
+
+- **A palavra do logo dependia da fonte instalada.** Um SVG com texto é
+  desenhado com a fonte disponível na máquina de quem abre; sem a Manrope, o
+  logo mudaria de forma. As letras foram convertidas em contornos a partir do
+  arquivo oficial da fonte.
+- **O símbolo completo não funciona como favicon.** Em 16 px, os arcos finos
+  e a estrela viram ruído. Foi desenhada uma versão simplificada só para
+  tamanhos pequenos.
+
