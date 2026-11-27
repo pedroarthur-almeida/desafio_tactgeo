@@ -8,7 +8,7 @@ A plataforma expõe dados públicos por uma API e um dashboard. Não há cadastr
 de usuários, compras, uploads nem dados pessoais. Ainda assim, a aplicação
 precisa ser segura por padrão: não vazar informações internas, não aceitar
 escrita indevida, resistir a abuso e estar pronta para rodar atrás de HTTPS.
-As práticas foram revisadas com base em um guia de segurança para Django.
+As medidas seguem a checklist de implantação da documentação do Django.
 
 ## Decisão
 
@@ -27,7 +27,7 @@ As práticas foram revisadas com base em um guia de segurança para Django.
 | Verificação automática | `manage.py check --deploy` sem nenhum alerta, rodando no CI a cada push ([ADR 008](008-testes-qualidade-e-ci.md)) |
 | Testes das configurações | Testes garantem que os padrões seguros não sejam desfeitos por engano |
 
-### Previstas para a API (etapa 5)
+### Na API ([ADR 011](011-api.md))
 
 | Medida | Como |
 |---|---|

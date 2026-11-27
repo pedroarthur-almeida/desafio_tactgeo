@@ -107,18 +107,18 @@ A coluna "Situação" é atualizada ao longo do projeto.
 |---|---|---|
 | Organização das entidades e relacionamentos | 3 | ✅ [modelagem.md](modelagem.md#organização-das-entidades-e-relacionamentos) |
 | Integridade e consistência | 3 | ✅ restrições no banco, todas testadas |
-| Eficiência na recuperação e agregação | 3, 5 | 🟨 índices e tabela de resumo; validar com dados reais na API |
+| Eficiência na recuperação e agregação | 3, 5 | ✅ medida com dados reais ([desempenho](api.md#desempenho)) |
 | Possibilidade de expansão | 3 | ✅ [modelagem.md](modelagem.md#possibilidade-de-expansão) |
 
 ### 3.3 Backend (API REST)
 
 | Requisito | Etapa | Situação |
 |---|---|---|
-| Consulta aos dados armazenados | 5 | ⬜ |
-| Aplicação de filtros | 5 | ⬜ |
-| Recuperação de informações detalhadas | 5 | ⬜ |
-| Indicadores e dados agregados | 5 | ⬜ |
-| Tratamento de erros e validação das requisições | 5 | ⬜ |
+| Consulta aos dados armazenados | 5 | ✅ [api.md](api.md#endpoints) |
+| Aplicação de filtros | 5 | ✅ filtros, busca, ordenação e paginação |
+| Recuperação de informações detalhadas | 5 | ✅ detalhes de município, escola e ficha completa do município |
+| Indicadores e dados agregados | 5 | ✅ resumo, ranking, totais, tabela analítica |
+| Tratamento de erros e validação das requisições | 5 | ✅ [formato único de erro](api.md#erros) |
 
 ### 3.4 Frontend (dashboard)
 
@@ -151,8 +151,8 @@ A coluna "Situação" é atualizada ao longo do projeto.
 | Diferencial | Etapa | Situação |
 |---|---|---|
 | Docker | 1, 7 | 🟨 banco em container |
-| Testes automatizados | 3 a 6 | 🟨 127 testes (modelagem, segurança, ETL); faltam API e dashboard |
-| Documentação da API | 5 | ⬜ |
+| Testes automatizados | 3 a 6 | 🟨 174 testes, 87% de cobertura (modelagem, segurança, ETL, API); falta o dashboard |
+| Documentação da API | 5 | ✅ Swagger em `/api/docs/`, validado no CI |
 | Logs do processo de ingestão | 4 | ✅ `ExecucaoIngestao` + `logs/ingestao.log` |
 | Atualização automática dos dados | 7 | ⬜ |
 
@@ -164,7 +164,7 @@ A coluna "Situação" é atualizada ao longo do projeto.
 | Coerência da modelagem do banco | Etapa 3; [modelagem.md](modelagem.md), [ADR 009](decisoes/009-modelagem-do-banco.md) | ✅ |
 | Organização e arquitetura da aplicação | Todas; README; [ADR 006](decisoes/006-arquitetura-do-backend.md) | 🟨 arquitetura do backend definida |
 | Qualidade e legibilidade do código | Todas; [ADR 008](decisoes/008-testes-qualidade-e-ci.md) | 🟨 Ruff e CI ativos |
-| Funcionalidade e consistência da API | Etapa 5 | ⬜ |
+| Funcionalidade e consistência da API | Etapa 5; [api.md](api.md), [ADR 011](decisoes/011-api.md) | ✅ |
 | Qualidade visual e usabilidade do dashboard | Etapa 6 | ⬜ |
 | Capacidade de interpretar os dados e produzir informações relevantes | Etapas 2 e 6; [perguntas e conclusões](dados.md#perguntas-que-os-dados-respondem) | 🟨 conclusões levantadas |
 | Documentação e justificativa das decisões técnicas | Todas; [decisões](decisoes/README.md), [diário](diario.md) | 🟨 em andamento |

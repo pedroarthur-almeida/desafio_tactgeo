@@ -1,7 +1,7 @@
 # Dados
 
 Este documento descreve as fontes de dados escolhidas, o que foi encontrado na
-análise de cada uma (etapa 2) e como cada problema será tratado no ETL
+análise de cada uma (etapa 2) e como cada problema é tratado no ETL
 (etapa 4). Os números citados são produzidos por
 [`exploracao/analisar_fontes.py`](../exploracao/analisar_fontes.py) e podem ser
 reproduzidos.
@@ -368,10 +368,10 @@ enunciado (ver [planejamento](planejamento.md#referências-do-enunciado)):
 - **Página do município:** todos os indicadores de um município, comparados à
   sua UF e ao Brasil.
 
-### Insights que vão além de mostrar números
+### Insights
 
-O dashboard não deve só exibir indicadores, e sim apontar onde agir. Cada item
-abaixo cruza fontes para produzir uma informação que nenhuma delas dá sozinha:
+Além dos indicadores, o dashboard aponta onde agir. Cada item abaixo cruza
+fontes para chegar a uma informação que nenhuma delas dá sozinha:
 
 | Insight | Pergunta que responde | Como é calculado |
 |---|---|---|
@@ -385,7 +385,8 @@ abaixo cruza fontes para produzir uma informação que nenhuma delas dá sozinha
 
 Cada insight mostra a explicação do cálculo e suas limitações (por exemplo,
 "associação, não causa").
-- **Avisos contextuais:** motivo da ausência de dado (`ND`, `ND*`, `ND***`),
+
+**Avisos contextuais:** motivo da ausência de dado (`ND`, `ND*`, `ND***`),
   impacto da pandemia em 2021 e variações atípicas.
 
 ---

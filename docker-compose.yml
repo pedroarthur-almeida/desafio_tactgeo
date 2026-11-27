@@ -1,6 +1,5 @@
-# Serviços da aplicação.
-# Etapa 1: apenas o banco de dados. Backend e frontend serão adicionados
-# na etapa 7 (ver docs/planejamento.md).
+# Serviços da aplicação. Por enquanto, apenas o banco de dados; backend e
+# frontend entram nos containers na etapa 7 (ver docs/planejamento.md).
 
 services:
   db:

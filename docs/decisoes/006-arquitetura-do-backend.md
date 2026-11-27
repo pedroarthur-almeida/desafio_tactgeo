@@ -35,10 +35,12 @@ apenas o que difere da base.
 | `educacao` | Indicadores do INEP: IDEB e Censo Escolar |
 | `socioeconomico` | Indicadores do IBGE: população e PIB |
 | `ingestao` | ETL: leitura de cada fonte, tratamento, carga e registro das execuções |
+| `indicadores` | Consultas que cruzam domínios (resumo, tabela analítica, ficha do município); sem tabelas próprias. Incluído na etapa 5 ([ADR 011](011-api.md)) |
 
 A direção das dependências é única: `educacao` e `socioeconomico` dependem de
-`territorios` (todo indicador pertence a um município); `ingestao` depende de
-todos (é quem os alimenta); nenhum app de dados depende de `ingestao`.
+`territorios` (todo indicador pertence a um município); `ingestao` e
+`indicadores` dependem dos apps de dados (um os alimenta, o outro os cruza);
+nenhum app de dados depende deles.
 
 ### Camadas dentro de cada app
 

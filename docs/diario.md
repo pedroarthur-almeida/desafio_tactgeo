@@ -157,9 +157,11 @@ tomadas. As decisões de maior impacto têm um registro próprio em
 
 ### Parte 1: arquitetura do backend (antes dos models)
 
-Antes de criar as tabelas, a estrutura do backend foi revisada com base em
-guias de boas práticas de arquitetura e de segurança para Django. O backend
-ainda era só o projeto gerado pelo `startproject`.
+Antes de criar as tabelas, a estrutura do backend foi reorganizada no
+formato de um projeto em produção (configurações por ambiente, apps por
+domínio, camadas) e revisada do ponto de vista de segurança, com a checklist
+de implantação do Django. O backend ainda era só o projeto gerado pelo
+`startproject`.
 
 **Feito**
 
@@ -206,7 +208,7 @@ ainda era só o projeto gerado pelo `startproject`.
 
 **Decisões**
 
-- O que dos guias **não** se aplica foi registrado com o motivo (login de
+- As práticas que **não** se aplicam foram registradas com o motivo (login de
   usuários, permissões por papel, upload de arquivos, *signals*): a plataforma
   é pública e só de leitura.
 - `DJANGO_DEBUG` deixou de existir: cada ambiente define o próprio `DEBUG`.
@@ -303,14 +305,14 @@ decisões, no [ADR 010](decisoes/010-arquitetura-do-etl.md).
 - Primeira carga completa: cerca de 1,85 milhão de linhas gravadas.
 - 56 testes do ETL, sem acesso à internet; 127 testes no total.
 
-**Revisão com o guia de boas práticas de pipelines (skill ETL Pipeline)**
+**Revisão contra boas práticas de pipelines de dados**
 
-O ETL foi revisado item a item contra o guia: idempotência, checagens de
+O ETL foi revisado item a item: idempotência, checagens de
 qualidade (faixa, unicidade, integridade referencial), regras de negócio,
 novas tentativas com espera crescente, registros rejeitados salvos, métricas
 por execução e testes já estavam atendidos. Faltava o **alerta de taxa de
 erro alta**: foi implementado como o limite de 5% de descartes inesperados,
-que interrompe a carga. Itens do guia que não se aplicam (data warehouse,
+que interrompe a carga. Práticas que não se aplicam (data warehouse,
 CDC, alertas por Slack) estão justificados no ADR 010.
 
 **Problemas encontrados e como foram resolvidos**
@@ -350,3 +352,68 @@ CDC, alertas por Slack) estão justificados no ADR 010.
 - Idempotência: segunda execução sem mudanças é pulada; com `--forcar`,
   nenhuma inserção nem remoção; Censo 2025 recarregado: 0 inseridas,
   387.169 atualizadas, 0 removidas.
+
+---
+
+## Etapa 5 – API REST
+
+Branch `feat/api`. Endpoints, exemplos, erros e desempenho em [api.md](api.md);
+decisões no [ADR 011](decisoes/011-api.md).
+
+**Feito**
+
+- API somente leitura em `/api/v1/` com Django REST Framework, nas camadas
+  do [ADR 006](decisoes/006-arquitetura-do-backend.md): ViewSets, serializers,
+  `django-filter`, consultas em `selectors.py`, `select_related` contra
+  consultas por linha.
+- Endpoints de recurso (territórios, IDEB municipal e oficial, Censo, escolas,
+  população, PIB com per capita, execuções do ETL, status) e de agregação
+  (ranking, totais do Censo, resumo, tabela analítica, ficha do município).
+- Novo app `indicadores` para as consultas que cruzam domínios.
+- Tabela analítica com o **IDEB esperado pela riqueza** (reta sobre todos os
+  municípios: IDEB × ln(PIB per capita)), variação atípica, meta de 2021 e
+  trajetória entre etapas: a base dos insights do dashboard.
+- Formato único de erro, paginação em português, validação de todos os
+  parâmetros (inclusive regras de negócio, como "IDEB só em anos ímpares").
+- Segurança: somente GET, sem autenticação nem sessão, limite de requisições,
+  CORS restrito ao dashboard, CSP própria só na página de documentação.
+- Documentação OpenAPI (Swagger e Redoc) gerada do código; o CI passou a
+  validar o esquema sem avisos.
+- Cache das respostas pesadas no PostgreSQL, limpo pelo ETL ao carregar dados.
+- 47 testes de API; 174 testes no total, 87% de cobertura.
+
+**Verificações com os dados reais**
+
+- Todos os endpoints respondem; listagens em 30–50 ms; tabela analítica em
+  820 ms na primeira chamada e 54 ms com cache.
+- Os números da API conferem com a exploração da etapa 2: IDEB oficial de PE
+  (5,8), ranking de PE (Custódia 8,4), correlação PIB × IDEB (r = 0,27),
+  internet nas escolas públicas (31,5% → 42,5%), matrículas e escolas oficiais
+  de 2025.
+- Erros (400, 404, 405), cabeçalhos de segurança, CORS e CSP conferidos com
+  requisições reais.
+
+**Problemas encontrados e como foram resolvidos**
+
+- **Ensino médio sumia do resumo das UFs.** O INEP não publica a rede
+  "Pública" do ensino médio por UF (só Estadual, Privada e Total). O resumo
+  passou a usar a rede estadual quando a pública não existe, informando a rede
+  na resposta para o dashboard rotular corretamente.
+- **Rota inexistente em `/api/` devolvia HTML em desenvolvimento.** O
+  `handler404` do Django só vale com `DEBUG` desligado. Uma rota final captura
+  qualquer endereço desconhecido em `/api/` e responde JSON em qualquer
+  ambiente.
+- **Cache em memória não serviria.** Ele é separado por processo, e o comando
+  do ETL não conseguiria limpar o cache do servidor. Trocado por cache numa
+  tabela do PostgreSQL.
+- **Conflito de nomes no esquema OpenAPI**, apontado pela validação estrita
+  (`--fail-on-warn`): dois endpoints com o mesmo identificador automático.
+  Resolvido com identificadores explícitos.
+- **Códigos IBGE errados num exemplo da documentação.** No primeiro rascunho
+  do `api.md`, os códigos dos municípios do ranking não tinham sido
+  conferidos; na comparação com a API real, estavam errados e foram
+  corrigidos. Os exemplos da documentação passaram a ser copiados de
+  respostas reais.
+- **Percentual de internet em 2022: 35,4% na API, 35,5% na exploração.** A
+  exploração contou todas as escolas públicas ativas; a API segue o critério
+  oficial (escolas ativas **com matrícula**). A diferença é esperada.

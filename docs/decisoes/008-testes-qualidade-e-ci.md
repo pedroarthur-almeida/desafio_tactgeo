@@ -17,7 +17,7 @@ commit.
     configurações de segurança;
   - etapa 4: transformações do ETL e reexecução sem duplicar;
   - etapa 5: endpoints, filtros, validação e erros;
-  - etapa 6: componentes principais do dashboard, se houver tempo.
+  - etapa 6: componentes principais do dashboard.
 - **Ferramentas:** `pytest` + `pytest-django`, rodando no **PostgreSQL** (o
   mesmo banco da aplicação), e `pytest-cov` para medir a cobertura.
 - **Qualidade:** **Ruff** como linter e formatador do Python, com regras de
@@ -29,7 +29,8 @@ commit.
   2. verificação de que as migrations estão em dia com os models;
   3. `check --deploy` com as configurações de produção, falhando em qualquer
      alerta;
-  4. testes com cobertura, contra um PostgreSQL 18 de verdade.
+  4. testes com cobertura, contra um PostgreSQL 18 de verdade;
+  5. esquema OpenAPI da API válido e sem avisos (desde a etapa 5).
 - **Dependências separadas:** `requirements.txt` (aplicação) e
   `requirements-dev.txt` (testes e qualidade).
 - **Nenhum segredo no arquivo do CI:** a `DJANGO_SECRET_KEY` é gerada

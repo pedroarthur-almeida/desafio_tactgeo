@@ -124,12 +124,12 @@ erDiagram
     EXECUCAO_INGESTAO {
         bigint id PK
         varchar fonte
-        varchar situacao "em andamento, sucesso, falha"
+        varchar situacao "em andamento, sucesso, sem alterações, falha"
         timestamptz iniciada_em
         timestamptz finalizada_em
         jsonb parametros
         varchar hash_arquivo "SHA-256"
-        int linhas_lidas_inseridas_atualizadas_descartadas
+        int linhas_lidas_inseridas_atualizadas_removidas_descartadas
         jsonb descartes_por_motivo
         text mensagem_erro
     }
@@ -218,7 +218,7 @@ poderia ficar inconsistente com os dois de origem.
 
 - **`ExecucaoIngestao`**: uma linha por execução do ETL, com fonte, situação,
   início e fim, parâmetros, hash do arquivo de origem, contagens (lidas,
-  inseridas, atualizadas, descartadas), os motivos dos descartes e a mensagem
+  inseridas, atualizadas, removidas, descartadas), os motivos dos descartes e a mensagem
   de erro, se houver.
 
 ## Como a modelagem atende ao enunciado
