@@ -92,3 +92,120 @@ def test_ficha_do_municipio(cliente, base_da_api):
 
 def test_ficha_de_municipio_inexistente(cliente, base_da_api):
     assert cliente.get("/api/v1/indicadores/municipios/9999999/").status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# Dados do Panorama: alunos sem internet, esperado na UF, pares e desigualdade
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def escola_sem_internet(base_da_api):
+    """Segunda escola de Recife em 2025, estadual e sem internet para os alunos."""
+    from apps.educacao.models import CensoEscola, Escola
+
+    escola = Escola.objects.create(
+        codigo=26000002, nome="Escola Estadual Teste", municipio=base_da_api["recife"]
+    )
+    recursos = dict.fromkeys(
+        [
+            "tem_internet",
+            "tem_biblioteca",
+            "tem_laboratorio_informatica",
+            "tem_laboratorio_ciencias",
+            "tem_quadra",
+            "tem_agua_potavel",
+            "tem_energia",
+            "tem_esgoto",
+            "tem_acessibilidade",
+            "tem_alimentacao",
+        ],
+        False,
+    )
+    CensoEscola.objects.create(
+        escola=escola,
+        ano=2025,
+        dependencia=2,
+        localizacao=1,
+        matriculas=100,
+        tem_internet_alunos=False,
+        **recursos,
+    )
+
+
+@pytest.fixture
+def paulista(base_da_api, uf_pe):
+    """Município de PE parecido com Olinda (porte e renda) e com IDEB maior."""
+    from decimal import Decimal
+
+    from apps.educacao.models import IdebMunicipal
+    from apps.socioeconomico.models import PibMunicipio, PopulacaoMunicipio
+    from apps.territorios.models import Municipio
+
+    municipio = Municipio.objects.create(codigo=2610707, nome="Paulista", uf=uf_pe)
+    IdebMunicipal.objects.create(
+        municipio=municipio, etapa="AI", rede="PUBLICA", ano=2025, ideb=Decimal("7.9")
+    )
+    PopulacaoMunicipio.objects.create(municipio=municipio, ano=2022, populacao=342_000, fonte="CENSO")
+    PopulacaoMunicipio.objects.create(municipio=municipio, ano=2025, populacao=345_000, fonte="ESTIMATIVA")
+    PibMunicipio.objects.create(municipio=municipio, ano=2022, pib=6_500_000_000)
+    return municipio
+
+
+def test_resumo_conta_alunos_em_escolas_sem_internet(cliente, base_da_api, escola_sem_internet):
+    internet = cliente.get("/api/v1/indicadores/resumo/", {"uf": "PE"}).json()["censo"][
+        "alunos_publica_sem_internet"
+    ]
+
+    # 300 alunos na escola municipal com internet + 100 na estadual sem internet
+    assert internet == {"alunos": 400, "sem_internet": 100, "percentual": 25.0}
+
+
+def test_tabela_traz_alunos_sem_internet_por_municipio(cliente, base_da_api, escola_sem_internet):
+    linhas = {
+        m["municipio_nome"]: m
+        for m in cliente.get("/api/v1/indicadores/municipios/", {"ano": 2025}).json()["municipios"]
+    }
+
+    assert (linhas["Recife"]["alunos"], linhas["Recife"]["alunos_sem_internet"]) == (400, 100)
+    assert linhas["Olinda"]["alunos"] is None  # nenhuma escola de Olinda no Censo por escola
+
+
+def test_esperado_na_uf_compara_com_municipios_da_mesma_uf(cliente, base_da_api, paulista):
+    dados = cliente.get("/api/v1/indicadores/municipios/", {"ano": 2025}).json()
+
+    assert dados["modelo_na_uf"]["n"] == 4
+    por_uf = {}
+    for linha in dados["municipios"]:
+        por_uf.setdefault(linha["uf"], []).append(linha["diferenca_do_esperado_na_uf"])
+    # Cada UF tem o próprio intercepto: as diferenças se anulam dentro da UF.
+    assert sum(por_uf["PE"]) == pytest.approx(0, abs=0.02)
+    assert por_uf["PB"] == [0.0]
+
+
+def test_pares_sao_da_mesma_uf_parecidos_e_com_ideb_maior(cliente, base_da_api, paulista):
+    linhas = {
+        m["municipio_nome"]: m
+        for m in cliente.get("/api/v1/indicadores/municipios/", {"ano": 2025}).json()["municipios"]
+    }
+
+    assert linhas["Olinda"]["pares"] == [{"municipio": 2610707, "municipio_nome": "Paulista", "ideb": 7.9}]
+    assert linhas["Paulista"]["pares"] == []  # nenhum parecido com IDEB pelo menos 0,5 maior
+    assert linhas["Recife"]["pares"] == []  # porte muito diferente dos demais
+
+
+def test_desigualdade_por_edicao(cliente, base_da_api):
+    dados = cliente.get("/api/v1/indicadores/desigualdade/", {"uf": "pe"}).json()
+
+    pe_2025 = dados["recorte"][-1]
+    assert (pe_2025["ano"], pe_2025["p10"], pe_2025["p90"], pe_2025["amplitude"]) == (2025, 5.96, 7.24, 1.28)
+    brasil_2025 = dados["brasil"][-1]
+    assert (brasil_2025["p10"], brasil_2025["mediana"], brasil_2025["p90"]) == (5.32, 5.8, 7.08)
+    assert [m["municipio_nome"] for m in dados["municipios"]] == ["Olinda", "Recife"]
+    assert dados["municipios"][1]["serie"] == {"2021": 5.3, "2023": 5.5, "2025": 5.8}
+
+
+def test_desigualdade_sem_uf_nao_traz_series_e_valida_uf(cliente, base_da_api):
+    assert cliente.get("/api/v1/indicadores/desigualdade/").json()["municipios"] == []
+    assert cliente.get("/api/v1/indicadores/desigualdade/", {"uf": "XX"}).status_code == 404
+    assert cliente.get("/api/v1/indicadores/desigualdade/", {"etapa": "XX"}).status_code == 400

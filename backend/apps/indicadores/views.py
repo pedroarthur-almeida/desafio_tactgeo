@@ -9,7 +9,7 @@ from rest_framework.views import APIView
 from apps.educacao.choices import Etapa, Rede
 from apps.educacao.selectors import edicao_mais_recente_do_ideb
 
-from .selectors import ficha_municipio, resumo, tabela_municipios
+from .selectors import desigualdade, ficha_municipio, resumo, tabela_municipios
 
 
 class ParametrosResumo(serializers.Serializer):
@@ -66,9 +66,10 @@ class TabelaMunicipiosView(APIView):
         description=(
             "Uma linha por município com IDEB, variação desde a edição anterior, marcação de variação "
             "atípica, IDEB e meta de 2021, IDEB das três etapas, população, PIB per capita, escolas, "
-            "matrículas, % de escolas com cada recurso e o IDEB **esperado** pela riqueza do município "
-            "(reta ajustada sobre todos os municípios do país: IDEB × ln(PIB per capita)), com a diferença "
-            "observado − esperado. Associação estatística, não causa."
+            "matrículas, % de escolas com cada recurso, nota e aprovação (componentes do IDEB), alunos em "
+            "escolas sem internet, variação das matrículas do ensino regular, municípios parecidos com IDEB "
+            "maior e o IDEB **esperado** pela riqueza do município: comparado a todo o país (reta IDEB × "
+            "ln(PIB per capita)) e a municípios de mesma riqueza na mesma UF. Associação estatística, não causa."
         ),
         parameters=[ParametrosTabela],
         responses={200: OpenApiTypes.OBJECT},
@@ -81,6 +82,35 @@ class TabelaMunicipiosView(APIView):
         if dados["ano"] is None:
             raise NotFound("Ainda não há dados do IDEB carregados.")
         return Response(tabela_municipios(**dados))
+
+
+class ParametrosDesigualdade(serializers.Serializer):
+    etapa = serializers.ChoiceField(choices=Etapa.choices, default=Etapa.ANOS_INICIAIS)
+    rede = serializers.ChoiceField(
+        choices=[Rede.PUBLICA, Rede.MUNICIPAL, Rede.ESTADUAL, Rede.FEDERAL], default=Rede.PUBLICA
+    )
+    uf = serializers.RegexField(r"^[A-Za-z]{2}$", required=False, help_text="Sigla da UF (vazio = Brasil)")
+
+
+class DesigualdadeView(APIView):
+    @extend_schema(
+        operation_id="indicadores_desigualdade",
+        summary="Desigualdade do IDEB entre municípios, por edição",
+        description=(
+            "Em cada edição do IDEB: 10º percentil, mediana, 90º percentil e a amplitude entre os 10% "
+            "melhores e os 10% piores municípios, para o recorte e para o Brasil. Com `uf`, inclui a série "
+            "de cada município da UF."
+        ),
+        parameters=[ParametrosDesigualdade],
+        responses={200: OpenApiTypes.OBJECT},
+    )
+    def get(self, request):
+        parametros = ParametrosDesigualdade(data=request.query_params)
+        parametros.is_valid(raise_exception=True)
+        try:
+            return Response(desigualdade(**parametros.validated_data))
+        except ObjectDoesNotExist as erro:
+            raise NotFound("UF não encontrada.") from erro
 
 
 class FichaMunicipioView(APIView):

@@ -1,26 +1,40 @@
 """
 Consultas que cruzam domínios: resumo (cartões), tabela analítica por
-município (base dos insights do dashboard) e ficha do município.
+município, desigualdade entre municípios e ficha do município.
 
-Os insights estão descritos em docs/dados.md ("Insights que vão além de
-mostrar números"). Cálculos mais pesados ficam em cache, que o ETL limpa ao
-terminar uma carga.
+Os insights estão descritos em docs/dados.md (seção "Insights"). Cálculos
+mais pesados ficam em cache, que o ETL limpa ao terminar uma carga.
 """
 
 import math
+from collections import defaultdict
 
 import numpy as np
 from django.core.cache import cache
-from django.db.models import Max, Sum
+from django.db.models import Max, Q, Sum
 
-from apps.educacao.choices import AbrangenciaIdeb, Etapa, Rede
-from apps.educacao.models import IdebMunicipal, IdebOficial, ResumoCensoMunicipio
+from apps.educacao.choices import AbrangenciaIdeb, Dependencia, Etapa, Rede
+from apps.educacao.models import CensoEscola, IdebMunicipal, IdebOficial, ResumoCensoMunicipio
 from apps.educacao.selectors import totais_censo
 from apps.socioeconomico.models import PibMunicipio, PopulacaoMunicipio
 from apps.territorios.models import UF, Municipio
 
 ANO_DA_ULTIMA_META = 2021  # o 1º ciclo de metas do IDEB terminou em 2021
 VARIACAO_ATIPICA = 2.0  # pontos de IDEB entre duas edições
+# "Aprova sem aprender": aprovação quase total com nota no quartil inferior do país.
+RENDIMENTO_QUASE_TOTAL = 0.98
+# Municípios parecidos: população entre metade e o dobro, PIB per capita até 1,5 vez
+# maior ou menor, na mesma UF; "melhor" = IDEB pelo menos 0,5 ponto acima.
+FAIXA_POPULACAO_PARES = 2.0
+FAIXA_PIB_PARES = 1.5
+VANTAGEM_MINIMA_PARES = 0.5
+PARES_POR_MUNICIPIO = 3
+DEPENDENCIAS_DA_REDE = {
+    Rede.PUBLICA: (Dependencia.FEDERAL, Dependencia.ESTADUAL, Dependencia.MUNICIPAL),
+    Rede.FEDERAL: (Dependencia.FEDERAL,),
+    Rede.ESTADUAL: (Dependencia.ESTADUAL,),
+    Rede.MUNICIPAL: (Dependencia.MUNICIPAL,),
+}
 RECURSOS_DA_TABELA = {
     "internet_alunos": "escolas_com_internet_alunos",
     "biblioteca": "escolas_com_biblioteca",
@@ -58,6 +72,29 @@ def ultimo_ano_pib_per_capita() -> int | None:
     """Último ano com PIB e população publicados (o per capita precisa dos dois)."""
     anos_populacao = PopulacaoMunicipio.objects.values("ano")
     return PibMunicipio.objects.filter(ano__in=anos_populacao).aggregate(ano=Max("ano"))["ano"]
+
+
+def alunos_sem_internet(
+    *, ano: int, rede: str = Rede.PUBLICA, uf: str | None = None, municipio: int | None = None
+) -> dict[int, dict]:
+    """
+    Alunos (matrículas) por município em escolas da rede, separando os que estudam em
+    escolas sem internet para uso dos alunos. Conta alunos, e não escolas: uma escola
+    grande sem internet pesa mais que uma pequena.
+    """
+    escolas = CensoEscola.objects.filter(
+        ano=ano, dependencia__in=DEPENDENCIAS_DA_REDE.get(rede, ()), matriculas__gt=0
+    )
+    if uf:
+        escolas = escolas.filter(escola__municipio__uf__sigla=uf.upper())
+    if municipio:
+        escolas = escolas.filter(escola__municipio_id=municipio)
+    return {
+        linha["escola__municipio_id"]: {"alunos": linha["alunos"], "sem_internet": linha["sem_internet"] or 0}
+        for linha in escolas.values("escola__municipio_id").annotate(
+            alunos=Sum("matriculas"), sem_internet=Sum("matriculas", filter=Q(tem_internet_alunos=False))
+        )
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -143,6 +180,11 @@ def resumo(*, uf: str | None = None, municipio: int | None = None) -> dict:
     censo_publico = totais_censo(rede=Rede.PUBLICA, uf=uf, municipio=municipio)
     ultimo, penultimo = (censo_total[-1], censo_total[-2]) if len(censo_total) >= 2 else (None, None)
 
+    ano_censo = ultimo["ano"] if ultimo else None
+    internet = alunos_sem_internet(ano=ano_censo, uf=uf, municipio=municipio).values() if ano_censo else []
+    total_alunos = sum(linha["alunos"] for linha in internet)
+    total_sem = sum(linha["sem_internet"] for linha in internet)
+
     ano_populacao = populacao_base.aggregate(ano=Max("ano"))["ano"]
     ano_pib = ultimo_ano_pib_per_capita()
     pib = pib_base.filter(ano=ano_pib).aggregate(total=Sum("pib"))["total"] if ano_pib else None
@@ -161,6 +203,11 @@ def resumo(*, uf: str | None = None, municipio: int | None = None) -> dict:
             "escolas_publicas_com_internet_alunos": {
                 str(linha["ano"]): linha["percentual_escolas_com"]["internet_alunos"]
                 for linha in censo_publico
+            },
+            "alunos_publica_sem_internet": {
+                "alunos": total_alunos,
+                "sem_internet": total_sem,
+                "percentual": round(100 * total_sem / total_alunos, 1) if total_alunos else None,
             },
         },
         "populacao": {
@@ -225,8 +272,12 @@ def _calcular_tabela(ano: int, etapa: str, rede: str) -> dict:
     ideb = IdebMunicipal.objects.filter(rede=rede)
     atual = {
         r.municipio_id: r
-        for r in ideb.filter(ano=ano, etapa=etapa, ideb__isnull=False).only("municipio_id", "ideb")
+        for r in ideb.filter(ano=ano, etapa=etapa, ideb__isnull=False).only(
+            "municipio_id", "ideb", "nota_media_padronizada", "indicador_rendimento"
+        )
     }
+    notas = [float(r.nota_media_padronizada) for r in atual.values() if r.nota_media_padronizada is not None]
+    nota_quartil_inferior = float(np.percentile(notas, 25)) if notas else None
     anterior = dict(ideb.filter(ano=ano - 2, etapa=etapa).values_list("municipio_id", "ideb"))
     de_2021 = {
         m: (i, meta)
@@ -255,6 +306,20 @@ def _calcular_tabela(ano: int, etapa: str, rede: str) -> dict:
             "municipio_id", "escolas", "matriculas", *RECURSOS_DA_TABELA.values()
         )
     }
+    internet = alunos_sem_internet(ano=ano_censo, rede=rede) if ano_censo else {}
+
+    # Matrículas do ensino regular (infantil, fundamental e médio, todas as redes): a EJA
+    # oscila muito entre anos e distorceria a tendência (ver docs/dados.md).
+    censo_inicial = anos_censo[0] if anos_censo else None
+    regulares = defaultdict(dict)
+    for r in ResumoCensoMunicipio.objects.filter(rede=Rede.TOTAL, ano__in=[censo_inicial, ano_censo]).values(
+        "municipio_id", "ano", "matriculas_infantil", "matriculas_fundamental", "matriculas_medio"
+    ):
+        regulares[r["municipio_id"]][r["ano"]] = (
+            (r["matriculas_infantil"] or 0)
+            + (r["matriculas_fundamental"] or 0)
+            + (r["matriculas_medio"] or 0)
+        )
 
     linhas, xs, ys = [], [], []
     for codigo, resultado in atual.items():
@@ -266,6 +331,10 @@ def _calcular_tabela(ano: int, etapa: str, rede: str) -> dict:
         ideb_2021, meta_2021 = de_2021.get(codigo, (None, None))
         pib_pc = pib[codigo] / pop_pib[codigo] if pib.get(codigo) and pop_pib.get(codigo) else None
         dados_censo = censo.get(codigo)
+        nota = _numero(resultado.nota_media_padronizada)
+        rendimento = _numero(resultado.indicador_rendimento)
+        alunos = internet.get(codigo)
+        reg = regulares.get(codigo, {})
         linha = {
             **base,
             "ideb": valor,
@@ -279,6 +348,13 @@ def _calcular_tabela(ano: int, etapa: str, rede: str) -> dict:
             if ideb_2021 is not None and meta_2021 is not None
             else None,
             "ideb_por_etapa": {e: _numero(por_etapa[e].get(codigo)) for e in Etapa.values},
+            "nota_media": nota,
+            "rendimento": rendimento,
+            "aprova_sem_aprender": (
+                rendimento >= RENDIMENTO_QUASE_TOTAL and nota <= nota_quartil_inferior
+                if nota is not None and rendimento is not None and nota_quartil_inferior is not None
+                else None
+            ),
             "populacao": populacao.get(codigo),
             "pib_per_capita": round(pib_pc, 2) if pib_pc else None,
             "escolas": dados_censo["escolas"] if dados_censo else None,
@@ -291,6 +367,11 @@ def _calcular_tabela(ano: int, etapa: str, rede: str) -> dict:
                 if dados_censo
                 else None
             ),
+            "alunos": alunos["alunos"] if alunos else None,
+            "alunos_sem_internet": alunos["sem_internet"] if alunos else None,
+            "variacao_matriculas_regulares": _variacao_percentual(reg.get(ano_censo), reg.get(censo_inicial))
+            if censo_inicial != ano_censo
+            else None,
         }
         linhas.append(linha)
         if pib_pc and pib_pc > 0:
@@ -306,6 +387,9 @@ def _calcular_tabela(ano: int, etapa: str, rede: str) -> dict:
         else:
             linha["ideb_esperado"] = linha["diferenca_do_esperado"] = None
 
+    modelo_na_uf = _esperado_na_uf(linhas)
+    _municipios_parecidos(linhas)
+
     linhas.sort(key=lambda linha: (linha["uf"], linha["municipio_nome"]))
     return {
         "parametros": {
@@ -314,6 +398,7 @@ def _calcular_tabela(ano: int, etapa: str, rede: str) -> dict:
             "rede": rede,
             "ano_pib_per_capita": ano_pib,
             "ano_censo": ano_censo,
+            "ano_censo_inicial": censo_inicial,
         },
         "modelo": (
             {
@@ -323,8 +408,136 @@ def _calcular_tabela(ano: int, etapa: str, rede: str) -> dict:
             if modelo
             else None
         ),
+        "modelo_na_uf": modelo_na_uf,
         "municipios": linhas,
     }
+
+
+def _esperado_na_uf(linhas: list[dict]) -> dict | None:
+    """
+    IDEB esperado comparando cada município com os de mesma riqueza **na mesma UF**:
+    reta com intercepto próprio por UF e inclinação comum (efeito fixo de UF). Sem
+    isso, a política educacional de cada estado (o Ceará fica, em média, mais de um
+    ponto acima da reta nacional) se mistura com a do município.
+    """
+    grupos = defaultdict(list)
+    for linha in linhas:
+        if linha["pib_per_capita"] and linha["pib_per_capita"] > 0:
+            grupos[linha["uf"]].append(linha)
+    medias = {
+        uf: (
+            sum(math.log(m["pib_per_capita"]) for m in grupo) / len(grupo),
+            sum(m["ideb"] for m in grupo) / len(grupo),
+        )
+        for uf, grupo in grupos.items()
+    }
+    sxy = sxx = 0.0
+    for uf, grupo in grupos.items():
+        mx, my = medias[uf]
+        for m in grupo:
+            dx = math.log(m["pib_per_capita"]) - mx
+            sxy += dx * (m["ideb"] - my)
+            sxx += dx * dx
+    for linha in linhas:
+        linha["ideb_esperado_na_uf"] = linha["diferenca_do_esperado_na_uf"] = None
+    if sxx == 0:
+        return None
+    inclinacao = sxy / sxx
+    for uf, grupo in grupos.items():
+        mx, my = medias[uf]
+        for m in grupo:
+            esperado = my + inclinacao * (math.log(m["pib_per_capita"]) - mx)
+            m["ideb_esperado_na_uf"] = round(esperado, 2)
+            m["diferenca_do_esperado_na_uf"] = round(m["ideb"] - esperado, 2)
+    return {
+        "inclinacao": round(inclinacao, 4),
+        "n": sum(len(g) for g in grupos.values()),
+        "descricao": "IDEB = intercepto da UF + inclinacao × ln(PIB per capita); compara com municípios de mesma riqueza na mesma UF",
+    }
+
+
+def _municipios_parecidos(linhas: list[dict]) -> None:
+    """Para cada município, até três da mesma UF, de porte e renda parecidos, com IDEB melhor."""
+    por_uf = defaultdict(list)
+    for linha in linhas:
+        por_uf[linha["uf"]].append(linha)
+    for linha in linhas:
+        pop, pib_pc = linha["populacao"], linha["pib_per_capita"]
+        if not pop or not pib_pc:
+            linha["pares"] = []
+            continue
+        candidatos = [
+            outro
+            for outro in por_uf[linha["uf"]]
+            if outro is not linha
+            and outro["populacao"]
+            and outro["pib_per_capita"]
+            and pop / FAIXA_POPULACAO_PARES <= outro["populacao"] <= pop * FAIXA_POPULACAO_PARES
+            and pib_pc / FAIXA_PIB_PARES <= outro["pib_per_capita"] <= pib_pc * FAIXA_PIB_PARES
+            and outro["ideb"] >= linha["ideb"] + VANTAGEM_MINIMA_PARES
+        ]
+        candidatos.sort(key=lambda outro: -outro["ideb"])
+        linha["pares"] = [
+            {"municipio": o["municipio"], "municipio_nome": o["municipio_nome"], "ideb": o["ideb"]}
+            for o in candidatos[:PARES_POR_MUNICIPIO]
+        ]
+
+
+# ---------------------------------------------------------------------------
+# Desigualdade entre municípios
+# ---------------------------------------------------------------------------
+
+
+def desigualdade(*, etapa: str, rede: str, uf: str | None = None) -> dict:
+    """
+    Distribuição do IDEB dos municípios em cada edição: 10º, 50º e 90º percentis e a
+    amplitude entre os 10% melhores e os 10% piores, para o recorte e para o Brasil.
+    Com UF, inclui a série de cada município (para o gráfico de pontos).
+    """
+    chave = f"desigualdade:{etapa}:{rede}:{uf or ''}"
+    if (dados := cache.get(chave)) is not None:
+        return dados
+
+    linhas = IdebMunicipal.objects.filter(etapa=etapa, rede=rede, ideb__isnull=False)
+    if uf:
+        UF.objects.get(sigla=uf.upper())  # 404 se a UF não existir
+    valores = defaultdict(list)
+    valores_uf = defaultdict(list)
+    series = defaultdict(dict)
+    nomes = {}
+    for municipio, nome, sigla, ano, valor in linhas.values_list(
+        "municipio_id", "municipio__nome", "municipio__uf__sigla", "ano", "ideb"
+    ):
+        valores[ano].append(float(valor))
+        if uf and sigla == uf.upper():
+            valores_uf[ano].append(float(valor))
+            series[municipio][str(ano)] = float(valor)
+            nomes[municipio] = nome
+
+    def distribuicao(por_ano):
+        return [
+            {
+                "ano": ano,
+                "n": len(v),
+                "p10": round(float(np.percentile(v, 10)), 2),
+                "mediana": round(float(np.percentile(v, 50)), 2),
+                "p90": round(float(np.percentile(v, 90)), 2),
+                "amplitude": round(float(np.percentile(v, 90) - np.percentile(v, 10)), 2),
+            }
+            for ano, v in sorted(por_ano.items())
+        ]
+
+    dados = {
+        "parametros": {"etapa": etapa, "rede": rede, "uf": uf.upper() if uf else None},
+        "recorte": distribuicao(valores_uf) if uf else distribuicao(valores),
+        "brasil": distribuicao(valores),
+        "municipios": [
+            {"municipio": codigo, "municipio_nome": nomes[codigo], "serie": serie}
+            for codigo, serie in sorted(series.items(), key=lambda item: nomes[item[0]])
+        ],
+    }
+    cache.set(chave, dados)
+    return dados
 
 
 # ---------------------------------------------------------------------------
