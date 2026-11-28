@@ -131,7 +131,11 @@ export function Panorama() {
       }.`,
     leitura && !textoDaManchete.includes("distância") && fraseDaDesigualdade(leitura),
     semInternet.percentual !== null
-      ? `${numero(semInternet.percentual)}% dos alunos da rede pública estudam sem internet na escola.`
+      ? `${numero(semInternet.percentual)}% dos alunos da rede pública estudam em escolas sem internet para os alunos${
+          semInternet.percentual_sem_conexao != null
+            ? `, embora só ${numero(semInternet.percentual_sem_conexao, 1)}% estejam em escolas sem conexão nenhuma`
+            : ""
+        }.`
       : "Os dados de escola (internet e matrículas) começam no Censo Escolar de 2021.",
   ]
     .filter(Boolean)
@@ -236,7 +240,7 @@ export function Panorama() {
                   {percentualMetade}% <em>→</em> 50%
                 </>
               }
-              legendaDestaque={`dos municípios ${de(nome)} reúnem metade dos alunos sem internet na escola`}
+              legendaDestaque={`dos municípios ${de(nome)} reúnem metade dos alunos em escolas sem internet para os alunos`}
               texto={
                 <>
                   Os maiores números estão em{" "}
@@ -259,8 +263,8 @@ export function Panorama() {
                   : "Começar a conexão das escolas por esses municípios alcança o maior número de alunos por município atendido."
               }
               grafico={(visivel) => ({
-                titulo: "Alunos sem internet na escola, acumulados",
-                sub: "Municípios ordenados do que tem mais alunos sem internet para o que tem menos",
+                titulo: "Alunos em escolas sem internet para os alunos, acumulados",
+                sub: "Municípios ordenados do que tem mais desses alunos para o que tem menos. Censo Escolar, variável IN_INTERNET_ALUNOS.",
                 corpo: (
                   <>
                     <Concentracao dados={internet} desenhar={visivel} aoSelecionar={selecionar} />

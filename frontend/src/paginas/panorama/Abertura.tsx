@@ -59,17 +59,17 @@ const INDICADORES: Record<
     ),
   },
   internet: {
-    botao: "Internet na escola",
-    titulo: "Onde os alunos têm internet na escola",
-    sub: "Alunos da rede em escolas com internet para uso dos alunos.",
-    legenda: "Alunos com internet na escola",
+    botao: "Internet para os alunos",
+    titulo: "Onde a internet chega aos alunos",
+    sub: "Alunos da rede em escolas com internet para uso dos alunos (Censo Escolar).",
+    legenda: "Alunos em escolas com internet para os alunos",
     valor: (l) => (l.alunos ? (1 - (l.alunos_sem_internet ?? 0) / l.alunos) * 100 : null),
     cortes: [20, 35, 50, 65, 80],
     cores: RAMPA,
     rotulos: ["< 20%", "20%", "35%", "50%", "65%", "≥ 80%"],
     dica: (l) => (
       <>
-        <b>{numero((1 - (l.alunos_sem_internet ?? 0) / l.alunos!) * 100)}%</b> dos alunos com internet{" "}
+        <b>{numero((1 - (l.alunos_sem_internet ?? 0) / l.alunos!) * 100)}%</b> dos alunos em escolas com internet para eles{" "}
         <span className="c">({numero(l.alunos_sem_internet)} sem)</span>
       </>
     ),
@@ -234,7 +234,7 @@ export function Abertura(p: PropsAbertura) {
                   )}
                 </div>
                 <div className="d">
-                  <b>alunos da rede pública sem internet na escola</b>
+                  <b>alunos da rede pública em escolas sem internet para os alunos</b>
                   {p.semInternet.percentual !== null && <>, {numero(p.semInternet.percentual)}% do total</>}.
                   {p.semInternet.percentualBrasil !== null && <> No Brasil, são {numero(p.semInternet.percentualBrasil)}%.</>}
                 </div>

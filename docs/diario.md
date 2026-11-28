@@ -380,3 +380,15 @@ um círculo SVG por município e edição (2.061 elementos em PE), cada um com
 animação e eventos próprios. Cada edição passou a ser um único caminho, e um
 só tratador de mouse acha o ponto mais próximo do cursor. Foram 58 elementos,
 nenhuma tarefa longa e quadros a cada 17 ms, contra uma pausa de 350 ms antes.
+
+## Internet: qual variável do Censo
+
+O número de alunos sem internet usa `IN_INTERNET_ALUNOS`, internet disponível
+para uso dos alunos. Conferindo os microdados de 2021 a 2025, não há respostas
+vazias, e as escolas sem conexão nenhuma vêm com 0 nessa variável. Mas a
+escolha muda muito o resultado: em PE, em 2025, 1,1% dos alunos da rede
+pública estão em escolas sem conexão nenhuma, 18,5% em escolas sem internet
+usada no ensino e 47,9% em escolas sem internet para os alunos. Os rótulos,
+que diziam "sem internet na escola", passaram a dizer "em escolas sem
+internet para os alunos", e a abertura mostra os dois números. A seção
+Insights do `dados.md` passou a documentar o cálculo de cada indicador.

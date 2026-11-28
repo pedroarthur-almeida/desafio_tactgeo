@@ -163,8 +163,14 @@ def test_resumo_conta_alunos_em_escolas_sem_internet(cliente, base_da_api, escol
         "alunos_publica_sem_internet"
     ]
 
-    # 300 alunos na escola municipal com internet + 100 na estadual sem internet
-    assert internet == {"alunos": 400, "sem_internet": 100, "percentual": 25.0}
+    # 300 alunos na escola municipal com internet + 100 na estadual sem internet nenhuma
+    # (sem internet para os alunos e sem conexão, as duas medidas).
+    assert internet == {
+        "alunos": 400,
+        "sem_internet": 100,
+        "percentual": 25.0,
+        "percentual_sem_conexao": 25.0,
+    }
 
 
 def test_tabela_traz_alunos_sem_internet_por_municipio(cliente, base_da_api, escola_sem_internet):

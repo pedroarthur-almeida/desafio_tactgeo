@@ -37,7 +37,8 @@ export interface Resumo {
     escolas: number | null;
     matriculas: number | null;
     matriculas_variacao_percentual: number | null;
-    alunos_publica_sem_internet: { alunos: number; sem_internet: number; percentual: number | null };
+    /** IN_INTERNET_ALUNOS do Censo Escolar; `percentual_sem_conexao` é IN_INTERNET (sem internet nenhuma). */
+    alunos_publica_sem_internet: { alunos: number; sem_internet: number; percentual: number | null; percentual_sem_conexao?: number | null };
     escolas_publicas_com_internet_alunos?: Record<string, number | null>;
   };
   populacao: { ano: number | null; valor: number | null };

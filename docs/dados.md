@@ -316,40 +316,98 @@ Correlações são apresentadas como associação, não como causa.
 - PIB per capita: calculado com a população do mesmo ano. Sem estimativa
   populacional para 2023, o mais recente é o de 2022.
 
-## O que isso significa para o dashboard
+## Insights
 
-- Filtros globais de UF (Pernambuco ao abrir), município, etapa, rede e ano.
-- Cartões com o IDEB mais recente e a variação desde a edição anterior,
-  matrículas, escolas, percentual de escolas com internet para os alunos,
-  população e PIB per capita.
-- Abas por tema, cada gráfico respondendo a uma pergunta:
-  - qualidade do ensino: evolução do IDEB, com 2021 sinalizado; IDEB por
-    etapa; mapa por município; ranking; meta × observado;
-  - redes e matrículas: participação de cada rede e evolução de 2021 a 2025;
-  - infraestrutura: percentual de escolas com cada recurso, evolução e
-    relação com o IDEB;
-  - contexto socioeconômico: PIB per capita × IDEB, um ponto por município.
-- Uma página por município, com os indicadores comparados à UF e ao Brasil.
-- Avisos onde o dado pode enganar: o motivo de um resultado ausente (`ND`,
-  `ND*`, `ND***`), a pandemia em 2021 e as variações atípicas.
+Como cada indicador do painel é calculado. Os limites são parâmetros no código
+(`apps/indicadores/selectors.py` e `frontend/src/hooks/`) e aparecem na API em
+`parametros`.
 
-### Insights
+### Alunos sem internet
 
-Indicadores derivados do cruzamento de fontes:
+Soma das matrículas da educação básica (`QT_MAT_BAS`) das escolas públicas em
+atividade cuja variável `IN_INTERNET_ALUNOS` do Censo Escolar é 0: internet
+disponível para uso dos alunos. Conta alunos, não escolas. Não há respostas
+vazias de 2021 a 2025; escolas sem internet nenhuma vêm com 0 nessa variável
+e entram na soma.
 
-| Insight | Pergunta | Como é calculado |
+O Censo tem outras medidas, e a escolha muda muito o número (PE, 2025, rede
+pública):
+
+| Variável | Alunos em escolas sem |
+|---|---|
+| `IN_INTERNET` (qualquer conexão) | 1,1% |
+| `IN_INTERNET_ADMINISTRATIVO` | 2,1% |
+| `IN_INTERNET_APRENDIZAGEM` (usada no ensino) | 18,5% |
+| `IN_INTERNET_ALUNOS` (para uso dos alunos) | 47,9% |
+
+O painel usa `IN_INTERNET_ALUNOS` porque mede o acesso do próprio aluno, e
+mostra também o primeiro número: quase todas as escolas têm internet; o que
+falta é ela chegar aos alunos. A medida não diz se o aluno tem internet em
+casa.
+
+### IDEB esperado na UF
+
+Reta com intercepto próprio por UF e inclinação comum (efeito fixo de UF):
+IDEB = intercepto da UF + b × ln(PIB per capita). Compara o município com os
+de mesma riqueza na mesma UF, sem misturar a política do estado com a do
+município. Exige 10 municípios ou mais na UF; abaixo disso fica nulo. O PIB
+per capita é o do ano da edição ou do anterior mais próximo.
+
+### Desigualdade entre municípios
+
+Distância entre o 90º e o 10º percentil do IDEB dos municípios (interpolação
+linear, como no numpy), por edição, com 10 municípios ou mais. A mudança é
+lida em pontos e em proporção da mediana: "mais desigual" só quando cresce
+nas duas; "subiram juntos" quando cresce em pontos e não em proporção.
+
+### Peso da nota e da aprovação
+
+O IDEB é nota × rendimento, então ln(IDEB) = ln(nota) + ln(rendimento). A
+variância de ln(IDEB) entre os municípios se divide em var(ln nota) +
+var(ln rendimento) + 2·cov; a covariância é repartida igualmente. Com 10
+municípios ou mais.
+
+### Aprova sem aprender
+
+Indicador de rendimento de 0,98 ou mais e nota padronizada no quartil
+inferior do país na mesma etapa, rede e edição.
+
+### Alertas do Onde agir
+
+Seis critérios por município; cada alerta ativo tem uma gravidade de 0 (no
+limite) a 1:
+
+| Alerta | Limite | Gravidade 1 em |
 |---|---|---|
-| Acima do esperado | Quais municípios têm IDEB maior do que a riqueza deles faria prever? | Diferença entre o IDEB observado e o previsto pelo PIB per capita, numa regressão sobre todos os municípios. Destaca redes eficientes, cujas práticas podem servir de referência |
-| Onde a trajetória perde qualidade | Em que municípios o IDEB mais cai entre os anos iniciais e os finais? | Diferença entre as duas etapas, por município |
-| Prioridade de infraestrutura | Onde faltam recursos justamente onde o desempenho é baixo? | Quadrantes de percentual de escolas com o recurso × IDEB |
-| Comparação com pares | Como o município está diante de municípios parecidos? | Posição entre municípios da mesma UF e de porte parecido |
-| Distância da meta | Quem estava longe da meta de 2021 e quanto avançou depois? | Meta de 2021 × IDEB de 2021, 2023 e 2025 |
-| Queda de matrículas | Onde as matrículas mais caíram de 2021 a 2025, e em qual rede? | Variação percentual por município e rede |
-| Matrículas por etapa, rede e porte | De onde vem a variação das matrículas, que rede ganha alunos e em que tamanho de município? | Cascata por etapa (sem a profissional), ensino regular da rede pública e da privada com base 100, e contribuição de cada rede por porte, em % do total do porte no primeiro ano |
-| Variação atípica | Que resultados mudaram muito de uma edição para outra? | Variação de 2 pontos ou mais entre edições, sinalizada sem juízo de valor |
+| Abaixo do esperado | −0,3 ponto | −1,5 |
+| Aprova sem aprender | critério acima | nota 0,8 abaixo do quartil |
+| Sem internet | 50% dos alunos | 100% |
+| Matrículas em queda | −10% desde 2022 (ensino regular) | −30% |
+| Variação atípica | 2 pontos entre edições | 4 pontos |
+| Anos finais | 20 posições perdidas em 3 das 4 últimas edições | — |
 
-Cada insight exibe o método de cálculo e as limitações ("associação, não
-causa").
+A ordem é pelo número de alertas e, no empate, pela soma de 0,5 + 0,5 ×
+gravidade de cada um.
+
+### Matrículas
+
+Ensino regular = infantil + fundamental + médio (sem EJA, que oscila muito,
+e sem profissional, que repete o técnico integrado ao médio). Comparações a
+partir de 2022, o primeiro Censo com aulas presenciais. Porte do município
+pela população do Censo 2022.
+
+### Manchete do Panorama
+
+O fato mais incomum do recorte entre as UFs, nesta ordem: posição entre as 3
+primeiras ou últimas; maior ou menor variação (sem empate com mais de uma
+UF); 0,5 ponto ou mais de distância para o Brasil; internet 10 pontos
+percentuais acima ou abaixo do país; desigualdade que mudou nas duas medidas.
+Sem nada disso, a variação comparada à do Brasil.
+
+### Posições e empates
+
+Posição = 1 + número de UFs (ou municípios) com valor maior. Empatados dividem
+a posição.
 
 ## Fora do escopo, por enquanto
 

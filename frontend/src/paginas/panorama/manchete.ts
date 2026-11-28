@@ -90,7 +90,7 @@ export interface FatosDoRecorte {
   posicao: { lugar: number; total: number; empatadas: string[] } | null;
   /** Posição da variação entre as UFs, de cima e de baixo (com empates). */
   posicaoDaVariacao: { deCima: number; deBaixo: number; empatadas: number } | null;
-  /** Alunos da rede pública sem internet na escola, no recorte e no Brasil (%). */
+  /** Alunos da rede pública em escolas sem internet para os alunos, no recorte e no Brasil (%). */
   internet: { recorte: number; brasil: number } | null;
   desigualdade: LeituraDaDesigualdade | null;
 }
@@ -155,7 +155,7 @@ export function escolherManchete(f: FatosDoRecorte): string {
 
   if (f.posicao && f.internet && Math.abs(f.internet.recorte - f.internet.brasil) >= 10) {
     const { recorte, brasil } = f.internet;
-    return `${maiuscula(em(nome))}, ${numero(recorte)}% dos alunos da rede pública estudam sem internet na escola, contra ${numero(brasil)}% no país.`;
+    return `${maiuscula(em(nome))}, ${numero(recorte)}% dos alunos da rede pública estudam em escolas sem internet para os alunos, contra ${numero(brasil)}% no país.`;
   }
 
   if (f.desigualdade && (f.desigualdade.tipo === "mais" || f.desigualdade.tipo === "menos")) {

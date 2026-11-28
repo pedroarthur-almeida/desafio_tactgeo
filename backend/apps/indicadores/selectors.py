@@ -101,8 +101,12 @@ def alunos_sem_internet(
 ) -> dict[int, dict]:
     """
     Alunos (matrículas) por município em escolas da rede, separando os que estudam em
-    escolas sem internet para uso dos alunos. Conta alunos, e não escolas: uma escola
-    grande sem internet pesa mais que uma pequena.
+    escolas sem internet para uso dos alunos (IN_INTERNET_ALUNOS do Censo Escolar). Conta
+    alunos, e não escolas: uma escola grande sem internet pesa mais que uma pequena.
+
+    `sem_conexao` são os alunos em escolas sem internet nenhuma (IN_INTERNET). A diferença
+    entre os dois é grande: em PE, em 2025, 1,1% dos alunos da rede pública estudam em
+    escolas sem conexão, e 47,9% em escolas onde a internet não fica disponível para eles.
     """
     escolas = CensoEscola.objects.filter(
         ano=ano, dependencia__in=DEPENDENCIAS_DA_REDE.get(rede, ()), matriculas__gt=0
@@ -112,9 +116,15 @@ def alunos_sem_internet(
     if municipio:
         escolas = escolas.filter(escola__municipio_id=municipio)
     return {
-        linha["escola__municipio_id"]: {"alunos": linha["alunos"], "sem_internet": linha["sem_internet"] or 0}
+        linha["escola__municipio_id"]: {
+            "alunos": linha["alunos"],
+            "sem_internet": linha["sem_internet"] or 0,
+            "sem_conexao": linha["sem_conexao"] or 0,
+        }
         for linha in escolas.values("escola__municipio_id").annotate(
-            alunos=Sum("matriculas"), sem_internet=Sum("matriculas", filter=Q(tem_internet_alunos=False))
+            alunos=Sum("matriculas"),
+            sem_internet=Sum("matriculas", filter=Q(tem_internet_alunos=False)),
+            sem_conexao=Sum("matriculas", filter=Q(tem_internet=False)),
         )
     }
 
@@ -212,6 +222,7 @@ def resumo(*, uf: str | None = None, municipio: int | None = None, ano: int | No
     internet = alunos_sem_internet(ano=ano_censo, uf=uf, municipio=municipio).values() if ano_censo else []
     total_alunos = sum(linha["alunos"] for linha in internet)
     total_sem = sum(linha["sem_internet"] for linha in internet)
+    total_sem_conexao = sum(linha["sem_conexao"] for linha in internet)
 
     ano_populacao = (populacao_base.filter(ano__lte=ano) if ano else populacao_base).aggregate(
         ano=Max("ano")
@@ -240,6 +251,10 @@ def resumo(*, uf: str | None = None, municipio: int | None = None, ano: int | No
                 "alunos": total_alunos,
                 "sem_internet": total_sem,
                 "percentual": round(100 * total_sem / total_alunos, 1) if total_alunos else None,
+                # Em escolas sem internet nenhuma (nem na administração).
+                "percentual_sem_conexao": round(100 * total_sem_conexao / total_alunos, 1)
+                if total_alunos
+                else None,
             },
         },
         "populacao": {

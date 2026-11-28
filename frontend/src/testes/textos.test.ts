@@ -62,7 +62,7 @@ describe("manchete", () => {
   });
   it("internet só quando a diferença para o país passa de 10 pontos", () => {
     expect(escolherManchete({ ...base, variacao: 0.4, internet: { recorte: 62, brasil: 40 } })).toBe(
-      "Em Pernambuco, 62% dos alunos da rede pública estudam sem internet na escola, contra 40% no país.",
+      "Em Pernambuco, 62% dos alunos da rede pública estudam em escolas sem internet para os alunos, contra 40% no país.",
     );
   });
   it("no Brasil, fala da desigualdade quando ela mudou de verdade", () => {
