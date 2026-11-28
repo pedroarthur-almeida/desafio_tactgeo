@@ -371,3 +371,12 @@ O insight de internet dizia que 24 municípios reúnem metade dos alunos sem
 internet em PE. Metade de todos os alunos está em 21: a concentração é o
 tamanho das redes. O texto passou a dizer isso, a mostrar a proporção de cada
 município e a apontar, entre eles, o de maior proporção.
+
+## Desempenho do gráfico de desigualdade
+
+Ao rolar o Panorama, a página travava quando o gráfico de desigualdade entrava
+na tela. Medindo as tarefas longas do navegador, a causa era só esse gráfico:
+um círculo SVG por município e edição (2.061 elementos em PE), cada um com
+animação e eventos próprios. Cada edição passou a ser um único caminho, e um
+só tratador de mouse acha o ponto mais próximo do cursor. Foram 58 elementos,
+nenhuma tarefa longa e quadros a cada 17 ms, contra uma pausa de 350 ms antes.
