@@ -209,3 +209,14 @@ def test_desigualdade_sem_uf_nao_traz_series_e_valida_uf(cliente, base_da_api):
     assert cliente.get("/api/v1/indicadores/desigualdade/").json()["municipios"] == []
     assert cliente.get("/api/v1/indicadores/desigualdade/", {"uf": "XX"}).status_code == 404
     assert cliente.get("/api/v1/indicadores/desigualdade/", {"etapa": "XX"}).status_code == 400
+
+
+def test_trajetoria_entre_etapas(cliente, base_da_api):
+    dados = cliente.get("/api/v1/indicadores/trajetoria/", {"uf": "PE"}).json()
+
+    recife = next(m for m in dados["municipios"] if m["municipio_nome"] == "Recife")
+    # Só Recife tem anos iniciais e finais em 2025: fica no meio das duas listas.
+    assert recife["diferencas"] == {"2025": 0.0}
+    assert (recife["recorrente"], recife["perdas_recentes"]) == (False, 0)
+    assert dados["parametros"]["minimo_de_perdas"] == 3
+    assert cliente.get("/api/v1/indicadores/trajetoria/", {"uf": "XX"}).status_code == 404

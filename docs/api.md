@@ -53,6 +53,7 @@ Consultas que cruzam fontes, usadas pelo dashboard.
 | `indicadores/resumo/` | Números dos cartões: IDEB mais recente de cada etapa (com variação e meta de 2021), matrículas, escolas, percentual de escolas públicas com internet para os alunos, alunos da rede pública em escolas sem internet, população e PIB per capita | `uf` ou `municipio`; sem nenhum dos dois, o Brasil |
 | `indicadores/municipios/` | Uma linha por município com IDEB, nota e aprovação, variação, meta de 2021, IDEB das três etapas, população, PIB per capita, infraestrutura, alunos em escolas sem internet, variação das matrículas do ensino regular, municípios parecidos com IDEB maior e o IDEB esperado pela riqueza (no país e na UF) | `ano`, `etapa`, `rede`, `uf` |
 | `indicadores/desigualdade/` | Por edição do IDEB: 10º percentil, mediana, 90º percentil e amplitude entre os municípios do recorte e do Brasil; com `uf`, a série de cada município | `etapa`, `rede`, `uf` |
+| `indicadores/trajetoria/` | Por edição, a posição (0 a 100) de cada município entre todos do país nos anos iniciais e nos anos finais; `recorrente` marca quem perdeu 20 posições ou mais em 3 das 4 últimas edições | `rede`, `uf` |
 | `indicadores/municipios/{codigo}/` | Ficha do município: resumo, séries históricas e comparação com a UF e o Brasil | |
 
 ### ETL

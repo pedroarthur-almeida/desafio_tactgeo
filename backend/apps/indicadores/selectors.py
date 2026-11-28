@@ -399,6 +399,8 @@ def _calcular_tabela(ano: int, etapa: str, rede: str) -> dict:
             "ano_pib_per_capita": ano_pib,
             "ano_censo": ano_censo,
             "ano_censo_inicial": censo_inicial,
+            "nota_quartil_inferior": round(nota_quartil_inferior, 3) if nota_quartil_inferior is not None else None,
+            "rendimento_quase_total": RENDIMENTO_QUASE_TOTAL,
         },
         "modelo": (
             {
@@ -588,3 +590,98 @@ def ficha_municipio(codigo: int) -> dict:
             ],
         },
     }
+
+
+# ---------------------------------------------------------------------------
+# Diagnóstico: anos finais que ficam para trás
+# ---------------------------------------------------------------------------
+
+PERDA_RELEVANTE = 20.0  # pontos percentuais de posição entre anos iniciais e finais
+EDICOES_DA_RECORRENCIA = 4
+MINIMO_DE_PERDAS = 3
+
+
+def _posicoes(valores: dict[int, float]) -> dict[int, float]:
+    """Posição percentual (0 a 100) de cada município entre todos do país."""
+    ordenados = sorted(valores.items(), key=lambda item: item[1])
+    total = len(ordenados)
+    if total < 2:
+        return {codigo: 50.0 for codigo in valores}
+    posicoes, i = {}, 0
+    while i < total:
+        j = i
+        while j + 1 < total and ordenados[j + 1][1] == ordenados[i][1]:
+            j += 1
+        media = 100 * ((i + j) / 2) / (total - 1)  # empates dividem a posição
+        for k in range(i, j + 1):
+            posicoes[ordenados[k][0]] = round(media, 1)
+        i = j + 1
+    return posicoes
+
+
+def trajetoria_entre_etapas(*, rede: str, uf: str | None = None) -> dict:
+    """
+    Em cada edição, a posição do município entre todos do país nos anos iniciais e nos
+    anos finais. Quem perde muitas posições de uma etapa para a outra em várias edições
+    seguidas tem um problema recorrente nos anos finais, e não um resultado isolado.
+    """
+    chave = f"trajetoria:{rede}:{uf or ''}"
+    if (dados := cache.get(chave)) is not None:
+        return dados
+    if uf:
+        UF.objects.get(sigla=uf.upper())
+
+    por_etapa = defaultdict(lambda: defaultdict(dict))
+    for municipio, etapa, ano, valor in IdebMunicipal.objects.filter(
+        rede=rede, etapa__in=[Etapa.ANOS_INICIAIS, Etapa.ANOS_FINAIS], ideb__isnull=False
+    ).values_list("municipio_id", "etapa", "ano", "ideb"):
+        por_etapa[ano][etapa][municipio] = float(valor)
+
+    anos = sorted(a for a, e in por_etapa.items() if e[Etapa.ANOS_INICIAIS] and e[Etapa.ANOS_FINAIS])
+    perdas = defaultdict(dict)
+    for ano in anos:
+        iniciais = _posicoes(por_etapa[ano][Etapa.ANOS_INICIAIS])
+        finais = _posicoes(por_etapa[ano][Etapa.ANOS_FINAIS])
+        for codigo in iniciais.keys() & finais.keys():
+            perdas[codigo][ano] = (iniciais[codigo], finais[codigo])
+
+    municipios = Municipio.objects.com_uf()
+    if uf:
+        municipios = municipios.filter(uf__sigla=uf.upper())
+    recentes = anos[-EDICOES_DA_RECORRENCIA:]
+    linhas = []
+    for m in municipios:
+        serie = perdas.get(m.codigo)
+        if not serie:
+            continue
+        diferencas = {ano: round(f - i, 1) for ano, (i, f) in serie.items()}
+        nas_recentes = [diferencas[a] for a in recentes if a in diferencas]
+        vezes = sum(1 for d in nas_recentes if d <= -PERDA_RELEVANTE)
+        ultimo = max(serie)
+        linhas.append(
+            {
+                "municipio": m.codigo,
+                "municipio_nome": m.nome,
+                "uf": m.uf.sigla,
+                "ano": ultimo,
+                "posicao_anos_iniciais": serie[ultimo][0],
+                "posicao_anos_finais": serie[ultimo][1],
+                "diferencas": {str(a): d for a, d in sorted(diferencas.items())},
+                "perdas_recentes": vezes,
+                "edicoes_recentes": len(nas_recentes),
+                "recorrente": vezes >= MINIMO_DE_PERDAS,
+            }
+        )
+    linhas.sort(key=lambda linha: (linha["uf"], linha["municipio_nome"]))
+    dados = {
+        "parametros": {
+            "rede": rede,
+            "uf": uf.upper() if uf else None,
+            "edicoes": recentes,
+            "perda_relevante": PERDA_RELEVANTE,
+            "minimo_de_perdas": MINIMO_DE_PERDAS,
+        },
+        "municipios": linhas,
+    }
+    cache.set(chave, dados)
+    return dados

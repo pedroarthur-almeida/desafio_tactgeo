@@ -9,7 +9,7 @@ from rest_framework.views import APIView
 from apps.educacao.choices import Etapa, Rede
 from apps.educacao.selectors import edicao_mais_recente_do_ideb
 
-from .selectors import desigualdade, ficha_municipio, resumo, tabela_municipios
+from .selectors import desigualdade, ficha_municipio, resumo, tabela_municipios, trajetoria_entre_etapas
 
 
 class ParametrosResumo(serializers.Serializer):
@@ -109,6 +109,34 @@ class DesigualdadeView(APIView):
         parametros.is_valid(raise_exception=True)
         try:
             return Response(desigualdade(**parametros.validated_data))
+        except ObjectDoesNotExist as erro:
+            raise NotFound("UF não encontrada.") from erro
+
+
+class ParametrosTrajetoria(serializers.Serializer):
+    rede = serializers.ChoiceField(
+        choices=[Rede.PUBLICA, Rede.MUNICIPAL, Rede.ESTADUAL, Rede.FEDERAL], default=Rede.PUBLICA
+    )
+    uf = serializers.RegexField(r"^[A-Za-z]{2}$", required=False, help_text="Sigla da UF (vazio = Brasil)")
+
+
+class TrajetoriaView(APIView):
+    @extend_schema(
+        operation_id="indicadores_trajetoria_entre_etapas",
+        summary="Posição do município nos anos iniciais e nos anos finais, por edição",
+        description=(
+            "Em cada edição, a posição percentual (0 a 100) do município entre todos do país nos anos "
+            "iniciais e nos anos finais, e a diferença. `recorrente` marca quem perdeu 20 posições ou mais "
+            "em pelo menos 3 das 4 edições mais recentes."
+        ),
+        parameters=[ParametrosTrajetoria],
+        responses={200: OpenApiTypes.OBJECT},
+    )
+    def get(self, request):
+        parametros = ParametrosTrajetoria(data=request.query_params)
+        parametros.is_valid(raise_exception=True)
+        try:
+            return Response(trajetoria_entre_etapas(**parametros.validated_data))
         except ObjectDoesNotExist as erro:
             raise NotFound("UF não encontrada.") from erro
 
