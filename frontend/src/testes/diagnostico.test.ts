@@ -8,12 +8,12 @@ const linha = (nota: number, rendimento: number) => ({ nota_media: nota, rendime
 
 describe("peso da nota e da aprovação no IDEB", () => {
   it("com aprovação igual em todos, a diferença vem toda da nota", () => {
-    const peso = pesoDosComponentes([linha(4, 0.99), linha(5, 0.99), linha(6, 0.99), linha(7, 0.99), linha(5.5, 0.99)])!;
+    const peso = pesoDosComponentes([4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 5.2].map((n) => linha(n, 0.99)))!;
     expect(peso.nota).toBeCloseTo(1);
     expect(peso.aprovacao).toBeCloseTo(0);
   });
-  it("precisa de dados suficientes", () => {
-    expect(pesoDosComponentes([linha(5, 0.9)])).toBeNull();
+  it("precisa de pelo menos 10 municípios", () => {
+    expect(pesoDosComponentes([4, 5, 6, 7, 8, 4.5, 5.5, 6.5, 7.5].map((n) => linha(n, 0.95)))).toBeNull();
   });
 });
 

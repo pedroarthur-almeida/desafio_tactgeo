@@ -1,7 +1,9 @@
 import { NavLink, useLocation } from "react-router";
 
-import { useUfs } from "../api/consultas";
+import { useCobertura, useUfs } from "../api/consultas";
 import { EDICOES, ETAPAS, REDES, useFiltros } from "../filtros";
+import { situacao } from "../hooks/useCobertura";
+import { numero } from "../util/formato";
 import { Logo } from "./Logo";
 
 const SETA = (
@@ -23,6 +25,14 @@ export function Filtros({ compacto = false }: { compacto?: boolean }) {
   const [filtros, mudar] = useFiltros();
   const { data: ufs = [] } = useUfs();
   const ordenadas = [...ufs].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  const { data: cobertura } = useCobertura(filtros);
+  // "Municipal · 9 de 22": quem filtra vê antes de escolher quantos municípios têm IDEB.
+  const contagem = (etapa: typeof filtros.etapa, rede: typeof filtros.rede) => {
+    if (!cobertura || compacto) return "";
+    const s = situacao(cobertura, etapa, rede);
+    if (!s.incompleta) return "";
+    return s.municipios === 0 ? " · sem IDEB" : ` · ${numero(s.municipios)} de ${numero(s.total)}`;
+  };
 
   return (
     <>
@@ -44,6 +54,7 @@ export function Filtros({ compacto = false }: { compacto?: boolean }) {
           {ETAPAS.map((o) => (
             <option key={o.valor} value={o.valor}>
               {o.rotulo}
+              {contagem(o.valor, filtros.rede)}
             </option>
           ))}
         </select>
@@ -55,6 +66,7 @@ export function Filtros({ compacto = false }: { compacto?: boolean }) {
           {REDES.map((o) => (
             <option key={o.valor} value={o.valor}>
               {o.rotulo}
+              {contagem(filtros.etapa, o.valor)}
             </option>
           ))}
         </select>

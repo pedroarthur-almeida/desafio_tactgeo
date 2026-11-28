@@ -10,6 +10,8 @@ import type { Contornos } from "../api/tipos";
 import { useSemMovimento } from "../util/ganchos";
 
 const FERNANDO_DE_NORONHA = 2605459;
+/** Preenchimento dos municípios sem dado: hachura, para não parecer o valor mais baixo da escala. */
+export const SEM_DADO = "url(#mapa-sem-dado)";
 const LARGURA = 900;
 
 type Feicao = Contornos["features"][number];
@@ -100,6 +102,12 @@ export function Mapa({ contornos, corDe, selecionado, aoSelecionar, aoPassar, ro
     <>
       <div className="mapa-caixa">
         <svg className="mapa" viewBox={`0 0 ${LARGURA} ${desenho.altura}`} role="img" aria-label={rotulo} onMouseLeave={() => aoPassar(null)}>
+          <defs>
+            <pattern id="mapa-sem-dado" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="6" height="6" fill="rgba(255,255,255,.05)" />
+              <line x1="0" y1="0" x2="0" y2="6" stroke="rgba(255,255,255,.22)" strokeWidth="1.4" />
+            </pattern>
+          </defs>
           {ordenados.map((c) => (
             <path
               key={c.codigo}

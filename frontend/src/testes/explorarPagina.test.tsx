@@ -37,6 +37,7 @@ const LINHAS = [
 
 vi.mock("../api/consultas", () => ({
   useResumo: () => ({ data: { recorte: { nome: "Pernambuco" } } }),
+  useCobertura: () => ({ data: undefined }),
   useTabela: () => ({ data: { parametros: { ano_censo: 2025, ano_pib_per_capita: 2022 }, municipios: [] } }),
 }));
 

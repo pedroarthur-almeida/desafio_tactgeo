@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import type { Contornos, IdebOficial, LinhaMunicipio } from "../../api/tipos";
 import { Contagem } from "../../componentes/Contagem";
 import { useDica } from "../../componentes/Dica";
-import { Mapa } from "../../componentes/Mapa";
+import { Mapa, SEM_DADO } from "../../componentes/Mapa";
 import { comSinal, numero } from "../../util/formato";
 
 type Indicador = "ideb" | "dif" | "internet";
@@ -54,8 +54,7 @@ const INDICADORES: Record<
     rotulos: ["≤ −1,0", "−0,3", "esperado", "+0,3", "≥ +1,0"],
     dica: (l) => (
       <>
-        IDEB <b>{numero(l.ideb, 1)}</b>, esperado {numero(l.ideb_esperado_na_uf, 1)}{" "}
-        <span className="c">({comSinal(l.diferenca_do_esperado_na_uf)})</span>
+        IDEB <b>{numero(l.ideb, 1)}</b>, esperado {numero(l.ideb_esperado_na_uf, 1)} <span className="c">({comSinal(l.diferenca_do_esperado_na_uf)})</span>
       </>
     ),
   },
@@ -145,16 +144,22 @@ export interface PropsAbertura {
   ideb: number | null;
   posicao: { lugar: number; total: number; ufs: IdebOficial[]; sigla: string; empatadas: string[] } | null;
   brasil: number | null;
-  semInternet: { alunos: number; percentual: number | null; percentualBrasil: number | null };
+  /** Nulo quando a edição é anterior ao primeiro Censo Escolar da série. */
+  semInternet: { alunos: number; percentual: number | null; percentualBrasil: number | null } | null;
   distancia: { atual: number; inicial: number; anoInicial: number } | null;
   linhas: LinhaMunicipio[];
   contornos: Contornos;
   selecionado: number | null;
   aoSelecionar: (codigo: number) => void;
+  /** Texto da dica para municípios sem IDEB na etapa e rede escolhidas. */
+  semDado: string;
 }
 
 export function Abertura(p: PropsAbertura) {
-  const [indicador, setIndicador] = useState<Indicador>("ideb");
+  const [escolhido, setIndicador] = useState<Indicador>("ideb");
+  // Só os indicadores com algum dado no recorte (sem Censo antes de 2021, por exemplo).
+  const disponiveis = (Object.keys(INDICADORES) as Indicador[]).filter((k) => p.linhas.some((l) => INDICADORES[k].valor(l) !== null));
+  const indicador: Indicador = disponiveis.includes(escolhido) ? escolhido : "ideb";
   const dica = useDica();
   const def = useMemo(() => {
     const base = INDICADORES[indicador];
@@ -171,11 +176,13 @@ export function Abertura(p: PropsAbertura) {
     };
   }, [indicador, p.linhas]);
   const porCodigo = useMemo(() => new Map(p.linhas.map((l) => [l.municipio, l])), [p.linhas]);
+  const nomes = useMemo(() => new Map(p.contornos.features.map((f) => [f.properties.codigo, f.properties.nome])), [p.contornos]);
+  const algumSemDado = p.contornos.features.some((f) => !porCodigo.has(f.properties.codigo));
 
   const corDe = (codigo: number) => {
     const linha = porCodigo.get(codigo);
     const v = linha ? def.valor(linha) : null;
-    if (v === null) return "rgba(255,255,255,.06)";
+    if (v === null) return SEM_DADO;
     let i = 0;
     while (i < def.cortes.length && v >= def.cortes[i]!) i++;
     return def.cores[i]!;
@@ -211,34 +218,35 @@ export function Abertura(p: PropsAbertura) {
                 </div>
               </div>
             )}
-            <div className="numero">
-              <div className="v">
-                {p.semInternet.alunos >= 1e6 ? (
-                  <>
-                    <Contagem valor={p.semInternet.alunos / 1e6} casas={1} />
-                    <small> mi</small>
-                  </>
-                ) : (
-                  <>
-                    <Contagem valor={p.semInternet.alunos / 1000} />
-                    <small> mil</small>
-                  </>
-                )}
+            {p.semInternet && (
+              <div className="numero">
+                <div className="v">
+                  {p.semInternet.alunos >= 1e6 ? (
+                    <>
+                      <Contagem valor={p.semInternet.alunos / 1e6} casas={1} />
+                      <small> mi</small>
+                    </>
+                  ) : (
+                    <>
+                      <Contagem valor={p.semInternet.alunos / 1000} />
+                      <small> mil</small>
+                    </>
+                  )}
+                </div>
+                <div className="d">
+                  <b>alunos da rede pública sem internet na escola</b>
+                  {p.semInternet.percentual !== null && <>, {numero(p.semInternet.percentual)}% do total</>}.
+                  {p.semInternet.percentualBrasil !== null && <> No Brasil, são {numero(p.semInternet.percentualBrasil)}%.</>}
+                </div>
               </div>
-              <div className="d">
-                <b>alunos da rede pública sem internet na escola</b>
-                {p.semInternet.percentual !== null && <>, {numero(p.semInternet.percentual)}% do total</>}.
-                {p.semInternet.percentualBrasil !== null && <> No Brasil, são {numero(p.semInternet.percentualBrasil)}%.</>}
-              </div>
-            </div>
+            )}
             {p.distancia && (
               <div className="numero">
                 <div className="v">
                   <Contagem valor={p.distancia.atual} casas={1} />
                 </div>
                 <div className="d">
-                  <b>ponto de IDEB separa os 10% melhores dos 10% piores municípios.</b> Em {p.distancia.anoInicial}, eram{" "}
-                  {numero(p.distancia.inicial, 1)}.
+                  <b>ponto de IDEB separa os 10% melhores dos 10% piores municípios.</b> Em {p.distancia.anoInicial}, eram {numero(p.distancia.inicial, 1)}.
                 </div>
               </div>
             )}
@@ -252,7 +260,7 @@ export function Abertura(p: PropsAbertura) {
               <p>{def.sub}</p>
             </div>
             <div className="alternador" role="group" aria-label="Indicador do mapa">
-              {(Object.keys(INDICADORES) as Indicador[]).map((chave) => (
+              {disponiveis.map((chave) => (
                 <button key={chave} aria-pressed={chave === indicador} onClick={() => setIndicador(chave)}>
                   {INDICADORES[chave].botao}
                 </button>
@@ -267,7 +275,17 @@ export function Abertura(p: PropsAbertura) {
             rotulo={def.titulo}
             aoPassar={(codigo, evento) => {
               const linha = codigo !== null ? porCodigo.get(codigo) : undefined;
-              if (!linha || !evento) return dica.esconder();
+              if (codigo === null || !evento) return dica.esconder();
+              if (!linha) {
+                return dica.mostrar(
+                  <>
+                    <b>{nomes.get(codigo) ?? "Município"}</b>
+                    <br />
+                    <span className="c">{p.semDado}</span>
+                  </>,
+                  evento,
+                );
+              }
               dica.mostrar(
                 <>
                   <b>{linha.municipio_nome}</b>
@@ -287,6 +305,12 @@ export function Abertura(p: PropsAbertura) {
                       <span>{def.rotulos[i]}</span>
                     </div>
                   ))}
+                  {algumSemDado && (
+                    <div className="sem-dado">
+                      <i />
+                      <span>sem IDEB</span>
+                    </div>
+                  )}
                 </div>
               </div>
             }

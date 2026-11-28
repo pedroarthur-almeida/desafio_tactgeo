@@ -11,7 +11,7 @@ from collections import defaultdict
 
 import numpy as np
 from django.core.cache import cache
-from django.db.models import Max, Q, Sum
+from django.db.models import Count, Max, Q, Sum
 
 from apps.educacao.choices import AbrangenciaIdeb, Dependencia, Etapa, Rede
 from apps.educacao.models import CensoEscola, IdebMunicipal, IdebOficial, ResumoCensoMunicipio
@@ -77,10 +77,23 @@ def ultimo_ano_censo() -> int | None:
     return ResumoCensoMunicipio.objects.aggregate(ano=Max("ano"))["ano"]
 
 
-def ultimo_ano_pib_per_capita() -> int | None:
-    """Último ano com PIB e população publicados (o per capita precisa dos dois)."""
+def ultimo_ano_pib_per_capita(ate: int | None = None) -> int | None:
+    """
+    Último ano com PIB e população publicados (o per capita precisa dos dois). Com `ate`,
+    o último até esse ano: o IDEB de 2005 se compara com o PIB de 2005, não com o atual.
+    """
     anos_populacao = PopulacaoMunicipio.objects.values("ano")
-    return PibMunicipio.objects.filter(ano__in=anos_populacao).aggregate(ano=Max("ano"))["ano"]
+    pib = PibMunicipio.objects.filter(ano__in=anos_populacao)
+    if ate is not None:
+        pib = pib.filter(ano__lte=ate)
+    return pib.aggregate(ano=Max("ano"))["ano"]
+
+
+def ultimo_ano_populacao(ate: int | None = None) -> int | None:
+    populacao = PopulacaoMunicipio.objects.all()
+    if ate is not None:
+        populacao = populacao.filter(ano__lte=ate)
+    return populacao.aggregate(ano=Max("ano"))["ano"]
 
 
 def alunos_sem_internet(
@@ -151,14 +164,16 @@ def _ideb_por_etapa(consulta) -> list[dict]:
     return resultado
 
 
-def resumo(*, uf: str | None = None, municipio: int | None = None) -> dict:
+def resumo(*, uf: str | None = None, municipio: int | None = None, ano: int | None = None) -> dict:
     """
-    Números principais de um recorte (Brasil, UF ou município).
+    Números principais de um recorte (Brasil, UF ou município). Com `ano` (a edição do
+    IDEB), Censo Escolar, população e PIB são os desse ano ou do mais recente antes dele;
+    sem Censo até lá (a série começa em 2021), os campos do Censo ficam nulos.
 
     Para Brasil e UF, o IDEB é o **oficial** do INEP (ponderado pelo número de
     alunos), e não a média dos municípios (ver docs/dados.md).
     """
-    chave = f"resumo:{uf or ''}:{municipio or ''}"
+    chave = f"resumo:{uf or ''}:{municipio or ''}:{ano or ''}"
     if (dados := cache.get(chave)) is not None:
         return dados
 
@@ -185,17 +200,23 @@ def resumo(*, uf: str | None = None, municipio: int | None = None) -> dict:
         populacao_base = PopulacaoMunicipio.objects.all()
         pib_base = PibMunicipio.objects.all()
 
-    censo_total = totais_censo(rede=Rede.TOTAL, uf=uf, municipio=municipio)
-    censo_publico = totais_censo(rede=Rede.PUBLICA, uf=uf, municipio=municipio)
-    ultimo, penultimo = (censo_total[-1], censo_total[-2]) if len(censo_total) >= 2 else (None, None)
+    def ate_o_ano(linhas):
+        return [linha for linha in linhas if ano is None or linha["ano"] <= ano]
+
+    censo_total = ate_o_ano(totais_censo(rede=Rede.TOTAL, uf=uf, municipio=municipio))
+    censo_publico = ate_o_ano(totais_censo(rede=Rede.PUBLICA, uf=uf, municipio=municipio))
+    ultimo = censo_total[-1] if censo_total else None
+    penultimo = censo_total[-2] if len(censo_total) >= 2 else None
 
     ano_censo = ultimo["ano"] if ultimo else None
     internet = alunos_sem_internet(ano=ano_censo, uf=uf, municipio=municipio).values() if ano_censo else []
     total_alunos = sum(linha["alunos"] for linha in internet)
     total_sem = sum(linha["sem_internet"] for linha in internet)
 
-    ano_populacao = populacao_base.aggregate(ano=Max("ano"))["ano"]
-    ano_pib = ultimo_ano_pib_per_capita()
+    ano_populacao = (populacao_base.filter(ano__lte=ano) if ano else populacao_base).aggregate(
+        ano=Max("ano")
+    )["ano"]
+    ano_pib = ultimo_ano_pib_per_capita(ate=ano)
     pib = pib_base.filter(ano=ano_pib).aggregate(total=Sum("pib"))["total"] if ano_pib else None
     populacao_do_pib = populacao_base.filter(ano=ano_pib).aggregate(total=Sum("populacao"))["total"]
 
@@ -207,7 +228,9 @@ def resumo(*, uf: str | None = None, municipio: int | None = None) -> dict:
             "escolas": ultimo["escolas"] if ultimo else None,
             "matriculas": ultimo["matriculas"] if ultimo else None,
             "matriculas_variacao_percentual": (
-                _variacao_percentual(ultimo["matriculas"], penultimo["matriculas"]) if ultimo else None
+                _variacao_percentual(ultimo["matriculas"], penultimo["matriculas"])
+                if ultimo and penultimo
+                else None
             ),
             "escolas_publicas_com_internet_alunos": {
                 str(linha["ano"]): linha["percentual_escolas_com"]["internet_alunos"]
@@ -298,10 +321,11 @@ def _calcular_tabela(ano: int, etapa: str, rede: str) -> dict:
         e: dict(ideb.filter(ano=ano, etapa=e).values_list("municipio_id", "ideb")) for e in Etapa.values
     }
 
-    ano_pib = ultimo_ano_pib_per_capita()
+    # PIB e população do ano da edição, ou do mais recente antes dela.
+    ano_pib = ultimo_ano_pib_per_capita(ate=ano)
     pib = dict(PibMunicipio.objects.filter(ano=ano_pib).values_list("municipio_id", "pib"))
     pop_pib = dict(PopulacaoMunicipio.objects.filter(ano=ano_pib).values_list("municipio_id", "populacao"))
-    ano_populacao = PopulacaoMunicipio.objects.aggregate(ano=Max("ano"))["ano"]
+    ano_populacao = ultimo_ano_populacao(ate=ano)
     populacao = dict(
         PopulacaoMunicipio.objects.filter(ano=ano_populacao).values_list("municipio_id", "populacao")
     )
@@ -866,3 +890,39 @@ def evolucao_matriculas(*, uf: str | None = None, ano: int | None = None) -> dic
     }
     cache.set(chave, dados)
     return dados
+
+
+# ---------------------------------------------------------------------------
+# Cobertura do IDEB no recorte
+# ---------------------------------------------------------------------------
+
+
+def cobertura(*, ano: int, uf: str | None = None) -> dict:
+    """
+    Quantos municípios do recorte têm IDEB em cada etapa e rede da edição. Cada rede
+    oferece etapas diferentes conforme o estado (os anos iniciais são quase todos
+    municipais; o ensino médio, estadual): o painel usa isso para avisar quando o
+    recorte tem poucos municípios.
+    """
+    municipios = Municipio.objects.all()
+    resultados = IdebMunicipal.objects.filter(ano=ano, ideb__isnull=False)
+    if uf:
+        uf_obj = UF.objects.get(sigla=uf.upper())  # 404 se a UF não existir
+        municipios = municipios.filter(uf=uf_obj)
+        resultados = resultados.filter(municipio__uf=uf_obj)
+    contagem = {
+        (etapa, rede): n
+        for etapa, rede, n in resultados.values("etapa", "rede")
+        .annotate(n=Count("id"))
+        .values_list("etapa", "rede", "n")
+    }
+    return {
+        "parametros": {"ano": ano, "uf": uf.upper() if uf else None},
+        "total_municipios": municipios.count(),
+        "minimo_para_distribuicao": MINIMO_MUNICIPIOS_ESPERADO,
+        "combinacoes": [
+            {"etapa": etapa, "rede": rede, "municipios": contagem.get((etapa, rede), 0)}
+            for etapa in Etapa.values
+            for rede in (Rede.PUBLICA, Rede.MUNICIPAL, Rede.ESTADUAL)
+        ],
+    }

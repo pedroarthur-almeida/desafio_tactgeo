@@ -1,7 +1,7 @@
 /** Frases da ficha do município, montadas a partir dos números. */
 
 import { numero } from "../../util/formato";
-import { de } from "../panorama/textos";
+import { de, naEtapa } from "../panorama/textos";
 
 /** Diferença menor que isso é "igual": o IDEB é publicado com uma casa decimal. */
 const IGUAL = 0.05;
@@ -19,7 +19,7 @@ export function tituloDaFicha(
   uf: { nome: string; ideb: number | null },
   brasil: number | null,
 ): string {
-  if (ideb === null) return `${nome} não tem IDEB publicado nos ${etapa} para esta rede e edição.`;
+  if (ideb === null) return `${nome} não tem IDEB publicado ${naEtapa(etapa)} para esta rede e edição.`;
   const comUf = comparado(ideb, uf.ideb, uf.nome);
   let comBrasil = comparado(ideb, brasil, "Brasil");
   // "abaixo de Pernambuco (5,8) e do Brasil (6,1)": sem repetir a palavra.
@@ -28,7 +28,7 @@ export function tituloDaFicha(
     comBrasil = comBrasil.replace(/^(acima|abaixo) /, "");
   const partes = [comUf, comBrasil].filter(Boolean);
   const comparacao = partes.length ? `, ${partes.join(" e ")}` : "";
-  return `${nome} tem IDEB ${numero(ideb, 1)} nos ${etapa}${comparacao}.`;
+  return `${nome} tem IDEB ${numero(ideb, 1)} ${naEtapa(etapa)}${comparacao}.`;
 }
 
 /** Valor do alerta em frase curta: "87% dos alunos", "nota 5,0 no SAEB", "−0,8 pontos de IDEB". */

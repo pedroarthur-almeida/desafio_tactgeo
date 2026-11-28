@@ -6,6 +6,7 @@
 import { useCallback, useState } from "react";
 
 import { useResumo } from "../api/consultas";
+import { AvisoCobertura } from "../componentes/AvisoCobertura";
 import { CabecalhoAnalise } from "../componentes/CabecalhoAnalise";
 import { NotaAprovacao } from "../componentes/graficos/NotaAprovacao";
 import { MudancaDePosicao } from "../componentes/graficos/MudancaDePosicao";
@@ -70,6 +71,8 @@ export function Diagnostico() {
         ]}
       />
 
+      <AvisoCobertura doRecorte={de(nome)} />
+
       <section className="secao">
         {peso && (
           <Insight
@@ -119,7 +122,9 @@ export function Diagnostico() {
           tag="Aprova sem aprender"
           titulo={
             aprovaSemAprender.length
-              ? `${numero(aprovaSemAprender.length)} municípios aprovam quase todos os alunos, mas eles aprendem pouco`
+              ? aprovaSemAprender.length === 1
+                ? "Um município aprova quase todos os alunos, mas eles aprendem pouco"
+                : `${numero(aprovaSemAprender.length)} municípios aprovam quase todos os alunos, mas eles aprendem pouco`
               : "Nenhum município combina aprovação quase total com nota muito baixa"
           }
           destaque={numero(aprovaSemAprender.length)}

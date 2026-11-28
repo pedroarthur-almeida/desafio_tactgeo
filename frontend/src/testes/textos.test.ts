@@ -69,3 +69,11 @@ describe("nomes dos recortes", () => {
     expect(comparadoAoBrasil(5.8, 6.1)).toBe("abaixo do Brasil");
   });
 });
+
+describe("preposição da etapa", async () => {
+  const { naEtapa } = await import("../paginas/panorama/textos");
+  it("usa o plural só para os anos iniciais e finais", () => {
+    expect(naEtapa("anos finais")).toBe("nos anos finais");
+    expect(naEtapa("ensino médio")).toBe("no ensino médio");
+  });
+});

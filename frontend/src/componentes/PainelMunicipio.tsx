@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router";
 
 import type { Desigualdade, LinhaMunicipio } from "../api/tipos";
+import { ALERTAS } from "../hooks/useOndeAgir";
+import { valorDoAlerta } from "../paginas/ficha/textos";
 import { comSinal, numero } from "../util/formato";
 
 const ALERTA = (
@@ -13,15 +15,16 @@ const ALERTA = (
   </svg>
 );
 
+/**
+ * Os mesmos alertas do Onde agir. O de anos finais depende da série de todas as edições e
+ * fica para a ficha completa.
+ */
 function pontosDeAtencao(m: LinhaMunicipio): string[] {
-  const alertas: string[] = [];
-  if (m.aprova_sem_aprender) alertas.push("Aprova quase todos os alunos, mas a nota no SAEB está entre as 25% mais baixas do país.");
-  if (m.variacao_atipica && m.variacao !== null) alertas.push(`Variação atípica: ${comSinal(m.variacao)} ponto desde a edição anterior.`);
-  if (m.alunos && m.alunos_sem_internet !== null && m.alunos_sem_internet / m.alunos >= 0.8)
-    alertas.push(`${numero((m.alunos_sem_internet / m.alunos) * 100)}% dos alunos da rede estudam em escolas sem internet.`);
-  if (m.variacao_matriculas_regulares !== null && m.variacao_matriculas_regulares <= -10)
-    alertas.push(`As matrículas do ensino regular caíram ${numero(Math.abs(m.variacao_matriculas_regulares))}% desde 2022.`);
-  return alertas;
+  const contexto = { recorrentes: new Set<number>(), limiteNota: null };
+  return ALERTAS.filter((a) => a.chave !== "anos-finais").flatMap((a) => {
+    const c = a.avaliar(m, contexto);
+    return c ? [`${a.titulo}: ${valorDoAlerta(a.chave, c.texto, a.unidade)}.`] : [];
+  });
 }
 
 function Trajetoria({ m, desigualdade }: { m: LinhaMunicipio; desigualdade: Desigualdade | undefined }) {

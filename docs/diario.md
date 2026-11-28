@@ -308,3 +308,40 @@ ausente aparecem como "sem dado para avaliar", não como "dentro do limite".
 Os alertas da ficha usam a mesma regra do Onde agir. O painel lateral ainda
 tem critérios próprios (por exemplo, 80% sem internet em vez de 50%) e precisa
 ser alinhado.
+
+## Cobertura do IDEB por rede
+
+Filtrando o Acre nos anos finais da rede municipal, o mapa ficou quase todo
+escuro, sem nome nos municípios, e a abertura mostrava "0,8 ponto separa os
+10% melhores dos 10% piores" calculado com 9 municípios. Contando por UF,
+etapa e rede, o problema era geral: o ensino médio municipal tem IDEB em 44
+municípios do país, os anos iniciais da rede estadual têm 2 em PE, e o DF é
+um município só.
+
+O que mudou:
+
+- endpoint `indicadores/cobertura/` com a contagem por etapa e rede;
+- os filtros mostram a cobertura quando ela é incompleta ("Municipal · 9 de
+  22") e um aviso no topo das abas explica e oferece a rede pública;
+- percentis, correlação, peso da nota e a manchete de desigualdade só com 10
+  municípios ou mais;
+- no mapa, municípios sem IDEB ficam hachurados, com nome e motivo na dica, e
+  o clique abre a ficha, que mostra as outras etapas;
+- os pontos de atenção do painel lateral usam os critérios do Onde agir.
+
+Os cliques (mapa, gráficos, tabelas, painel, ficha e filtros) foram testados
+num navegador controlado por script, em PE, no Acre e no Brasil.
+
+## Anos misturados entre as fontes
+
+Na edição de 2005, a abertura mostrava "48% dos alunos sem internet" — dado
+do Censo Escolar de 2025, porque o resumo sempre usava o Censo mais recente.
+O mesmo acontecia com o PIB: o esperado pela riqueza e a correlação com a
+renda de 2005 usavam o PIB de 2022.
+
+A regra passou a ser usar o dado do ano da edição ou do ano anterior mais
+próximo. O resumo ganhou o parâmetro `ano`, e a tabela por município usa o
+PIB e a população até o ano da edição. Antes de 2021 não há Censo Escolar
+carregado: a abertura diz isso, o mapa esconde o indicador de internet e o
+índice das análises mostra só as que têm dados. Em 2005, a correlação entre
+renda e IDEB em PE é 0,18; com o PIB de 2022, o número seria outro.

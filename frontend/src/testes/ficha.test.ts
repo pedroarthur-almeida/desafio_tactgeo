@@ -67,3 +67,25 @@ describe("ficha do município", () => {
     expect(espalhar([100, 104, 50], 12)).toEqual([100, 112, 50]);
   });
 });
+
+describe("cobertura do IDEB", async () => {
+  const { situacao } = await import("../hooks/useCobertura");
+  const cobertura = {
+    parametros: { ano: 2025, uf: "AC" },
+    total_municipios: 22,
+    minimo_para_distribuicao: 10,
+    combinacoes: [
+      { etapa: "AF" as const, rede: "MUNICIPAL" as const, municipios: 9 },
+      { etapa: "AF" as const, rede: "PUBLICA" as const, municipios: 22 },
+      { etapa: "AI" as const, rede: "PUBLICA" as const, municipios: 21 },
+    ],
+  };
+
+  it("avisa quando faltam municípios e quando são poucos para distribuição", () => {
+    expect(situacao(cobertura, "AF", "MUNICIPAL")).toEqual({ municipios: 9, total: 22, suficiente: false, incompleta: true, publica: 22 });
+    expect(situacao(cobertura, "AF", "PUBLICA").incompleta).toBe(false);
+    // 21 de 22 (95%) não merece aviso.
+    expect(situacao(cobertura, "AI", "PUBLICA").incompleta).toBe(false);
+    expect(situacao(cobertura, "EM", "MUNICIPAL").municipios).toBe(0);
+  });
+});

@@ -10,6 +10,7 @@ from apps.educacao.choices import Etapa, Rede
 from apps.educacao.selectors import edicao_mais_recente_do_ideb
 
 from .selectors import (
+    cobertura,
     desigualdade,
     evolucao_matriculas,
     ficha_municipio,
@@ -22,6 +23,12 @@ from .selectors import (
 class ParametrosResumo(serializers.Serializer):
     uf = serializers.RegexField(r"^[A-Za-z]{2}$", required=False, help_text="Sigla da UF")
     municipio = serializers.IntegerField(required=False, help_text="Código IBGE do município")
+    ano = serializers.IntegerField(
+        required=False,
+        min_value=2005,
+        max_value=2100,
+        help_text="Edição do IDEB: Censo, população e PIB desse ano ou do mais recente antes dele (padrão: os mais recentes)",
+    )
 
     def validate(self, dados):
         if dados.get("uf") and dados.get("municipio"):
@@ -178,6 +185,35 @@ class MatriculasView(APIView):
             return Response(evolucao_matriculas(**parametros.validated_data))
         except ObjectDoesNotExist as erro:
             raise NotFound("UF ou ano sem dados do Censo Escolar.") from erro
+
+
+class ParametrosCobertura(serializers.Serializer):
+    ano = serializers.IntegerField(
+        required=False, min_value=2005, max_value=2100, help_text="Edição do IDEB (padrão: a mais recente)"
+    )
+    uf = serializers.RegexField(r"^[A-Za-z]{2}$", required=False, help_text="Sigla da UF (vazio = Brasil)")
+
+
+class CoberturaView(APIView):
+    @extend_schema(
+        operation_id="indicadores_cobertura",
+        summary="Municípios com IDEB em cada etapa e rede do recorte",
+        description=(
+            "Quantos municípios do recorte têm IDEB publicado em cada combinação de etapa e rede na edição, "
+            "e o total de municípios. Cada rede oferece etapas diferentes conforme o estado."
+        ),
+        parameters=[ParametrosCobertura],
+        responses={200: OpenApiTypes.OBJECT},
+    )
+    def get(self, request):
+        parametros = ParametrosCobertura(data=request.query_params)
+        parametros.is_valid(raise_exception=True)
+        dados = dict(parametros.validated_data)
+        dados.setdefault("ano", edicao_mais_recente_do_ideb())
+        try:
+            return Response(cobertura(**dados))
+        except ObjectDoesNotExist as erro:
+            raise NotFound("UF não encontrada.") from erro
 
 
 class FichaMunicipioView(APIView):

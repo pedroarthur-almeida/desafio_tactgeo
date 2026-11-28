@@ -284,3 +284,31 @@ def test_evolucao_das_matriculas(cliente, base_da_api):
 
     assert cliente.get("/api/v1/indicadores/matriculas/", {"uf": "XX"}).status_code == 404
     assert cliente.get("/api/v1/indicadores/matriculas/", {"ano": 2010}).status_code == 404
+
+
+def test_cobertura_conta_municipios_com_ideb_por_etapa_e_rede(cliente, base_da_api):
+    dados = cliente.get("/api/v1/indicadores/cobertura/", {"uf": "pe", "ano": 2025}).json()
+
+    assert dados["total_municipios"] == 2  # Recife e Olinda
+    combinacoes = {(c["etapa"], c["rede"]): c["municipios"] for c in dados["combinacoes"]}
+    assert combinacoes[("AI", "PUBLICA")] == 2
+    assert combinacoes[("AF", "PUBLICA")] == 1  # só Recife tem anos finais
+    assert combinacoes[("EM", "MUNICIPAL")] == 0
+    assert len(combinacoes) == 9
+
+    assert cliente.get("/api/v1/indicadores/cobertura/").status_code == 200
+    assert cliente.get("/api/v1/indicadores/cobertura/", {"uf": "XX"}).status_code == 404
+
+
+def test_resumo_usa_os_dados_do_ano_da_edicao(cliente, base_da_api):
+    # A fixture tem Censo de 2024 e 2025: na edição de 2023 ainda não há Censo.
+    em_2023 = cliente.get("/api/v1/indicadores/resumo/", {"uf": "PE", "ano": 2023}).json()
+    assert em_2023["censo"]["ano"] is None
+    assert em_2023["censo"]["alunos_publica_sem_internet"]["percentual"] is None
+    assert em_2023["populacao"]["ano"] == 2022
+
+    em_2025 = cliente.get("/api/v1/indicadores/resumo/", {"uf": "PE", "ano": 2025}).json()
+    assert em_2025["censo"]["ano"] == 2025
+    assert em_2025["populacao"]["ano"] == 2025
+    sem_ano = cliente.get("/api/v1/indicadores/resumo/", {"uf": "PE"}).json()
+    assert sem_ano["censo"] == em_2025["censo"]

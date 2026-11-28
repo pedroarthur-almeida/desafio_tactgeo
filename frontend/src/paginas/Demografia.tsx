@@ -6,6 +6,7 @@
 
 import { useCallback, useState } from "react";
 
+import { ErroApi } from "../api/cliente";
 import { useResumo } from "../api/consultas";
 import { CabecalhoAnalise } from "../componentes/CabecalhoAnalise";
 import { Cascata } from "../componentes/graficos/Cascata";
@@ -40,6 +41,19 @@ export function Demografia() {
   const selecionar = useCallback((codigo: number) => setSelecionado(codigo), []);
   const fechar = useCallback(() => setSelecionado(null), []);
 
+  // Edição anterior ao Censo de 2022: não há o que comparar (a API responde 404).
+  const semCenso = d.erro instanceof ErroApi && d.erro.status === 404;
+  if (semCenso || (d.dados && !d.resumo)) {
+    return (
+      <div className="aviso">
+        <h2>Sem Censo Escolar para comparar até {filtros.ano}</h2>
+        <p>
+          A comparação das matrículas começa em 2022, o primeiro Censo com aulas presenciais, e precisa de pelo menos dois anos. Escolha a edição de 2023 ou a
+          de 2025.
+        </p>
+      </div>
+    );
+  }
   const erro = d.erro ?? resumo.error;
   if (erro) {
     return (
@@ -49,15 +63,7 @@ export function Demografia() {
       </div>
     );
   }
-  if (d.carregando || !resumo.data || !d.dados) return <div className="carregando" aria-busy="true" />;
-  if (!d.resumo) {
-    return (
-      <div className="aviso">
-        <h2>Série curta demais</h2>
-        <p>É preciso pelo menos dois anos do Censo Escolar até {filtros.ano} para comparar as matrículas.</p>
-      </div>
-    );
-  }
+  if (d.carregando || !resumo.data || !d.dados || !d.resumo) return <div className="carregando" aria-busy="true" />;
 
   const nome = resumo.data.recorte.nome;
   const r = d.resumo;
@@ -115,14 +121,10 @@ export function Demografia() {
           titulo={tituloDaCascata(r)}
           destaque={`${comSinal(r.variacaoRegular, 1)}%`}
           legendaDestaque={`no ensino regular (infantil, fundamental e médio) de ${inicial} a ${final}; com a EJA, ${comSinal(
-            (100 * (r.degraus.at(-1)!.ate)) / r.degraus.reduce((s, g) => s + g.inicial, 0),
+            (100 * r.degraus.at(-1)!.ate) / r.degraus.reduce((s, g) => s + g.inicial, 0),
             1,
           )}%`}
-          texto={
-            <>
-              {textoDaCascata(r)} A educação profissional fica fora da conta: o técnico integrado ao médio já está contado no ensino médio.
-            </>
-          }
+          texto={<>{textoDaCascata(r)} A educação profissional fica fora da conta: o técnico integrado ao médio já está contado no ensino médio.</>}
           acao={
             r.degraus[0]!.delta > 0
               ? "A demanda que cresce é a da educação infantil: vagas de creche e pré-escola pedem planejamento antes da queda do total. Na EJA, menos matrículas não significa menos gente sem estudar."
@@ -187,9 +189,7 @@ export function Demografia() {
                   />
                   {filtros.uf && porte && quedas.length > 0 && (
                     <>
-                      <div className="lista-titulo">
-                        Maiores quedas na rede pública, municípios {descricaoDoPorte(porte)}
-                      </div>
+                      <div className="lista-titulo">Maiores quedas na rede pública, municípios {descricaoDoPorte(porte)}</div>
                       <ListaMunicipios
                         itens={quedas.map((m) => ({
                           municipio: m.municipio,

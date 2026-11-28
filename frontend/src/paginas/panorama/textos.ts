@@ -34,6 +34,11 @@ export function de(nome: string): string {
   return `${artigo === "o" ? "do" : artigo === "a" ? "da" : "de"} ${nome}`;
 }
 
+/** "nos anos iniciais", "nos anos finais", "no ensino médio" (o rótulo já em minúsculas). */
+export function naEtapa(etapa: string): string {
+  return `${etapa.startsWith("anos") ? "nos" : "no"} ${etapa}`;
+}
+
 /** "no Brasil", "na Bahia", "em Pernambuco". */
 export function em(nome: string): string {
   const artigo = ARTIGO[nome] ?? "";
@@ -50,9 +55,15 @@ export function tendenciaDaDistancia(inicial: number, final: number): Tendencia 
   return "diminuiu";
 }
 
-export function manchete(nome: string, variacao: number | null, tendencia: Tendencia): string {
-  const cresceu = tendencia !== "ficou estável" && tendencia !== "diminuiu";
+/** Sem tendência (poucos municípios para medir a distância), fala só da variação do IDEB. */
+export function manchete(nome: string, variacao: number | null, tendencia: Tendencia | null): string {
   if (variacao === null) return `O IDEB ${de(nome)} em números.`;
+  if (tendencia === null) {
+    if (variacao > 0) return `O IDEB ${de(nome)} subiu desde a última edição.`;
+    if (variacao < 0) return `O IDEB ${de(nome)} caiu desde a última edição.`;
+    return `O IDEB ${de(nome)} ficou estável.`;
+  }
+  const cresceu = tendencia !== "ficou estável" && tendencia !== "diminuiu";
   if (variacao > 0 && cresceu) return `O IDEB subiu, mas ${nome} ficou mais desigual.`;
   if (variacao > 0 && tendencia === "diminuiu") return `O IDEB ${de(nome)} subiu, e a distância entre os municípios diminuiu.`;
   if (variacao > 0) return `O IDEB ${de(nome)} subiu, e a distância entre os municípios se manteve.`;

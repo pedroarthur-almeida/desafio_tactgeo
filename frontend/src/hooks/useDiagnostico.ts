@@ -6,6 +6,7 @@ import { useTabela, useTrajetoria } from "../api/consultas";
 import type { LinhaMunicipio, LinhaTrajetoria } from "../api/tipos";
 import type { Filtros } from "../filtros";
 import { percentil } from "../util/formato";
+import { MINIMO_MUNICIPIOS } from "./useCobertura";
 
 /**
  * Parcela da variação do IDEB entre municípios que vem da nota e da aprovação.
@@ -14,7 +15,8 @@ import { percentil } from "../util/formato";
  */
 export function pesoDosComponentes(linhas: LinhaMunicipio[]): { nota: number; aprovacao: number } | null {
   const validas = linhas.filter((l) => (l.nota_media ?? 0) > 0 && (l.rendimento ?? 0) > 0);
-  if (validas.length < 5) return null;
+  // Variância com poucos municípios não sustenta a divisão entre nota e aprovação.
+  if (validas.length < MINIMO_MUNICIPIOS) return null;
   const n = validas.map((l) => Math.log(l.nota_media!));
   const r = validas.map((l) => Math.log(l.rendimento!));
   const media = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;

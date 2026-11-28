@@ -283,6 +283,11 @@ Correlações são apresentadas como associação, não como causa.
   mais no IDEB dos anos iniciais (rede pública), com os valores mais altos no
   CE e em AL. Dados mantidos como publicados; o dashboard sinaliza a variação
   sem juízo de valor.
+- Cobertura por rede: cada rede oferece etapas diferentes conforme o estado.
+  Em 2025, o ensino médio da rede municipal tem IDEB em 44 municípios do país;
+  os anos finais da rede municipal, em 9 dos 22 do Acre e em 1 dos 399 do
+  Paraná; o DF é um município só. Percentis, correlações e o esperado na UF
+  exigem pelo menos 10 municípios; abaixo disso o painel avisa e não calcula.
 - IDEB quase máximo: em 2025, 28 municípios dos anos iniciais (rede pública)
   têm IDEB de 9,5 ou mais, 21 deles no CE, com nota padronizada perto de 10 e
   aprovação de 100%. Em 2019, só 2 passavam de 9. O dado é o publicado pelo

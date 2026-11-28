@@ -50,10 +50,11 @@ Consultas que cruzam fontes, usadas pelo dashboard.
 
 | Endpoint | Descrição | Parâmetros |
 |---|---|---|
-| `indicadores/resumo/` | Números dos cartões: IDEB mais recente de cada etapa (com variação e meta de 2021), matrículas, escolas, percentual de escolas públicas com internet para os alunos, alunos da rede pública em escolas sem internet, população e PIB per capita | `uf` ou `municipio`; sem nenhum dos dois, o Brasil |
+| `indicadores/resumo/` | Números dos cartões: IDEB mais recente de cada etapa (com variação e meta de 2021), matrículas, escolas, percentual de escolas públicas com internet para os alunos, alunos da rede pública em escolas sem internet, população e PIB per capita | `uf` ou `municipio` (sem nenhum dos dois, o Brasil); `ano`: Censo, população e PIB da edição ou do ano anterior mais próximo |
 | `indicadores/municipios/` | Uma linha por município com IDEB, nota e aprovação, variação, meta de 2021, IDEB das três etapas, população, PIB per capita, infraestrutura, alunos em escolas sem internet, variação das matrículas do ensino regular, municípios parecidos com IDEB maior e o IDEB esperado pela riqueza (no país e na UF) | `ano`, `etapa`, `rede`, `uf` |
 | `indicadores/desigualdade/` | Por edição do IDEB: 10º percentil, mediana, 90º percentil e amplitude entre os municípios do recorte e do Brasil; com `uf`, a série de cada município | `etapa`, `rede`, `uf` |
 | `indicadores/trajetoria/` | Por edição, a posição (0 a 100) de cada município entre todos do país nos anos iniciais e nos anos finais; `recorrente` marca quem perdeu 20 posições ou mais em 3 das 4 últimas edições | `rede`, `uf` |
+| `indicadores/cobertura/` | Quantos municípios do recorte têm IDEB em cada etapa e rede da edição, e o total de municípios | `ano`, `uf` |
 | `indicadores/matriculas/` | Série do Censo Escolar de 2022 até `ano`: matrículas por etapa (todas as redes), ensino regular da rede pública e da privada (recorte e Brasil), escolas e docentes; variação do ensino regular por porte do município; com `uf`, a variação da rede pública em cada município | `uf`, `ano` |
 | `indicadores/municipios/{codigo}/` | Ficha do município: resumo, séries históricas (IDEB, Censo Escolar, população e PIB), IDEB oficial da UF e do Brasil em todas as edições e redes, e comparação com a UF e o Brasil na edição mais recente | |
 

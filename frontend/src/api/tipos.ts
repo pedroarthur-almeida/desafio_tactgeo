@@ -99,7 +99,7 @@ export interface Desigualdade {
   municipios: { municipio: number; municipio_nome: string; serie: Record<string, number> }[];
 }
 
-export type Contornos = FeatureCollection<Polygon | MultiPolygon, { codigo: number }>;
+export type Contornos = FeatureCollection<Polygon | MultiPolygon, { codigo: number; nome: string; uf: string }>;
 
 export interface LinhaTrajetoria {
   municipio: number;
@@ -193,4 +193,11 @@ export interface FichaMunicipio {
     populacao: { ano: number; populacao: number; fonte: string }[];
     pib: { ano: number; pib: number; pib_per_capita: number | null }[];
   };
+}
+
+export interface Cobertura {
+  parametros: { ano: number; uf: string | null };
+  total_municipios: number;
+  minimo_para_distribuicao: number;
+  combinacoes: { etapa: Etapa; rede: Rede; municipios: number }[];
 }

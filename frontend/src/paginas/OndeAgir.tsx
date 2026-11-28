@@ -6,13 +6,14 @@
 import { useCallback, useState } from "react";
 
 import { useResumo } from "../api/consultas";
+import { AvisoCobertura } from "../componentes/AvisoCobertura";
 import { CabecalhoAnalise } from "../componentes/CabecalhoAnalise";
 import { PainelMunicipio } from "../componentes/PainelMunicipio";
 import { TabelaAlertas } from "../componentes/TabelaAlertas";
 import { ETAPAS, REDES, useFiltros } from "../filtros";
 import { ALERTAS, useOndeAgir } from "../hooks/useOndeAgir";
 import { abreviado, numero } from "../util/formato";
-import { em } from "./panorama/textos";
+import { de, em } from "./panorama/textos";
 
 const maiuscula = (texto: string) => texto.replace(/^./, (c) => c.toUpperCase());
 
@@ -51,27 +52,58 @@ export function OndeAgir() {
         titulo={
           tresOuMais.length
             ? `${maiuscula(em(nome))}, ${numero(tresOuMais.length)} ${tresOuMais.length === 1 ? "município acumula" : "municípios acumulam"} três ou mais alertas ao mesmo tempo.`
-            : `${maiuscula(em(nome))}, nenhum município acumula três alertas; ${numero(doisOuMais.length)} somam dois.`
+            : d.alertas.length === 0
+              ? `${maiuscula(em(nome))}, nenhum município tem IDEB nesta etapa e rede para avaliar.`
+              : `${maiuscula(em(nome))}, nenhum município acumula três alertas; ${
+                  doisOuMais.length === 0 ? "nenhum soma dois" : doisOuMais.length === 1 ? "um soma dois" : `${numero(doisOuMais.length)} somam dois`
+                }.`
         }
         lead="Cada alerta vem de uma das análises do painel. Um alerta sozinho pode ter explicação local; vários ao mesmo tempo indicam onde a rede precisa de apoio primeiro. Clique num município da tabela para abrir o resumo."
         numeros={[
-          { valor: numero(tresOuMais.length), descricao: <><b>municípios com três alertas ou mais</b>, onde estudam {abreviado(alunosTres)} alunos</> },
-          { valor: numero(doisOuMais.length), descricao: <><b>municípios com dois alertas ou mais</b></> },
+          {
+            valor: numero(tresOuMais.length),
+            descricao: (
+              <>
+                <b>municípios com três alertas ou mais</b>, onde estudam {abreviado(alunosTres)} alunos
+              </>
+            ),
+          },
+          {
+            valor: numero(doisOuMais.length),
+            descricao: (
+              <>
+                <b>municípios com dois alertas ou mais</b>
+              </>
+            ),
+          },
           ...(d.porAlerta[maisComum]
-            ? [{ valor: numero(d.porAlerta[maisComum]), descricao: <><b>municípios com o alerta mais comum</b>: {ALERTAS[maisComum]!.titulo.toLowerCase()}</> }]
+            ? [
+                {
+                  valor: numero(d.porAlerta[maisComum]),
+                  descricao: (
+                    <>
+                      <b>municípios com o alerta mais comum</b>: {ALERTAS[maisComum]!.titulo.toLowerCase()}
+                    </>
+                  ),
+                },
+              ]
             : []),
         ]}
       />
 
-      <section className="secao">
-        <div className="secao-cabeca">
-          <h2>
-            Municípios por número de alertas
-            <span>Agrupados pelo número de alertas e, em cada grupo, do caso mais grave para o menos grave.</span>
-          </h2>
-        </div>
-        <TabelaAlertas linhas={d.alertas} porAlerta={d.porAlerta} aoSelecionar={selecionar} />
-      </section>
+      <AvisoCobertura doRecorte={de(nome)} temDistribuicao={false} />
+
+      {d.alertas.length > 0 && (
+        <section className="secao">
+          <div className="secao-cabeca">
+            <h2>
+              Municípios por número de alertas
+              <span>Agrupados pelo número de alertas e, em cada grupo, do caso mais grave para o menos grave.</span>
+            </h2>
+          </div>
+          <TabelaAlertas linhas={d.alertas} porAlerta={d.porAlerta} aoSelecionar={selecionar} />
+        </section>
+      )}
 
       <PainelMunicipio municipio={linhaSelecionada} desigualdade={undefined} aoFechar={fechar} aoSelecionar={selecionar} />
     </>

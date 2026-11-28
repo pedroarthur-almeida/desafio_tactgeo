@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Filtros } from "../filtros";
 import { buscar } from "./cliente";
 import type {
+  Cobertura,
   Contornos,
   Desigualdade,
   EvolucaoMatriculas,
@@ -26,10 +27,11 @@ export function useUfs() {
   });
 }
 
-export function useResumo(uf: string | null) {
+/** Com `ano` (a edição do IDEB), Censo, população e PIB são os desse ano ou do anterior mais próximo. */
+export function useResumo(uf: string | null, ano?: number) {
   return useQuery({
-    queryKey: ["resumo", uf],
-    queryFn: ({ signal }) => buscar<Resumo>("indicadores/resumo/", { uf }, signal),
+    queryKey: ["resumo", uf, ano ?? null],
+    queryFn: ({ signal }) => buscar<Resumo>("indicadores/resumo/", { uf, ano }, signal),
   });
 }
 
@@ -98,5 +100,12 @@ export function useFicha(codigo: number) {
     queryKey: ["ficha", codigo],
     queryFn: ({ signal }) => buscar<FichaMunicipio>(`indicadores/municipios/${codigo}/`, {}, signal),
     enabled: Number.isInteger(codigo) && codigo > 0,
+  });
+}
+
+export function useCobertura({ uf, ano }: Pick<Filtros, "uf" | "ano">) {
+  return useQuery({
+    queryKey: ["cobertura", uf, ano],
+    queryFn: ({ signal }) => buscar<Cobertura>("indicadores/cobertura/", { uf, ano }, signal),
   });
 }
