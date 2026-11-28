@@ -4,6 +4,7 @@ import { BarraLateral, TopoMovel } from "./componentes/BarraLateral";
 import { ProvedorDica } from "./componentes/Dica";
 import { Diagnostico } from "./paginas/Diagnostico";
 import { EmConstrucao } from "./paginas/EmConstrucao";
+import { OndeAgir } from "./paginas/OndeAgir";
 import { Panorama } from "./paginas/Panorama";
 import { useTema } from "./tema";
 
@@ -19,7 +20,7 @@ export function App() {
             <Routes>
               <Route index element={<Panorama />} />
               <Route path="diagnostico" element={<Diagnostico />} />
-              <Route path="onde-agir" element={<EmConstrucao titulo="Onde agir" />} />
+              <Route path="onde-agir" element={<OndeAgir />} />
               <Route path="demografia" element={<EmConstrucao titulo="Demografia e escola" />} />
               <Route path="explorar" element={<EmConstrucao titulo="Explorar" />} />
               <Route path="*" element={<EmConstrucao titulo="Página não encontrada" />} />

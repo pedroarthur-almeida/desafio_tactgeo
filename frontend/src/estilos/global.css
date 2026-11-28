@@ -366,7 +366,7 @@ main {
   padding: 16px 0;
   border-top: 1px solid var(--noite-borda);
   display: grid;
-  grid-template-columns: 118px minmax(0, 1fr);
+  grid-template-columns: minmax(118px, auto) minmax(0, 1fr);
   gap: 16px;
   align-items: start;
 }
@@ -374,6 +374,7 @@ main {
   font: 800 38px/1 var(--fonte-titulo);
   letter-spacing: -0.04em;
   color: #fff;
+  white-space: nowrap;
 }
 .numero .v small {
   font-size: 18px;
