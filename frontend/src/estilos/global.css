@@ -1439,3 +1439,205 @@ main {
     width: 100%;
   }
 }
+
+/* ================================================================ ficha do município */
+.voltar {
+  border: 0;
+  background: none;
+  color: var(--texto-2);
+  font: 600 13.5px var(--fonte-texto);
+  padding: 0 0 14px;
+  cursor: pointer;
+}
+.voltar:hover {
+  color: var(--alvor-texto);
+}
+.legenda-grafico i.tracejada,
+.legenda-grafico i.pontilhada {
+  width: 18px;
+  height: 0;
+  border-radius: 0;
+  border-top: 2px dashed;
+}
+.legenda-grafico i.pontilhada {
+  border-top-style: dotted;
+}
+.paineis-evolucao {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 12px;
+}
+.painel-evolucao {
+  background: var(--papel-fundo);
+  border: 1px solid var(--papel-borda);
+  border-radius: 16px;
+  padding: 14px 16px 8px;
+  min-width: 0;
+}
+.painel-evolucao.ativo {
+  border-color: color-mix(in srgb, var(--alvor) 55%, transparent);
+}
+.painel-evolucao-titulo {
+  font-weight: 600;
+  font-size: 14px;
+}
+.painel-evolucao-titulo small {
+  margin-left: 8px;
+  font-weight: 500;
+  color: var(--texto-3);
+}
+.painel-evolucao svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 8px;
+  overflow: visible;
+}
+.painel-evolucao svg text {
+  font: 11px var(--fonte-texto);
+  fill: var(--texto-3);
+}
+.painel-evolucao svg .grade {
+  stroke: var(--borda);
+}
+.ficha-grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 40px;
+}
+.ficha-grade .secao-cabeca {
+  grid-template-columns: 1fr;
+}
+.ficha-grade .secao-cabeca h2 {
+  font-size: clamp(24px, 1.9vw, 30px);
+}
+.linha-par:hover text {
+  fill: var(--alvor-texto) !important;
+}
+.lista-alertas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.lista-alertas li {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  background: var(--superficie);
+  font-size: 13.5px;
+}
+.lista-alertas li.ativo {
+  border-color: color-mix(in srgb, var(--alvor) 60%, transparent);
+  background: color-mix(in srgb, var(--alvor) 9%, var(--superficie));
+}
+.lista-alertas .marca {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 12px;
+  color: var(--texto-3);
+  border: 1px solid var(--borda-forte);
+}
+.lista-alertas li.ativo .marca {
+  background: var(--alvor);
+  border-color: var(--alvor);
+  color: #1c1f26;
+}
+.lista-alertas li.sem-dado {
+  border-style: dashed;
+  background: transparent;
+}
+.lista-alertas .valor {
+  font-weight: 600;
+  color: var(--alvor-texto);
+  font-variant-numeric: tabular-nums;
+}
+.lista-alertas .ok {
+  color: var(--texto-3);
+}
+.lista-alertas small {
+  display: block;
+  margin-top: 2px;
+  color: var(--texto-3);
+  font-size: 12px;
+}
+.ficha-escola {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+}
+.tabela-simples {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.tabela-simples th,
+.tabela-simples td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--borda);
+  text-align: left;
+}
+.tabela-simples thead th {
+  font-weight: 600;
+  color: var(--texto-2);
+  font-size: 12.5px;
+}
+.tabela-simples .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.tabela-simples tbody th {
+  font-weight: 600;
+}
+.tabela-simples tr.total th,
+.tabela-simples tr.total td {
+  border-bottom: 0;
+  border-top: 1px solid var(--borda-forte);
+  color: var(--texto-2);
+}
+.ficha-internet .numero {
+  border-top: 0;
+  padding-top: 0;
+}
+.ficha-internet .numero .v {
+  color: var(--texto);
+}
+.ficha-internet .numero .d {
+  color: var(--texto-2);
+}
+.ficha-internet .numero .d b {
+  color: var(--texto);
+}
+.ficha-internet p {
+  color: var(--texto-2);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+@media (max-width: 900px) {
+  .paineis-evolucao,
+  .ficha-grade,
+  .ficha-escola {
+    grid-template-columns: 1fr;
+  }
+}
+.link-ficha {
+  display: inline-block;
+  margin-top: 6px;
+  color: var(--alvor-texto);
+  font-weight: 600;
+  font-size: 13.5px;
+  text-decoration: none;
+}
+.link-ficha:hover {
+  text-decoration: underline;
+}

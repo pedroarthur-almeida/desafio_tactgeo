@@ -1,6 +1,7 @@
 /** Painel lateral com o resumo de um município, aberto ao clicar no mapa ou num gráfico. */
 
 import { useEffect, useRef } from "react";
+import { Link, useLocation } from "react-router";
 
 import type { Desigualdade, LinhaMunicipio } from "../api/tipos";
 import { comSinal, numero } from "../util/formato";
@@ -74,6 +75,7 @@ export function PainelMunicipio({
   aoSelecionar: (codigo: number) => void;
 }) {
   const fechar = useRef<HTMLButtonElement>(null);
+  const { search } = useLocation();
   useEffect(() => {
     if (!municipio) return;
     fechar.current?.focus({ preventScroll: true });
@@ -97,6 +99,9 @@ export function PainelMunicipio({
             </svg>
           </button>
           <h2>{m.municipio_nome}</h2>
+          <Link className="link-ficha" to={{ pathname: `/municipio/${m.municipio}`, search }}>
+            Ficha completa →
+          </Link>
           <div className="sub">
             {m.populacao ? `${numero(m.populacao)} habitantes` : m.uf}
             {m.pib_per_capita ? ` · PIB per capita de R$ ${numero(m.pib_per_capita / 1000, 1)} mil` : ""}

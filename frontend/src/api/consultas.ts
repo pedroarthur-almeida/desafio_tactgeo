@@ -8,6 +8,7 @@ import type {
   Contornos,
   Desigualdade,
   EvolucaoMatriculas,
+  FichaMunicipio,
   IdebOficial,
   Paginado,
   Resumo,
@@ -32,8 +33,9 @@ export function useResumo(uf: string | null) {
   });
 }
 
-export function useTabela({ uf, etapa, rede, ano }: Filtros) {
+export function useTabela({ uf, etapa, rede, ano }: Filtros, ativo = true) {
   return useQuery({
+    enabled: ativo,
     queryKey: ["tabela", uf, etapa, rede, ano],
     queryFn: ({ signal }) => buscar<TabelaMunicipios>("indicadores/municipios/", { uf, etapa, rede, ano }, signal),
   });
@@ -76,8 +78,9 @@ export function useContornos(uf: string | null) {
   });
 }
 
-export function useTrajetoria({ uf, rede }: Filtros) {
+export function useTrajetoria({ uf, rede }: Filtros, ativo = true) {
   return useQuery({
+    enabled: ativo,
     queryKey: ["trajetoria", uf, rede],
     queryFn: ({ signal }) => buscar<Trajetoria>("indicadores/trajetoria/", { uf, rede }, signal),
   });
@@ -87,5 +90,13 @@ export function useMatriculas({ uf, ano }: Filtros) {
   return useQuery({
     queryKey: ["matriculas", uf, ano],
     queryFn: ({ signal }) => buscar<EvolucaoMatriculas>("indicadores/matriculas/", { uf, ano }, signal),
+  });
+}
+
+export function useFicha(codigo: number) {
+  return useQuery({
+    queryKey: ["ficha", codigo],
+    queryFn: ({ signal }) => buscar<FichaMunicipio>(`indicadores/municipios/${codigo}/`, {}, signal),
+    enabled: Number.isInteger(codigo) && codigo > 0,
   });
 }

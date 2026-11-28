@@ -55,7 +55,7 @@ Consultas que cruzam fontes, usadas pelo dashboard.
 | `indicadores/desigualdade/` | Por edição do IDEB: 10º percentil, mediana, 90º percentil e amplitude entre os municípios do recorte e do Brasil; com `uf`, a série de cada município | `etapa`, `rede`, `uf` |
 | `indicadores/trajetoria/` | Por edição, a posição (0 a 100) de cada município entre todos do país nos anos iniciais e nos anos finais; `recorrente` marca quem perdeu 20 posições ou mais em 3 das 4 últimas edições | `rede`, `uf` |
 | `indicadores/matriculas/` | Série do Censo Escolar de 2022 até `ano`: matrículas por etapa (todas as redes), ensino regular da rede pública e da privada (recorte e Brasil), escolas e docentes; variação do ensino regular por porte do município; com `uf`, a variação da rede pública em cada município | `uf`, `ano` |
-| `indicadores/municipios/{codigo}/` | Ficha do município: resumo, séries históricas e comparação com a UF e o Brasil | |
+| `indicadores/municipios/{codigo}/` | Ficha do município: resumo, séries históricas (IDEB, Censo Escolar, população e PIB), IDEB oficial da UF e do Brasil em todas as edições e redes, e comparação com a UF e o Brasil na edição mais recente | |
 
 ### ETL
 
@@ -163,7 +163,7 @@ PIB per capita. Associação estatística (r = 0,27), não causalidade.
 | `alunos`, `alunos_sem_internet` | Matrículas nas escolas da rede e, delas, as que estão em escolas sem internet para os alunos (Censo do ano do IDEB) |
 | `variacao_matriculas_regulares` | Variação percentual das matrículas do ensino regular (infantil, fundamental e médio, todas as redes) entre o primeiro Censo carregado e o do ano do IDEB. A EJA fica de fora porque oscila muito entre anos |
 | `ideb_esperado`, `diferenca_do_esperado` | Esperado pela reta nacional IDEB × ln(PIB per capita) (`modelo`) |
-| `ideb_esperado_na_uf`, `diferenca_do_esperado_na_uf` | Esperado com intercepto próprio por UF e inclinação comum (`modelo_na_uf`): compara com municípios de mesma riqueza na mesma UF |
+| `ideb_esperado_na_uf`, `diferenca_do_esperado_na_uf` | Esperado com intercepto próprio por UF e inclinação comum (`modelo_na_uf`): compara com municípios de mesma riqueza na mesma UF. Nulo em UFs com menos de 10 municípios no recorte (o DF tem um só; a rede estadual dos anos iniciais em PE, dois) |
 | `pares` | Até três municípios da mesma UF com população entre metade e o dobro, PIB per capita até 1,5 vez maior ou menor e IDEB pelo menos 0,5 ponto acima |
 
 ## Erros

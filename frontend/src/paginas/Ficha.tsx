@@ -1,0 +1,271 @@
+/**
+ * Ficha do município: como ele está diante da UF e do Brasil, como chegou até aqui, com
+ * quem pode aprender, que alertas tem e como está a escola (matrículas e internet).
+ */
+
+import { Link, useLocation, useNavigate, useParams } from "react-router";
+
+import { CabecalhoAnalise } from "../componentes/CabecalhoAnalise";
+import { ComparacaoPares } from "../componentes/graficos/ComparacaoPares";
+import { EvolucaoIdeb } from "../componentes/graficos/EvolucaoIdeb";
+import { ETAPAS, REDES, useFiltros } from "../filtros";
+import { evolucao, posicaoNaUf, useFichaMunicipio } from "../hooks/useFichaMunicipio";
+import { ALERTAS } from "../hooks/useOndeAgir";
+import { comSinal, numero, percentualComSinal } from "../util/formato";
+import { em } from "./panorama/textos";
+import { semDadoParaOAlerta, textoDaPosicao, tituloDaFicha, valorDoAlerta } from "./ficha/textos";
+
+const ANO_BASE_MATRICULAS = 2022;
+/** Abaixo disso, posição e esperado na UF dizem pouco (mesmo limite da API). */
+const MINIMO_NA_UF = 10;
+
+export function Ficha() {
+  const { codigo: parametro } = useParams();
+  const codigo = Number(parametro);
+  const [filtros] = useFiltros();
+  const { search } = useLocation();
+  const navegar = useNavigate();
+  const d = useFichaMunicipio(codigo, filtros);
+
+  if (d.erro) {
+    return (
+      <div className="aviso" role="alert">
+        <h2>Município não encontrado</h2>
+        <p>{d.erro.message}</p>
+        <Link to={{ pathname: "/explorar", search }} style={{ color: "var(--alvor-texto)", fontWeight: 600 }}>
+          Procurar na aba Explorar
+        </Link>
+      </div>
+    );
+  }
+  if (d.carregandoFicha || !d.ficha) return <div className="carregando" aria-busy="true" />;
+
+  const f = d.ficha;
+  const nome = f.municipio.nome;
+  const etapa = ETAPAS.find((e) => e.valor === filtros.etapa)!;
+  const rede = REDES.find((r) => r.valor === filtros.rede)!;
+  const paineis = ETAPAS.map((e) => {
+    const { pontos, redeUf } = evolucao(f, e.valor, filtros.rede);
+    return {
+      titulo: e.rotulo,
+      pontos,
+      nota: redeUf !== filtros.rede ? `${f.municipio.uf}: rede estadual` : undefined,
+    };
+  });
+  const ponto = paineis[ETAPAS.indexOf(etapa)]!.pontos.find((p) => p.ano === filtros.ano);
+  const ideb = ponto?.municipio ?? null;
+  const l = d.linha?.municipio ?? null;
+  const idebsDaUf = d.linhasDaUf.map((x) => x.ideb);
+  const posicao = l ? posicaoNaUf(idebsDaUf, l.ideb) : null;
+  const empatados = l ? idebsDaUf.filter((v) => v === l.ideb).length - 1 : 0;
+  const ativos = d.linha ? d.linha.celulas.filter(Boolean).length : 0;
+
+  const censo = f.series.censo;
+  const inicio = censo.find((c) => c.ano >= ANO_BASE_MATRICULAS);
+  const fim = censo[censo.length - 1];
+  const populacao = f.resumo.populacao;
+  const poucosNaUf = !d.carregandoTabela && idebsDaUf.length > 0 && idebsDaUf.length < MINIMO_NA_UF;
+  const pib = f.resumo.pib_per_capita;
+  const internetEscolas = Object.entries(f.resumo.censo.escolas_publicas_com_internet_alunos ?? {}).filter(([, v]) => v !== null);
+  const semInternet = f.resumo.censo.alunos_publica_sem_internet;
+  const etapasCenso = [
+    { chave: "matriculas_infantil", rotulo: "Educação infantil" },
+    { chave: "matriculas_fundamental", rotulo: "Ensino fundamental" },
+    { chave: "matriculas_medio", rotulo: "Ensino médio" },
+    { chave: "matriculas_eja", rotulo: "EJA" },
+  ] as const;
+
+  return (
+    <>
+      <button className="voltar" onClick={() => (window.history.length > 1 ? navegar(-1) : navegar({ pathname: "/", search }))}>
+        ← Voltar
+      </button>
+      <CabecalhoAnalise
+        sobrelinha={`Ficha do município · ${f.municipio.uf_nome} · ${f.municipio.regiao} · ${etapa.rotulo.toLowerCase()} · rede ${rede.rotulo.toLowerCase()} · ${filtros.ano}`}
+        titulo={tituloDaFicha(nome, etapa.rotulo.toLowerCase(), ideb, { nome: f.municipio.uf_nome, ideb: ponto?.uf ?? null }, ponto?.brasil ?? null)}
+        lead={[
+          populacao.valor ? `${numero(populacao.valor)} habitantes (estimativa do IBGE, ${populacao.ano})` : null,
+          pib.valor ? `PIB per capita de R$ ${numero(pib.valor / 1000, 1)} mil (${pib.ano})` : null,
+          fim ? `${numero(fim.escolas)} escolas e ${numero(fim.matriculas)} matrículas no Censo Escolar ${fim.ano}, todas as redes` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")
+          .concat(".")}
+        numeros={[
+          poucosNaUf
+            ? {
+                valor: numero(idebsDaUf.length),
+                descricao: (
+                  <>
+                    <b>municípios {em(f.municipio.uf_nome)} com IDEB nesta rede e etapa</b>: poucos para uma posição ou um esperado dizerem algo
+                  </>
+                ),
+              }
+            : {
+                valor: posicao !== null ? `${numero(posicao)}º` : "—",
+                descricao: d.carregandoTabela ? (
+                  "calculando a posição na UF…"
+                ) : posicao !== null ? (
+                  <>
+                    <b>no IDEB {em(f.municipio.uf_nome)}</b>: {textoDaPosicao(posicao, idebsDaUf.length, empatados)}
+                  </>
+                ) : (
+                  "sem IDEB nesta edição"
+                ),
+              },
+          {
+            valor: l?.diferenca_do_esperado_na_uf != null ? comSinal(l.diferenca_do_esperado_na_uf) : "—",
+            descricao:
+              l && l.diferenca_do_esperado_na_uf === null ? (
+                <>
+                  <b>sem esperado</b>: a UF tem menos de {MINIMO_NA_UF} municípios com IDEB nesta rede e etapa para comparar
+                </>
+              ) : (
+                <>
+                  <b>pontos em relação ao esperado</b> para municípios de mesma riqueza na UF
+                </>
+              ),
+          },
+          {
+            valor: d.linha ? `${ativos} de ${ALERTAS.length}` : "—",
+            descricao: (
+              <>
+                <b>alertas da aba Onde agir</b> ativos neste município
+              </>
+            ),
+          },
+        ]}
+      />
+
+      <section className="secao">
+        <div className="secao-cabeca">
+          <h2>
+            Como chegou até aqui
+            <span>
+              IDEB de cada etapa desde 2005, na rede {rede.rotulo.toLowerCase()}, com a UF e o Brasil como referência. A mesma escala nos três painéis.
+            </span>
+          </h2>
+        </div>
+        <EvolucaoIdeb paineis={paineis} nomeMunicipio={nome} siglaUf={f.municipio.uf} destaque={ETAPAS.indexOf(etapa)} />
+      </section>
+
+      <section className="secao ficha-grade">
+        <div>
+          <div className="secao-cabeca">
+            <h2>
+              Com quem aprender
+              <span>Municípios da mesma UF, de porte e renda parecidos, com IDEB pelo menos 0,5 ponto maior.</span>
+            </h2>
+          </div>
+          {l ? (
+            <div className="grafico">
+              <ComparacaoPares
+                nome={nome}
+                ideb={l.ideb}
+                esperado={l.ideb_esperado_na_uf}
+                pares={l.pares}
+                uf={{ sigla: f.municipio.uf, ideb: ponto?.uf ?? null }}
+                brasil={ponto?.brasil ?? null}
+                aoAbrir={(c) => navegar({ pathname: `/municipio/${c}`, search })}
+              />
+              {l.pares.length === 0 && <p className="grafico-sub">Nenhum município parecido na UF tem IDEB pelo menos 0,5 ponto maior.</p>}
+            </div>
+          ) : (
+            <p className="nota-secao">{d.carregandoTabela ? "Carregando a comparação…" : "Sem IDEB nesta etapa, rede e edição para comparar."}</p>
+          )}
+        </div>
+
+        <div>
+          <div className="secao-cabeca">
+            <h2>
+              Alertas
+              <span>Os mesmos critérios da aba Onde agir, calculados entre os municípios da UF.</span>
+            </h2>
+          </div>
+          <ul className="lista-alertas">
+            {ALERTAS.map((a, i) => {
+              const c = d.linha?.celulas[i] ?? null;
+              const semDado = !c && l !== null && semDadoParaOAlerta(a.chave, l);
+              return (
+                <li key={a.chave} className={c ? "ativo" : semDado ? "sem-dado" : ""}>
+                  <span className="marca" aria-hidden="true">
+                    {c ? "!" : semDado ? "–" : "✓"}
+                  </span>
+                  <div>
+                    <b>{a.titulo}</b>{" "}
+                    {c ? (
+                      <span className="valor">{valorDoAlerta(a.chave, c.texto, a.unidade)}</span>
+                    ) : (
+                      <span className="ok">{semDado ? "sem dado para avaliar" : "dentro do limite"}</span>
+                    )}
+                    <small>{a.criterio}</small>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </section>
+
+      <section className="secao">
+        <div className="secao-cabeca">
+          <h2>
+            Escola e matrículas
+            <span>Censo Escolar, todas as redes. A comparação começa em {ANO_BASE_MATRICULAS}, o primeiro ano com aulas presenciais.</span>
+          </h2>
+        </div>
+        <div className="ficha-escola">
+          {inicio && fim && inicio.ano < fim.ano && (
+            <table className="tabela-simples">
+              <thead>
+                <tr>
+                  <th scope="col">Etapa</th>
+                  <th scope="col" className="num">
+                    {inicio.ano}
+                  </th>
+                  <th scope="col" className="num">
+                    {fim.ano}
+                  </th>
+                  <th scope="col" className="num">
+                    Variação
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {etapasCenso.map((e) => {
+                  const a = inicio[e.chave];
+                  const b = fim[e.chave];
+                  return (
+                    <tr key={e.chave}>
+                      <th scope="row">{e.rotulo}</th>
+                      <td className="num">{numero(a)}</td>
+                      <td className="num">{numero(b)}</td>
+                      <td className="num">{a ? percentualComSinal((100 * (b - a)) / a) : "—"}</td>
+                    </tr>
+                  );
+                })}
+                <tr className="total">
+                  <th scope="row">Escolas</th>
+                  <td className="num">{numero(inicio.escolas)}</td>
+                  <td className="num">{numero(fim.escolas)}</td>
+                  <td className="num">{comSinal(fim.escolas - inicio.escolas, 0)}</td>
+                </tr>
+              </tbody>
+            </table>
+          )}
+          <div className="ficha-internet">
+            <div className="numero">
+              <div className="v num">{semInternet.percentual !== null ? `${numero(semInternet.percentual)}%` : "—"}</div>
+              <div className="d">
+                <b>dos alunos da rede pública</b> em escolas sem internet para os alunos ({numero(semInternet.sem_internet)} de {numero(semInternet.alunos)})
+              </div>
+            </div>
+            {internetEscolas.length > 1 && (
+              <p>Escolas públicas com internet para os alunos: {internetEscolas.map(([ano, v]) => `${numero(v, 0)}% em ${ano}`).join(", ")}.</p>
+            )}
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}

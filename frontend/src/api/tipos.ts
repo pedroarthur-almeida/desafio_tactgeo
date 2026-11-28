@@ -38,6 +38,7 @@ export interface Resumo {
     matriculas: number | null;
     matriculas_variacao_percentual: number | null;
     alunos_publica_sem_internet: { alunos: number; sem_internet: number; percentual: number | null };
+    escolas_publicas_com_internet_alunos?: Record<string, number | null>;
   };
   populacao: { ano: number | null; valor: number | null };
   pib_per_capita: { ano: number | null; valor: number | null };
@@ -160,4 +161,36 @@ export interface EvolucaoMatriculas {
   brasil: Pick<PontoMatriculas, "ano" | "regular_publica" | "regular_privada">[];
   portes: Porte[];
   municipios: MatriculasMunicipio[];
+}
+
+export interface IdebDoResumo {
+  etapa: Etapa;
+  rede: Rede;
+  ano: number;
+  ideb: number | null;
+  ideb_anterior: number | null;
+  variacao: number | null;
+  ideb_2021: number | null;
+  meta_2021: number | null;
+}
+
+export interface FichaMunicipio {
+  municipio: { codigo: number; nome: string; uf: string; uf_nome: string; regiao: string };
+  resumo: Resumo & { ideb: IdebDoResumo[] };
+  comparacao: { uf: IdebDoResumo[]; brasil: IdebDoResumo[] };
+  series: {
+    ideb: { etapa: Etapa; ano: number; rede: Rede; ideb: number | null; meta: number | null }[];
+    ideb_referencia: { abrangencia: "BRASIL" | "UF"; etapa: Etapa; rede: Rede; ano: number; ideb: number | null }[];
+    censo: {
+      ano: number;
+      escolas: number;
+      matriculas: number;
+      matriculas_infantil: number;
+      matriculas_fundamental: number;
+      matriculas_medio: number;
+      matriculas_eja: number;
+    }[];
+    populacao: { ano: number; populacao: number; fonte: string }[];
+    pib: { ano: number; pib: number; pib_per_capita: number | null }[];
+  };
 }

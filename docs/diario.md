@@ -284,3 +284,27 @@ barra: de zero até 10, todas ficavam quase cheias.
 Ordenando o Brasil pelo IDEB, os primeiros eram municípios do CE e de AL com
 IDEB 10,0 e nota 9,99. É o dado publicado pelo INEP, mas a página passou a
 avisar quando o recorte tem IDEB de 9,5 ou mais.
+
+## Dashboard: ficha do município
+
+A ficha (`/municipio/:codigo`) junta o que as abas mostram sobre um município:
+posição no IDEB da UF (com empates), diferença do esperado, evolução das três
+etapas desde 2005 com a UF e o Brasil, municípios parecidos com IDEB maior, os
+seis alertas do Onde agir e as matrículas por etapa desde 2022. Os painéis de
+evolução usam a mesma escala, para as etapas poderem ser comparadas.
+
+A API da ficha passou a devolver a série oficial da UF e do Brasil; antes só
+vinha a edição mais recente. No ensino médio, a UF não tem rede pública
+publicada e a ficha usa a estadual, com a observação no painel.
+
+Na rede estadual, a ficha do Recife mostrava "1º de 2" e "+0,5 do esperado".
+Só dois municípios de PE têm IDEB da rede estadual nos anos iniciais, e o
+esperado na UF não tinha número mínimo: com dois municípios, ele é quase a
+média deles, e o DF, com um só, ficava sempre com diferença zero. O esperado
+passou a exigir 10 municípios na UF; abaixo disso fica nulo, a ficha explica
+por que não há posição nem esperado, e os alertas que dependem de um dado
+ausente aparecem como "sem dado para avaliar", não como "dentro do limite".
+
+Os alertas da ficha usam a mesma regra do Onde agir. O painel lateral ainda
+tem critérios próprios (por exemplo, 80% sem internet em vez de 50%) e precisa
+ser alinhado.

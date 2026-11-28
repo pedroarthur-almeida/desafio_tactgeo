@@ -88,6 +88,12 @@ def test_ficha_do_municipio(cliente, base_da_api):
     assert dados["comparacao"]["brasil"][0]["ideb"] == 6.0
     assert [linha["ano"] for linha in dados["series"]["censo"]] == [2024, 2025]
     assert {linha["ano"] for linha in dados["series"]["populacao"]} == {2022, 2025}
+    referencia = dados["series"]["ideb_referencia"]
+    assert {linha["abrangencia"] for linha in referencia} == {"BRASIL", "UF"}
+    uf_2025 = [
+        r for r in referencia if r["abrangencia"] == "UF" and r["etapa"] == "AI" and r["rede"] == "PUBLICA"
+    ]
+    assert uf_2025[-1]["ideb"] == dados["comparacao"]["uf"][0]["ideb"]
 
 
 def test_ficha_de_municipio_inexistente(cliente, base_da_api):
@@ -171,16 +177,27 @@ def test_tabela_traz_alunos_sem_internet_por_municipio(cliente, base_da_api, esc
     assert linhas["Olinda"]["alunos"] is None  # nenhuma escola de Olinda no Censo por escola
 
 
-def test_esperado_na_uf_compara_com_municipios_da_mesma_uf(cliente, base_da_api, paulista):
+def test_esperado_na_uf_compara_com_municipios_da_mesma_uf(cliente, base_da_api, paulista, monkeypatch):
+    from apps.indicadores import selectors
+
+    monkeypatch.setattr(selectors, "MINIMO_MUNICIPIOS_ESPERADO", 3)
     dados = cliente.get("/api/v1/indicadores/municipios/", {"ano": 2025}).json()
 
-    assert dados["modelo_na_uf"]["n"] == 4
+    assert dados["modelo_na_uf"]["n"] == 3
     por_uf = {}
     for linha in dados["municipios"]:
         por_uf.setdefault(linha["uf"], []).append(linha["diferenca_do_esperado_na_uf"])
     # Cada UF tem o próprio intercepto: as diferenças se anulam dentro da UF.
     assert sum(por_uf["PE"]) == pytest.approx(0, abs=0.02)
-    assert por_uf["PB"] == [0.0]
+    # A PB tem um município só: não há com quem comparar.
+    assert por_uf["PB"] == [None]
+
+
+def test_esperado_na_uf_exige_municipios_suficientes(cliente, base_da_api, paulista):
+    dados = cliente.get("/api/v1/indicadores/municipios/", {"ano": 2025}).json()
+
+    assert dados["modelo_na_uf"] is None
+    assert {linha["diferenca_do_esperado_na_uf"] for linha in dados["municipios"]} == {None}
 
 
 def test_pares_sao_da_mesma_uf_parecidos_e_com_ideb_maior(cliente, base_da_api, paulista):

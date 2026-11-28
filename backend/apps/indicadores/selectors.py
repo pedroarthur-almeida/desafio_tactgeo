@@ -29,6 +29,10 @@ FAIXA_POPULACAO_PARES = 2.0
 FAIXA_PIB_PARES = 1.5
 VANTAGEM_MINIMA_PARES = 0.5
 PARES_POR_MUNICIPIO = 3
+# O esperado na UF compara o município com os da mesma UF: com poucos municípios, o
+# intercepto da UF é quase a média deles e a diferença não diz nada (o DF tem um só; na
+# rede estadual dos anos iniciais, PE tem dois). Abaixo disso, o esperado fica nulo.
+MINIMO_MUNICIPIOS_ESPERADO = 10
 # Comparações de matrículas começam no primeiro Censo com aulas presenciais. Em 2021 a
 # educação infantil (sobretudo a privada) ainda estava no fundo da queda da pandemia:
 # de 2021 para 2022 ela cresceu 30% na rede privada de PE, e contar a partir de 2021
@@ -433,6 +437,7 @@ def _esperado_na_uf(linhas: list[dict]) -> dict | None:
     for linha in linhas:
         if linha["pib_per_capita"] and linha["pib_per_capita"] > 0:
             grupos[linha["uf"]].append(linha)
+    grupos = {uf: g for uf, g in grupos.items() if len(g) >= MINIMO_MUNICIPIOS_ESPERADO}
     medias = {
         uf: (
             sum(math.log(m["pib_per_capita"]) for m in grupo) / len(grupo),
@@ -461,6 +466,7 @@ def _esperado_na_uf(linhas: list[dict]) -> dict | None:
     return {
         "inclinacao": round(inclinacao, 4),
         "n": sum(len(g) for g in grupos.values()),
+        "minimo_por_uf": MINIMO_MUNICIPIOS_ESPERADO,
         "descricao": "IDEB = intercepto da UF + inclinacao × ln(PIB per capita); compara com municípios de mesma riqueza na mesma UF",
     }
 
@@ -582,6 +588,16 @@ def ficha_municipio(codigo: int) -> dict:
         },
         "series": {
             "ideb": serie_ideb,
+            # IDEB oficial da UF e do Brasil, todas as redes, para comparar a evolução.
+            "ideb_referencia": [
+                {"abrangencia": abrangencia, "etapa": etapa, "rede": rede, "ano": ano, "ideb": _numero(valor)}
+                for abrangencia, etapa, rede, ano, valor in IdebOficial.objects.filter(ideb__isnull=False)
+                .filter(
+                    Q(abrangencia=AbrangenciaIdeb.BRASIL) | Q(abrangencia=AbrangenciaIdeb.UF, uf=municipio.uf)
+                )
+                .order_by("abrangencia", "etapa", "rede", "ano")
+                .values_list("abrangencia", "etapa", "rede", "ano", "ideb")
+            ],
             "censo": totais_censo(rede=Rede.TOTAL, municipio=codigo),
             "populacao": list(
                 PopulacaoMunicipio.objects.filter(municipio=municipio)

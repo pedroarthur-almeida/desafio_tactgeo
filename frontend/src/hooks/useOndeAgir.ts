@@ -107,9 +107,9 @@ export function reunirAlertas(linhas: LinhaMunicipio[], contexto: Contexto): Lin
     .sort((a, b) => b.total - a.total || b.pontuacao - a.pontuacao || (b.municipio.alunos ?? 0) - (a.municipio.alunos ?? 0));
 }
 
-export function useOndeAgir(filtros: Filtros) {
-  const tabela = useTabela(filtros);
-  const trajetoria = useTrajetoria(filtros);
+export function useOndeAgir(filtros: Filtros, ativo = true) {
+  const tabela = useTabela(filtros, ativo);
+  const trajetoria = useTrajetoria(filtros, ativo);
   const recorrentes = useMemo(
     () => new Set((trajetoria.data?.municipios ?? []).filter((l) => l.recorrente).map((l) => l.municipio)),
     [trajetoria.data],
