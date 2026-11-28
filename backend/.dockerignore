@@ -1,0 +1,9 @@
+# Fora da imagem: caches, ambiente local e arquivos gerados.
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+staticfiles/
+.env

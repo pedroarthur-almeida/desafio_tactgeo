@@ -117,11 +117,11 @@ junto com cada parte, e não no final. O que aconteceu em cada uma está no
 
 | Diferencial | Onde |
 |---|---|
-| Docker | Banco e dashboard em containers; backend em construção |
+| Docker | Banco, API, dashboard e agendador em containers ([ADR 013](decisoes/013-docker-e-atualizacao-automatica.md)); imagem montada e testada no CI |
 | Testes automatizados | Backend: modelagem, segurança, ETL e API. Dashboard: textos, cálculos e interação da aba Explorar (Vitest e Testing Library) |
 | Documentação da API | Swagger em `/api/docs/`, com o esquema validado no CI |
 | Logs do processo de ingestão | Tabela `ExecucaoIngestao` e `logs/ingestao.log` |
-| Atualização automática dos dados | em construção |
+| Atualização automática dos dados | Serviço `agendador`: `ingerir --todas --atualizar-arquivos` uma vez por mês; fontes sem mudança são puladas pelo hash |
 
 ### Entrega
 

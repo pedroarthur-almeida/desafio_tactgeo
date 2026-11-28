@@ -1,6 +1,6 @@
-# Serviços da aplicação: banco de dados e dashboard em modo de desenvolvimento.
-# O backend ainda roda na máquina; vai para um container na etapa 7
-# (ver docs/planejamento.md).
+# Serviços da aplicação em modo de desenvolvimento: banco, API, dashboard e o
+# agendador da atualização dos dados. `docker compose up -d --wait` sobe tudo.
+# Ver docs/decisoes/013-docker-e-atualizacao-automatica.md.
 
 services:
   db:
@@ -25,16 +25,52 @@ services:
       timeout: 5s
       retries: 10
 
+  # API (Django). Ao subir, aplica as migrations e cria a tabela de cache; o código
+  # fica montado no container, e o servidor recarrega ao editar um arquivo.
+  backend:
+    build: ./backend
+    image: indicadores-backend
+    container_name: indicadores-backend
+    restart: unless-stopped
+    command: >
+      sh -c "python manage.py migrate --noinput
+      && python manage.py createcachetable
+      && exec python manage.py runserver 0.0.0.0:8000"
+    env_file: .env
+    environment: &ambiente-do-backend
+      # Valores do container, que prevalecem sobre os do .env (feito para rodar na máquina).
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      DATA_DIR: /app/data
+      LOG_DIR: /app/logs
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app/backend
+      # Arquivos baixados das fontes (cerca de 750 MB): num volume, baixados uma vez só.
+      - dados:/app/data
+      # Logs do ETL (ingestao.log): num volume, para funcionar com qualquer usuário
+      # da máquina. Para ler: docker compose exec backend tail -n 50 /app/logs/ingestao.log
+      - logs:/app/logs
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/ufs/')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
   # Dashboard (React + Vite) em modo de desenvolvimento. O node_modules fica num
-  # volume do Docker, fora da pasta do projeto. As chamadas a /api são repassadas
-  # ao backend (API_ALVO), que roda na máquina: `manage.py runserver 0.0.0.0:8000`.
+  # volume do Docker, fora da pasta do projeto. As chamadas a /api vão para o backend.
   frontend:
     image: node:26-alpine
     container_name: indicadores-frontend
     working_dir: /app
     command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
     environment:
-      API_ALVO: ${API_ALVO:-http://host.docker.internal:8000}
+      API_ALVO: ${API_ALVO:-http://backend:8000}
       # Na pasta montada do Windows, a detecção de mudanças precisa de varredura.
       VITE_VARREDURA: "1"
     ports:
@@ -42,9 +78,37 @@ services:
     volumes:
       - ./frontend:/app
       - node_modules:/app/node_modules
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5173/"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  # Atualização dos dados uma vez por mês (dia e hora em INGESTAO_DIA e INGESTAO_HORA).
+  # Mesma imagem do backend; espera a API subir para não aplicar migrations ao mesmo tempo.
+  agendador:
+    image: indicadores-backend
+    container_name: indicadores-agendador
+    restart: unless-stopped
+    command: >
+      sh -c "exec python manage.py agendar_ingestao
+      --dia $${INGESTAO_DIA:-1} --hora $${INGESTAO_HORA:-3}"
+    env_file: .env
+    environment: *ambiente-do-backend
+    volumes:
+      - ./backend:/app/backend
+      - dados:/app/data
+      - logs:/app/logs
+    depends_on:
+      backend:
+        condition: service_healthy
 
 volumes:
   pgdata:
+  dados:
+  logs:
   node_modules:
