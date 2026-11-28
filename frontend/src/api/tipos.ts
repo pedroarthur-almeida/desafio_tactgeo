@@ -117,3 +117,47 @@ export interface Trajetoria {
   parametros: { rede: Rede; uf: string | null; edicoes: number[]; perda_relevante: number; minimo_de_perdas: number };
   municipios: LinhaTrajetoria[];
 }
+
+export interface PontoMatriculas {
+  ano: number;
+  infantil: number;
+  fundamental: number;
+  medio: number;
+  eja: number;
+  profissional: number;
+  escolas: number;
+  docentes: number;
+  regular_publica: number;
+  regular_privada: number;
+}
+
+export interface Porte {
+  porte: string;
+  rotulo: string;
+  municipios: number;
+  publica_inicial: number;
+  publica_final: number;
+  privada_inicial: number;
+  privada_final: number;
+  variacao_publica: number | null;
+  variacao_privada: number | null;
+  participacao_privada: number | null;
+}
+
+export interface MatriculasMunicipio {
+  municipio: number;
+  municipio_nome: string;
+  populacao: number;
+  porte: string;
+  publica_inicial: number;
+  publica_final: number;
+  variacao_publica: number | null;
+}
+
+export interface EvolucaoMatriculas {
+  parametros: { uf: string | null; ano_inicial: number; ano_final: number; ano_populacao_porte: number };
+  serie: PontoMatriculas[];
+  brasil: Pick<PontoMatriculas, "ano" | "regular_publica" | "regular_privada">[];
+  portes: Porte[];
+  municipios: MatriculasMunicipio[];
+}

@@ -19,7 +19,7 @@ function pontosDeAtencao(m: LinhaMunicipio): string[] {
   if (m.alunos && m.alunos_sem_internet !== null && m.alunos_sem_internet / m.alunos >= 0.8)
     alertas.push(`${numero((m.alunos_sem_internet / m.alunos) * 100)}% dos alunos da rede estudam em escolas sem internet.`);
   if (m.variacao_matriculas_regulares !== null && m.variacao_matriculas_regulares <= -10)
-    alertas.push(`As matrículas do ensino regular caíram ${numero(Math.abs(m.variacao_matriculas_regulares))}% desde 2021.`);
+    alertas.push(`As matrículas do ensino regular caíram ${numero(Math.abs(m.variacao_matriculas_regulares))}% desde 2022.`);
   return alertas;
 }
 

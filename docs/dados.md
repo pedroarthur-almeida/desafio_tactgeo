@@ -287,6 +287,18 @@ Correlações são apresentadas como associação, não como causa.
 - Docentes: a soma por município conta vínculos, não pessoas.
 - Matrículas: atribuídas ao município da escola, não ao de residência do
   aluno.
+- População entre anos: as estimativas do IBGE de 2024 em diante foram
+  recalibradas pelo Censo 2022. De 2022 a 2025, Pernambuco "cresceria" 5,6%,
+  o que não é crescimento real. A população só é usada como porte do
+  município (Censo 2022), nunca como variação.
+- Matrículas desde 2021: em 2021 a educação infantil ainda estava no fundo da
+  queda da pandemia. Na rede privada de PE, ela cresceu 30% só de 2021 para
+  2022. As comparações de matrículas começam em 2022, o primeiro Censo com
+  aulas presenciais.
+- Educação profissional: o técnico integrado ao médio é contado nas duas
+  etapas. Somar as etapas com a profissional conta o mesmo aluno duas vezes
+  (64 mil em PE, 2025). As comparações por etapa usam infantil, fundamental,
+  médio e EJA.
 - PIB per capita: calculado com a população do mesmo ano. Sem estimativa
   populacional para 2023, o mais recente é o de 2022.
 
@@ -319,6 +331,7 @@ Indicadores derivados do cruzamento de fontes:
 | Comparação com pares | Como o município está diante de municípios parecidos? | Posição entre municípios da mesma UF e de porte parecido |
 | Distância da meta | Quem estava longe da meta de 2021 e quanto avançou depois? | Meta de 2021 × IDEB de 2021, 2023 e 2025 |
 | Queda de matrículas | Onde as matrículas mais caíram de 2021 a 2025, e em qual rede? | Variação percentual por município e rede |
+| Matrículas por etapa, rede e porte | De onde vem a variação das matrículas, que rede ganha alunos e em que tamanho de município? | Cascata por etapa (sem a profissional), ensino regular da rede pública e da privada com base 100, e contribuição de cada rede por porte, em % do total do porte no primeiro ano |
 | Variação atípica | Que resultados mudaram muito de uma edição para outra? | Variação de 2 pontos ou mais entre edições, sinalizada sem juízo de valor |
 
 Cada insight exibe o método de cálculo e as limitações ("associação, não

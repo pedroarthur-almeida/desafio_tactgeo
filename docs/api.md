@@ -54,6 +54,7 @@ Consultas que cruzam fontes, usadas pelo dashboard.
 | `indicadores/municipios/` | Uma linha por município com IDEB, nota e aprovação, variação, meta de 2021, IDEB das três etapas, população, PIB per capita, infraestrutura, alunos em escolas sem internet, variação das matrículas do ensino regular, municípios parecidos com IDEB maior e o IDEB esperado pela riqueza (no país e na UF) | `ano`, `etapa`, `rede`, `uf` |
 | `indicadores/desigualdade/` | Por edição do IDEB: 10º percentil, mediana, 90º percentil e amplitude entre os municípios do recorte e do Brasil; com `uf`, a série de cada município | `etapa`, `rede`, `uf` |
 | `indicadores/trajetoria/` | Por edição, a posição (0 a 100) de cada município entre todos do país nos anos iniciais e nos anos finais; `recorrente` marca quem perdeu 20 posições ou mais em 3 das 4 últimas edições | `rede`, `uf` |
+| `indicadores/matriculas/` | Série do Censo Escolar de 2022 até `ano`: matrículas por etapa (todas as redes), ensino regular da rede pública e da privada (recorte e Brasil), escolas e docentes; variação do ensino regular por porte do município; com `uf`, a variação da rede pública em cada município | `uf`, `ano` |
 | `indicadores/municipios/{codigo}/` | Ficha do município: resumo, séries históricas e comparação com a UF e o Brasil | |
 
 ### ETL

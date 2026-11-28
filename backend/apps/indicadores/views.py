@@ -9,7 +9,14 @@ from rest_framework.views import APIView
 from apps.educacao.choices import Etapa, Rede
 from apps.educacao.selectors import edicao_mais_recente_do_ideb
 
-from .selectors import desigualdade, ficha_municipio, resumo, tabela_municipios, trajetoria_entre_etapas
+from .selectors import (
+    desigualdade,
+    evolucao_matriculas,
+    ficha_municipio,
+    resumo,
+    tabela_municipios,
+    trajetoria_entre_etapas,
+)
 
 
 class ParametrosResumo(serializers.Serializer):
@@ -139,6 +146,38 @@ class TrajetoriaView(APIView):
             return Response(trajetoria_entre_etapas(**parametros.validated_data))
         except ObjectDoesNotExist as erro:
             raise NotFound("UF não encontrada.") from erro
+
+
+class ParametrosMatriculas(serializers.Serializer):
+    uf = serializers.RegexField(r"^[A-Za-z]{2}$", required=False, help_text="Sigla da UF (vazio = Brasil)")
+    ano = serializers.IntegerField(
+        required=False,
+        min_value=2000,
+        max_value=2100,
+        help_text="Último ano da série (padrão: Censo mais recente)",
+    )
+
+
+class MatriculasView(APIView):
+    @extend_schema(
+        operation_id="indicadores_matriculas",
+        summary="Evolução das matrículas por etapa, por rede e por porte do município",
+        description=(
+            "Série do Censo Escolar de 2022 (primeiro ano com aulas presenciais) até `ano`: matrículas por etapa (todas as "
+            "redes), ensino regular (infantil, fundamental e médio) da rede pública e da privada no recorte e "
+            "no Brasil, escolas e docentes. `portes` compara o primeiro e o último ano por porte do município "
+            "(população do Censo Demográfico). Com `uf`, inclui a variação da rede pública em cada município."
+        ),
+        parameters=[ParametrosMatriculas],
+        responses={200: OpenApiTypes.OBJECT},
+    )
+    def get(self, request):
+        parametros = ParametrosMatriculas(data=request.query_params)
+        parametros.is_valid(raise_exception=True)
+        try:
+            return Response(evolucao_matriculas(**parametros.validated_data))
+        except ObjectDoesNotExist as erro:
+            raise NotFound("UF ou ano sem dados do Censo Escolar.") from erro
 
 
 class FichaMunicipioView(APIView):

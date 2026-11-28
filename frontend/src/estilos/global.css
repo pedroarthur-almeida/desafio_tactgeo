@@ -22,6 +22,11 @@
   --papel-fundo: radial-gradient(110% 60% at 50% 118%, rgba(232, 149, 31, 0.16), rgba(232, 149, 31, 0.05) 45%, transparent 70%),
     linear-gradient(180deg, #f8f5ef 0%, #efe8dc 100%);
   --faixa-alt: #f0ece4;
+  /* Redes e variação (divergente da identidade, sem vermelho e verde). */
+  --rede-publica: #2b6cd4;
+  --rede-privada: #16a08f;
+  --ganho: #2b5fb5;
+  --perda: #b8561c;
 
   /* Abertura e barra lateral: sempre noturnas. */
   --noite: #0b1220;
@@ -70,6 +75,10 @@
   --papel-fundo: radial-gradient(110% 60% at 50% 118%, rgba(242, 164, 58, 0.12), transparent 65%),
     linear-gradient(180deg, #151b25 0%, #121821 100%);
   --faixa-alt: #10141b;
+  --rede-publica: #4a8be8;
+  --rede-privada: #1fa996;
+  --ganho: #7ea6e0;
+  --perda: #e0a476;
 }
 
 * {
@@ -727,6 +736,40 @@ main {
 .grafico.escondido .ponto {
   opacity: 0;
   transform: translateY(6px);
+}
+.legenda-grafico {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 12px;
+  font-size: 12.5px;
+  color: var(--texto-2);
+}
+.legenda-grafico span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.legenda-grafico i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.legenda-grafico i.losango {
+  width: 9px;
+  height: 9px;
+  border-radius: 1px;
+  background: var(--texto);
+  transform: rotate(45deg);
+}
+.lista-titulo {
+  margin-top: 16px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--texto-2);
+}
+.lista-titulo + .chips {
+  margin-top: 8px;
 }
 .chips {
   display: flex;

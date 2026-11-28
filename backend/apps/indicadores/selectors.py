@@ -29,6 +29,11 @@ FAIXA_POPULACAO_PARES = 2.0
 FAIXA_PIB_PARES = 1.5
 VANTAGEM_MINIMA_PARES = 0.5
 PARES_POR_MUNICIPIO = 3
+# Comparações de matrículas começam no primeiro Censo com aulas presenciais. Em 2021 a
+# educação infantil (sobretudo a privada) ainda estava no fundo da queda da pandemia:
+# de 2021 para 2022 ela cresceu 30% na rede privada de PE, e contar a partir de 2021
+# faria a volta parecer tendência.
+ANO_BASE_MATRICULAS = 2022
 DEPENDENCIAS_DA_REDE = {
     Rede.PUBLICA: (Dependencia.FEDERAL, Dependencia.ESTADUAL, Dependencia.MUNICIPAL),
     Rede.FEDERAL: (Dependencia.FEDERAL,),
@@ -298,7 +303,7 @@ def _calcular_tabela(ano: int, etapa: str, rede: str) -> dict:
     )
 
     # Censo do mesmo ano do IDEB (ou o mais recente anterior a ele).
-    anos_censo = sorted(ResumoCensoMunicipio.objects.values_list("ano", flat=True).distinct())
+    anos_censo = list(ResumoCensoMunicipio.objects.order_by("ano").values_list("ano", flat=True).distinct())
     ano_censo = max((a for a in anos_censo if a <= ano), default=None)
     censo = {
         r["municipio_id"]: r
@@ -310,7 +315,7 @@ def _calcular_tabela(ano: int, etapa: str, rede: str) -> dict:
 
     # Matrículas do ensino regular (infantil, fundamental e médio, todas as redes): a EJA
     # oscila muito entre anos e distorceria a tendência (ver docs/dados.md).
-    censo_inicial = anos_censo[0] if anos_censo else None
+    censo_inicial = next((a for a in anos_censo if a >= ANO_BASE_MATRICULAS), None)
     regulares = defaultdict(dict)
     for r in ResumoCensoMunicipio.objects.filter(rede=Rede.TOTAL, ano__in=[censo_inicial, ano_censo]).values(
         "municipio_id", "ano", "matriculas_infantil", "matriculas_fundamental", "matriculas_medio"
@@ -370,7 +375,7 @@ def _calcular_tabela(ano: int, etapa: str, rede: str) -> dict:
             "alunos": alunos["alunos"] if alunos else None,
             "alunos_sem_internet": alunos["sem_internet"] if alunos else None,
             "variacao_matriculas_regulares": _variacao_percentual(reg.get(ano_censo), reg.get(censo_inicial))
-            if censo_inicial != ano_censo
+            if censo_inicial and ano_censo and censo_inicial < ano_censo
             else None,
         }
         linhas.append(linha)
@@ -399,7 +404,9 @@ def _calcular_tabela(ano: int, etapa: str, rede: str) -> dict:
             "ano_pib_per_capita": ano_pib,
             "ano_censo": ano_censo,
             "ano_censo_inicial": censo_inicial,
-            "nota_quartil_inferior": round(nota_quartil_inferior, 3) if nota_quartil_inferior is not None else None,
+            "nota_quartil_inferior": round(nota_quartil_inferior, 3)
+            if nota_quartil_inferior is not None
+            else None,
             "rendimento_quase_total": RENDIMENTO_QUASE_TOTAL,
         },
         "modelo": (
@@ -682,6 +689,164 @@ def trajetoria_entre_etapas(*, rede: str, uf: str | None = None) -> dict:
             "minimo_de_perdas": MINIMO_DE_PERDAS,
         },
         "municipios": linhas,
+    }
+    cache.set(chave, dados)
+    return dados
+
+
+# ---------------------------------------------------------------------------
+# Evolução das matrículas
+# ---------------------------------------------------------------------------
+
+# Porte pela população do Censo Demográfico (limite superior, exclusivo).
+PORTES = (
+    ("ate_10_mil", "Até 10 mil habitantes", 10_000),
+    ("10_a_20_mil", "10 a 20 mil", 20_000),
+    ("20_a_50_mil", "20 a 50 mil", 50_000),
+    ("50_a_100_mil", "50 a 100 mil", 100_000),
+    ("100_a_500_mil", "100 a 500 mil", 500_000),
+    ("500_mil_ou_mais", "500 mil ou mais", None),
+)
+ETAPAS_DO_CENSO = ("infantil", "fundamental", "medio", "eja", "profissional")
+
+
+def _porte(populacao: int) -> str:
+    return next(chave for chave, _, limite in PORTES if limite is None or populacao < limite)
+
+
+def _regular(r: dict) -> int:
+    return (r["matriculas_infantil"] or 0) + (r["matriculas_fundamental"] or 0) + (r["matriculas_medio"] or 0)
+
+
+def evolucao_matriculas(*, uf: str | None = None, ano: int | None = None) -> dict:
+    """
+    Matrículas do Censo Escolar de ANO_BASE_MATRICULAS até `ano`: série por etapa
+    (todas as redes), ensino regular da rede pública e da privada (recorte e Brasil),
+    escolas e docentes, e a variação do ensino regular por porte do município.
+
+    A população entra só como porte. As estimativas do IBGE posteriores ao Censo 2022
+    foram recalibradas, e a diferença entre elas e o Censo não é crescimento real.
+    """
+    anos = list(
+        ResumoCensoMunicipio.objects.filter(ano__gte=ANO_BASE_MATRICULAS)
+        .order_by("ano")
+        .values_list("ano", flat=True)
+        .distinct()
+    )
+    if ano is not None:
+        anos = [a for a in anos if a <= ano]
+    if not anos:
+        raise ResumoCensoMunicipio.DoesNotExist("Sem Censo Escolar até o ano pedido.")
+    inicial, final = anos[0], anos[-1]
+
+    chave = f"matriculas:{uf or ''}:{final}"
+    if (dados := cache.get(chave)) is not None:
+        return dados
+
+    if uf:
+        UF.objects.get(sigla=uf.upper())  # 404 se a UF não existir
+
+    campos = ("municipio_id", "municipio__uf__sigla", "ano", "rede", "escolas", "docentes") + tuple(
+        f"matriculas_{e}" for e in ETAPAS_DO_CENSO
+    )
+    linhas = ResumoCensoMunicipio.objects.filter(
+        ano__in=anos, rede__in=[Rede.TOTAL, Rede.PUBLICA, Rede.PRIVADA]
+    ).values(*campos)
+
+    vazia = {"escolas": 0, "docentes": 0, "regular_publica": 0, "regular_privada": 0}
+    vazia.update(dict.fromkeys(ETAPAS_DO_CENSO, 0))
+    serie = {a: dict(vazia) for a in anos}
+    brasil = {a: {"regular_publica": 0, "regular_privada": 0} for a in anos}
+    por_municipio = defaultdict(lambda: defaultdict(int))  # (municipio, rede, ano) -> regular
+
+    for r in linhas:
+        no_recorte = not uf or r["municipio__uf__sigla"] == uf.upper()
+        ponto = serie[r["ano"]]
+        if r["rede"] == Rede.TOTAL:
+            if no_recorte:
+                for etapa in ETAPAS_DO_CENSO:
+                    ponto[etapa] += r[f"matriculas_{etapa}"] or 0
+                ponto["escolas"] += r["escolas"]
+                ponto["docentes"] += r["docentes"] or 0
+            continue
+        campo = "regular_publica" if r["rede"] == Rede.PUBLICA else "regular_privada"
+        brasil[r["ano"]][campo] += _regular(r)
+        if no_recorte:
+            ponto[campo] += _regular(r)
+            if r["ano"] in (inicial, final):
+                por_municipio[r["municipio_id"]][(campo, r["ano"])] += _regular(r)
+
+    # Porte: população do Censo Demográfico mais recente.
+    ano_censo_pop = PopulacaoMunicipio.objects.filter(fonte="CENSO").aggregate(ano=Max("ano"))["ano"]
+    municipios = Municipio.objects.filter(codigo__in=por_municipio.keys())
+    populacao = dict(
+        PopulacaoMunicipio.objects.filter(ano=ano_censo_pop, municipio__in=municipios).values_list(
+            "municipio_id", "populacao"
+        )
+    )
+    nomes = dict(municipios.values_list("codigo", "nome"))
+
+    grupos = {c: defaultdict(int) for c, _, _ in PORTES}
+    lista = []
+    for codigo, valores in por_municipio.items():
+        pop = populacao.get(codigo)
+        if not pop:
+            continue
+        porte = _porte(pop)
+        grupo = grupos[porte]
+        grupo["municipios"] += 1
+        for (campo, a), v in valores.items():
+            grupo[f"{campo}:{a}"] += v
+        lista.append(
+            {
+                "municipio": codigo,
+                "municipio_nome": nomes[codigo],
+                "populacao": pop,
+                "porte": porte,
+                "publica_inicial": valores[("regular_publica", inicial)],
+                "publica_final": valores[("regular_publica", final)],
+                "variacao_publica": _variacao_percentual(
+                    valores[("regular_publica", final)], valores[("regular_publica", inicial)]
+                ),
+            }
+        )
+
+    portes = []
+    for chave_porte, rotulo, _ in PORTES:
+        g = grupos[chave_porte]
+        if not g["municipios"]:
+            continue
+        pub = (g[f"regular_publica:{inicial}"], g[f"regular_publica:{final}"])
+        pri = (g[f"regular_privada:{inicial}"], g[f"regular_privada:{final}"])
+        portes.append(
+            {
+                "porte": chave_porte,
+                "rotulo": rotulo,
+                "municipios": g["municipios"],
+                "publica_inicial": pub[0],
+                "publica_final": pub[1],
+                "privada_inicial": pri[0],
+                "privada_final": pri[1],
+                "variacao_publica": _variacao_percentual(pub[1], pub[0]),
+                "variacao_privada": _variacao_percentual(pri[1], pri[0]),
+                "participacao_privada": round(100 * pri[1] / (pub[1] + pri[1]), 1)
+                if pub[1] + pri[1]
+                else None,
+            }
+        )
+
+    dados = {
+        "parametros": {
+            "uf": uf.upper() if uf else None,
+            "ano_inicial": inicial,
+            "ano_final": final,
+            "ano_populacao_porte": ano_censo_pop,
+        },
+        "serie": [{"ano": a, **serie[a]} for a in anos],
+        "brasil": [{"ano": a, **brasil[a]} for a in anos],
+        "portes": portes,
+        # Só com UF: no Brasil seriam 5.570 linhas que o painel não usa.
+        "municipios": sorted(lista, key=lambda m: m["municipio_nome"]) if uf else [],
     }
     cache.set(chave, dados)
     return dados

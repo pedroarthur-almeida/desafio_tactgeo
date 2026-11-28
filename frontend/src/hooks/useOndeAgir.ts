@@ -66,8 +66,8 @@ export const ALERTAS: Alerta[] = [
   {
     chave: "matriculas",
     titulo: "Matrículas em queda",
-    unidade: "desde 2021",
-    criterio: "Matrículas do ensino regular 10% ou mais abaixo das de 2021",
+    unidade: "desde 2022",
+    criterio: "Matrículas do ensino regular 10% ou mais abaixo das de 2022",
     avaliar: (l) => {
       const v = l.variacao_matriculas_regulares;
       return v !== null && v <= -10 ? { texto: `${comSinal(v, 0)}%`, gravidade: limitar((-v - 10) / 20) } : null;

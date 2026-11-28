@@ -51,3 +51,30 @@ export function regressao(x: number[], y: number[]): { inclinacao: number; inter
   const inclinacao = sxy / sxx;
   return { inclinacao, intercepto: my - inclinacao * mx, r: sxy / Math.sqrt(sxx * syy) };
 }
+
+/** Variação absoluta com sinal, em mil ou mi: +65,6 mil, −1,2 mi. */
+export function deltaAbreviado(valor: number): string {
+  const absoluto = Math.abs(valor);
+  const sinal = valor > 0 ? "+" : valor < 0 ? "−" : "";
+  if (absoluto >= 1e6) return `${sinal}${numero(absoluto / 1e6, 2)} mi`;
+  if (absoluto >= 1e3) return `${sinal}${numero(absoluto / 1e3, absoluto >= 1e5 ? 0 : 1)} mil`;
+  return `${sinal}${numero(absoluto)}`;
+}
+
+/** Marcas "redondas" do eixo (1, 2 ou 5 × 10^n) que cobrem o intervalo. */
+export function marcasDoEixo(minimo: number, maximo: number, quantas = 5): number[] {
+  const amplitude = maximo - minimo || Math.abs(maximo) || 1;
+  const bruto = amplitude / quantas;
+  const potencia = 10 ** Math.floor(Math.log10(bruto));
+  const passo = [1, 2, 5, 10].map((m) => m * potencia).find((p) => p >= bruto)!;
+  const marcas: number[] = [];
+  for (let v = Math.floor(minimo / passo) * passo; v <= maximo + passo * 1e-9; v += passo) marcas.push(Math.round(v / passo) * passo);
+  if (marcas[marcas.length - 1]! < maximo) marcas.push(marcas[marcas.length - 1]! + passo);
+  return marcas;
+}
+
+/** Variação percentual com sinal; uma casa abaixo de 10% (+9,5%), nenhuma acima (+22%). */
+export function percentualComSinal(valor: number | null | undefined): string {
+  if (valor === null || valor === undefined) return "—";
+  return `${comSinal(valor, Math.abs(valor) < 10 ? 1 : 0)}%`;
+}

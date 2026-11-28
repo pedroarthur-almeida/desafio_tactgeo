@@ -222,3 +222,50 @@ Para conferir o layout de celular, as capturas automáticas não serviam: a
 janela do navegador sem interface não fica mais estreita que 492 px. Passei a
 testar a página dentro de um quadro de 390 px.
 
+
+## Dashboard: Diagnóstico e Onde agir
+
+O Diagnóstico separa o IDEB em nota e aprovação. Em Pernambuco, 93% das
+diferenças entre municípios vêm da nota: a aprovação mediana já passa de
+98,5%. A ideia de mostrar a perda de posição dos anos iniciais para os finais
+não se confirmou em PE (114 de 185 municípios ganham posição, e parte disso é
+regressão à média). A análise completa só aparece quando há perda recorrente,
+como em MG; em PE fica uma nota curta.
+
+A primeira versão do Onde agir repetia gráficos do Panorama e do Diagnóstico.
+Virou uma tabela de alertas por município, ordenada por quantos alertas cada
+um acumula e pela gravidade de cada alerta.
+
+## Dashboard: Demografia e escola
+
+A primeira ideia era cruzar a variação da população com a das matrículas. Ao
+conferir os dados, a população de Pernambuco cresceria 5,6% de 2022 a 2025,
+o que não é real: as estimativas posteriores ao Censo foram recalibradas.
+A população ficou só como porte do município.
+
+Somar as etapas do Censo também enganava: a educação profissional inclui o
+técnico integrado, que já está no ensino médio. A cascata usa infantil,
+fundamental, médio e EJA.
+
+A primeira versão comparava 2021 com 2025. Em 2021 a educação infantil ainda
+estava no fundo da queda da pandemia: na rede privada de PE, ela cresceu 30%
+de 2021 para 2022. Contando a partir de 2021, a "troca de rede" nas cidades
+grandes aparecia também no Brasil; a partir de 2022, ela some no Brasil e se
+mantém em PE. A série passou a começar em 2022, inclusive no alerta de queda
+de matrículas do Onde agir.
+
+Os achados em Pernambuco, de 2022 a 2025:
+
+- o ensino regular ficou estável (−0,6%): a educação infantil ganhou 9,5% e
+  o fundamental perdeu 3,3%; a EJA perdeu 18%;
+- a rede pública perdeu 1,8% e a privada ganhou 3,3%;
+- em Recife e Jaboatão, a privada ganhou mais alunos do que a pública perdeu;
+  nos municípios de até 10 mil habitantes, a pública perdeu 4,4% e a privada,
+  com 2,6% dos alunos, praticamente não mudou.
+
+Os títulos só afirmam uma diferença quando ela passa de 1 ponto percentual;
+no Brasil, municípios pequenos e grandes perdem matrículas em ritmo parecido,
+e o painel diz isso.
+
+A página não espera a tabela por município, que no recorte do Brasil leva
+alguns segundos e só alimenta o painel lateral.

@@ -220,3 +220,50 @@ def test_trajetoria_entre_etapas(cliente, base_da_api):
     assert (recife["recorrente"], recife["perdas_recentes"]) == (False, 0)
     assert dados["parametros"]["minimo_de_perdas"] == 3
     assert cliente.get("/api/v1/indicadores/trajetoria/", {"uf": "XX"}).status_code == 404
+
+
+def test_evolucao_das_matriculas(cliente, base_da_api):
+    from apps.educacao.models import ResumoCensoMunicipio
+
+    censo = ResumoCensoMunicipio.objects.filter(municipio__nome="Recife")
+    censo.filter(ano=2024, rede="PUBLICA").update(matriculas_fundamental=1000)
+    censo.filter(ano=2025, rede="PUBLICA").update(matriculas_fundamental=900)
+    censo.filter(ano=2024, rede="TOTAL").update(
+        matriculas_infantil=100, matriculas_fundamental=1000, matriculas_eja=50
+    )
+    censo.filter(ano=2025, rede="TOTAL").update(
+        matriculas_infantil=150, matriculas_fundamental=900, matriculas_eja=20
+    )
+    base = censo.get(ano=2025, rede="TOTAL")
+    for ano, infantil in ((2024, 100), (2025, 150)):
+        base.pk = None
+        base.ano, base.rede, base.matriculas_infantil, base.matriculas_fundamental = (
+            ano,
+            "PRIVADA",
+            infantil,
+            0,
+        )
+        base.save()
+
+    dados = cliente.get("/api/v1/indicadores/matriculas/", {"uf": "pe"}).json()
+    assert dados["parametros"]["ano_inicial"] == 2024
+    assert dados["parametros"]["ano_final"] == 2025
+    inicio, fim = dados["serie"]
+    assert (inicio["infantil"], inicio["fundamental"], inicio["eja"]) == (100, 1000, 50)
+    assert (fim["infantil"], fim["fundamental"], fim["eja"]) == (150, 900, 20)
+    assert (fim["regular_publica"], fim["regular_privada"]) == (900, 150)
+    assert fim["escolas"] == 28  # Recife (20) e Olinda (8)
+
+    grande = next(p for p in dados["portes"] if p["porte"] == "500_mil_ou_mais")
+    assert (grande["variacao_publica"], grande["variacao_privada"]) == (-10.0, 50.0)
+    assert grande["participacao_privada"] == 14.3
+    recife_linha = next(m for m in dados["municipios"] if m["municipio_nome"] == "Recife")
+    assert recife_linha["variacao_publica"] == -10.0
+
+    # Sem UF, a lista por município fica vazia; o ano corta a série.
+    brasil = cliente.get("/api/v1/indicadores/matriculas/", {"ano": 2024}).json()
+    assert [p["ano"] for p in brasil["serie"]] == [2024]
+    assert brasil["municipios"] == []
+
+    assert cliente.get("/api/v1/indicadores/matriculas/", {"uf": "XX"}).status_code == 404
+    assert cliente.get("/api/v1/indicadores/matriculas/", {"ano": 2010}).status_code == 404

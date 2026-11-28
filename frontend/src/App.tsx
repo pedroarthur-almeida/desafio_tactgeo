@@ -2,6 +2,7 @@ import { Route, Routes } from "react-router";
 
 import { BarraLateral, TopoMovel } from "./componentes/BarraLateral";
 import { ProvedorDica } from "./componentes/Dica";
+import { Demografia } from "./paginas/Demografia";
 import { Diagnostico } from "./paginas/Diagnostico";
 import { EmConstrucao } from "./paginas/EmConstrucao";
 import { OndeAgir } from "./paginas/OndeAgir";
@@ -21,7 +22,7 @@ export function App() {
               <Route index element={<Panorama />} />
               <Route path="diagnostico" element={<Diagnostico />} />
               <Route path="onde-agir" element={<OndeAgir />} />
-              <Route path="demografia" element={<EmConstrucao titulo="Demografia e escola" />} />
+              <Route path="demografia" element={<Demografia />} />
               <Route path="explorar" element={<EmConstrucao titulo="Explorar" />} />
               <Route path="*" element={<EmConstrucao titulo="Página não encontrada" />} />
             </Routes>
