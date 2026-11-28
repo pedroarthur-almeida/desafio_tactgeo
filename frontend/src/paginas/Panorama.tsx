@@ -10,62 +10,13 @@ import { concentracao, relacaoRendaIdeb } from "../componentes/graficos/calculos
 import { Concentracao } from "../componentes/graficos/Concentracao";
 import { Distribuicao } from "../componentes/graficos/Distribuicao";
 import { RendaIdeb } from "../componentes/graficos/RendaIdeb";
+import { Insight } from "../componentes/Insight";
+import { ListaMunicipios } from "../componentes/ListaMunicipios";
 import { PainelMunicipio } from "../componentes/PainelMunicipio";
 import { ETAPAS, REDES, useFiltros } from "../filtros";
 import { comSinal, numero } from "../util/formato";
-import { useNaTela } from "../util/ganchos";
 import { Abertura } from "./panorama/Abertura";
 import { comparadoAoBrasil, de, leituraDaRenda, manchete, tendenciaDaDistancia } from "./panorama/textos";
-
-function Insight({
-  numeroOrdem,
-  id,
-  tag,
-  titulo,
-  destaque,
-  legendaDestaque,
-  texto,
-  acao,
-  grafico,
-}: {
-  numeroOrdem: number;
-  id: string;
-  tag: string;
-  titulo: string;
-  destaque: React.ReactNode;
-  legendaDestaque: string;
-  texto: React.ReactNode;
-  acao: string;
-  grafico: (visivel: boolean) => { titulo: string; sub: string; corpo: React.ReactNode };
-}) {
-  const [ref, visivel] = useNaTela<HTMLDivElement>();
-  const g = grafico(visivel);
-  return (
-    <article className="insight" id={id}>
-      <div>
-        <div className="tag">
-          <span className="nr">{String(numeroOrdem).padStart(2, "0")}</span>
-          {tag}
-        </div>
-        <h3>{titulo}</h3>
-        <div className="destaque">
-          <span className="n num">{destaque}</span>
-          <span className="l">{legendaDestaque}</span>
-        </div>
-        <p>{texto}</p>
-        <div className="acao">
-          <span>Para quem decide</span>
-          {acao}
-        </div>
-      </div>
-      <div ref={ref} className={`grafico ${visivel ? "" : "escondido"}`}>
-        <div className="grafico-titulo">{g.titulo}</div>
-        <div className="grafico-sub">{g.sub}</div>
-        {g.corpo}
-      </div>
-    </article>
-  );
-}
 
 function Carregando() {
   return <div className="carregando" aria-busy="true" aria-label="Carregando o panorama" />;
@@ -195,7 +146,7 @@ export function Panorama() {
 
         {primeiraFaixa && faixaAtual && (
           <Insight
-            numeroOrdem={1}
+            ordem={1}
             id="insight-1"
             tag="Desigualdade"
             titulo={`A distância entre os melhores e os piores municípios ${tendencia} desde ${primeiraFaixa.ano}`}
@@ -231,7 +182,7 @@ export function Panorama() {
 
         {internet.metade > 0 && (
           <Insight
-            numeroOrdem={2}
+            ordem={2}
             id="insight-2"
             tag="Internet na escola"
             titulo={`Conectar as escolas de ${numero(internet.metade)} municípios alcança metade dos alunos sem internet`}
@@ -262,7 +213,14 @@ export function Panorama() {
               corpo: (
                 <>
                   <Concentracao dados={internet} desenhar={visivel} aoSelecionar={selecionar} />
-                  <ListaMunicipios linhas={internet.ordenadas.slice(0, internet.metade)} aoSelecionar={selecionar} />
+                  <ListaMunicipios
+                    itens={internet.ordenadas.slice(0, internet.metade).map((l) => ({
+                      municipio: l.municipio,
+                      municipio_nome: l.municipio_nome,
+                      detalhe: `${numero((l.alunos_sem_internet ?? 0) / 1000, 1)} mil`,
+                    }))}
+                    aoSelecionar={selecionar}
+                  />
                 </>
               ),
             })}
@@ -271,7 +229,7 @@ export function Panorama() {
 
         {renda.modelo && (
           <Insight
-            numeroOrdem={3}
+            ordem={3}
             id="insight-3"
             tag="Renda e escola"
             titulo={leituraDaRenda(nome, r)}
@@ -301,24 +259,5 @@ export function Panorama() {
 
       <PainelMunicipio municipio={linhaSelecionada} desigualdade={desigualdade.data} aoFechar={fechar} aoSelecionar={selecionar} />
     </>
-  );
-}
-
-function ListaMunicipios({ linhas, aoSelecionar }: { linhas: { municipio: number; municipio_nome: string; alunos_sem_internet: number | null }[]; aoSelecionar: (codigo: number) => void }) {
-  const [todos, setTodos] = useState(false);
-  const visiveis = todos ? linhas : linhas.slice(0, 8);
-  return (
-    <div className="chips">
-      {visiveis.map((l) => (
-        <button key={l.municipio} className="chip" onClick={() => aoSelecionar(l.municipio)}>
-          <b>{l.municipio_nome}</b> <span>{numero((l.alunos_sem_internet ?? 0) / 1000, 1)} mil</span>
-        </button>
-      ))}
-      {linhas.length > 8 && (
-        <button className="link-botao" onClick={() => setTodos(!todos)}>
-          {todos ? "Mostrar menos" : `Ver todos os ${linhas.length}`}
-        </button>
-      )}
-    </div>
   );
 }

@@ -71,7 +71,15 @@ export interface LinhaMunicipio {
 }
 
 export interface TabelaMunicipios {
-  parametros: { ano: number; etapa: Etapa; rede: Rede; ano_pib_per_capita: number | null; ano_censo: number | null };
+  parametros: {
+    ano: number;
+    etapa: Etapa;
+    rede: Rede;
+    ano_pib_per_capita: number | null;
+    ano_censo: number | null;
+    nota_quartil_inferior: number | null;
+    rendimento_quase_total: number;
+  };
   municipios: LinhaMunicipio[];
 }
 
@@ -91,3 +99,21 @@ export interface Desigualdade {
 }
 
 export type Contornos = FeatureCollection<Polygon | MultiPolygon, { codigo: number }>;
+
+export interface LinhaTrajetoria {
+  municipio: number;
+  municipio_nome: string;
+  uf: string;
+  ano: number;
+  posicao_anos_iniciais: number;
+  posicao_anos_finais: number;
+  diferencas: Record<string, number>;
+  perdas_recentes: number;
+  edicoes_recentes: number;
+  recorrente: boolean;
+}
+
+export interface Trajetoria {
+  parametros: { rede: Rede; uf: string | null; edicoes: number[]; perda_relevante: number; minimo_de_perdas: number };
+  municipios: LinhaTrajetoria[];
+}

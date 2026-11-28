@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import type { Filtros } from "../filtros";
 import { buscar } from "./cliente";
-import type { Contornos, Desigualdade, IdebOficial, Paginado, Resumo, TabelaMunicipios, UF } from "./tipos";
+import type { Contornos, Desigualdade, IdebOficial, Paginado, Resumo, TabelaMunicipios, Trajetoria, UF } from "./tipos";
 
 export function useUfs() {
   return useQuery({
@@ -63,5 +63,12 @@ export function useContornos(uf: string | null) {
     queryKey: ["contornos", uf],
     queryFn: ({ signal }) => buscar<Contornos>("municipios/contornos/", { uf }, signal),
     staleTime: Infinity,
+  });
+}
+
+export function useTrajetoria({ uf, rede }: Filtros) {
+  return useQuery({
+    queryKey: ["trajetoria", uf, rede],
+    queryFn: ({ signal }) => buscar<Trajetoria>("indicadores/trajetoria/", { uf, rede }, signal),
   });
 }
