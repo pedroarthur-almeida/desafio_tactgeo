@@ -1068,3 +1068,105 @@ main {
     transition-delay: 0s !important;
   }
 }
+
+/* ================================================================ tabela de alertas (Onde agir) */
+.tabela-alertas {
+  background: var(--papel-fundo);
+  border: 1px solid var(--papel-borda);
+  border-radius: 20px;
+  padding: 8px 8px 14px;
+}
+.tabela-alertas .rolagem {
+  overflow-x: auto;
+}
+.tabela-alertas table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-size: 13px;
+  table-layout: fixed;
+}
+.tabela-alertas thead th {
+  padding: 12px 6px 10px;
+  text-align: center;
+  font-weight: 600;
+  color: var(--texto);
+  vertical-align: bottom;
+  cursor: help;
+}
+.tabela-alertas thead th small {
+  display: block;
+  font-weight: 500;
+  color: var(--texto-2);
+  margin-top: 2px;
+}
+.tabela-alertas thead th small.contagem {
+  color: var(--texto-3);
+}
+.tabela-alertas .mun {
+  text-align: left;
+  width: 200px;
+  font-weight: 600;
+  padding-left: 12px;
+  cursor: auto;
+}
+.tabela-alertas .num {
+  text-align: right;
+  width: 70px;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-2);
+  padding-right: 12px;
+}
+.tabela-alertas tr.grupo th {
+  text-align: left;
+  padding: 18px 12px 6px;
+  font: 700 15px var(--fonte-titulo);
+  color: var(--texto);
+  border-bottom: 1px solid var(--papel-borda);
+}
+.tabela-alertas tr.grupo th span {
+  margin-left: 10px;
+  font: 500 13px var(--fonte-texto);
+  color: var(--texto-3);
+}
+.tabela-alertas tbody tr:not(.grupo) {
+  cursor: pointer;
+}
+.tabela-alertas tbody tr:not(.grupo):hover th {
+  color: var(--alvor-texto);
+}
+.tabela-alertas tbody tr:focus-visible {
+  outline: 2px solid var(--alvor);
+}
+.tabela-alertas tbody th {
+  font-weight: 600;
+  padding: 7px 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tabela-alertas td.ativo,
+.tabela-alertas td.vazio {
+  text-align: center;
+  border-radius: 6px;
+  padding: 7px 6px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tabela-alertas td.ativo {
+  color: #1c1f26;
+  font-weight: 600;
+}
+.tabela-alertas td.vazio {
+  background: color-mix(in srgb, var(--superficie) 55%, transparent);
+}
+.rodape-tabela {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  align-items: baseline;
+  padding: 10px 12px 0;
+  font-size: 12.5px;
+  color: var(--texto-3);
+}
