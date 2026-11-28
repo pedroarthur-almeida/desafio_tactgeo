@@ -269,3 +269,18 @@ e o painel diz isso.
 
 A página não espera a tabela por município, que no recorte do Brasil leva
 alguns segundos e só alimenta o painel lateral.
+
+## Dashboard: Explorar
+
+A aba Explorar é a tabela de consulta: busca sem acento, filtros rápidos
+combináveis, ordenação por qualquer coluna (sem valor vai sempre para o fim)
+e exportação em CSV para Excel em português (";", vírgula decimal e BOM).
+
+As barras dentro das células ficaram numa trilha separada, à esquerda do
+número; na primeira versão elas passavam por baixo do texto. A escala usa o
+98º percentil, para um caso extremo não achatar os outros. O IDEB ficou sem
+barra: de zero até 10, todas ficavam quase cheias.
+
+Ordenando o Brasil pelo IDEB, os primeiros eram municípios do CE e de AL com
+IDEB 10,0 e nota 9,99. É o dado publicado pelo INEP, mas a página passou a
+avisar quando o recorte tem IDEB de 9,5 ou mais.

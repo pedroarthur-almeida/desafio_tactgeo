@@ -5,6 +5,7 @@ import { ProvedorDica } from "./componentes/Dica";
 import { Demografia } from "./paginas/Demografia";
 import { Diagnostico } from "./paginas/Diagnostico";
 import { EmConstrucao } from "./paginas/EmConstrucao";
+import { Explorar } from "./paginas/Explorar";
 import { OndeAgir } from "./paginas/OndeAgir";
 import { Panorama } from "./paginas/Panorama";
 import { useTema } from "./tema";
@@ -23,7 +24,7 @@ export function App() {
               <Route path="diagnostico" element={<Diagnostico />} />
               <Route path="onde-agir" element={<OndeAgir />} />
               <Route path="demografia" element={<Demografia />} />
-              <Route path="explorar" element={<EmConstrucao titulo="Explorar" />} />
+              <Route path="explorar" element={<Explorar />} />
               <Route path="*" element={<EmConstrucao titulo="Página não encontrada" />} />
             </Routes>
           </main>

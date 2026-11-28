@@ -283,6 +283,10 @@ Correlações são apresentadas como associação, não como causa.
   mais no IDEB dos anos iniciais (rede pública), com os valores mais altos no
   CE e em AL. Dados mantidos como publicados; o dashboard sinaliza a variação
   sem juízo de valor.
+- IDEB quase máximo: em 2025, 28 municípios dos anos iniciais (rede pública)
+  têm IDEB de 9,5 ou mais, 21 deles no CE, com nota padronizada perto de 10 e
+  aprovação de 100%. Em 2019, só 2 passavam de 9. O dado é o publicado pelo
+  INEP; o dashboard avisa quando esses casos aparecem no recorte.
 - UF, região e Brasil: IDEB oficial (ponderado), não a média dos municípios.
 - Docentes: a soma por município conta vínculos, não pessoas.
 - Matrículas: atribuídas ao município da escola, não ao de residência do
