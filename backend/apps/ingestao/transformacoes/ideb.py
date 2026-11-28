@@ -93,8 +93,9 @@ def ler_planilha(conteudo: bytes, aba: int | str = 0) -> pd.DataFrame:
     linha = tem_codigo.idxmax()
     df = bruto.iloc[linha + 1 :].reset_index(drop=True)
     colunas = [str(c).strip() if pd.notna(c) else f"_coluna_{i}" for i, c in enumerate(bruto.iloc[linha])]
+    colunas, completadas = completar_codigos_vazios(colunas, bruto.iloc[:linha])
     df.columns, correcoes = corrigir_colunas_repetidas(colunas)
-    df.attrs["correcoes_de_colunas"] = correcoes
+    df.attrs["correcoes_de_colunas"] = completadas + correcoes
     return df
 
 
@@ -127,6 +128,45 @@ def corrigir_colunas_repetidas(colunas: list[str]) -> tuple[list[str], list[str]
         vistas.add(nome)
         corrigidas.append(nome)
     return corrigidas, correcoes
+
+
+def completar_codigos_vazios(colunas: list[str], cabecalho: pd.DataFrame) -> tuple[list[str], list[str]]:
+    """
+    Completa o código de uma coluna que veio vazio na planilha.
+
+    Na planilha oficial do Brasil de 2025 (aba dos anos finais), a célula com o
+    código VL_OBSERVADO_2023 está vazia, embora os valores estejam publicados;
+    sem o código, o Brasil ficava sem o IDEB de 2023 nos anos finais. O código é
+    completado só quando a coluna está entre duas do mesmo tipo (VL_OBSERVADO_2021
+    e VL_OBSERVADO_2025) e o cabeçalho descritivo acima dela traz um ano entre
+    os dois ("IDEB 2023 (N x P)"). A verificação nota × rendimento continua
+    valendo para as linhas.
+    """
+    completadas, correcoes = list(colunas), []
+    for i, nome in enumerate(colunas):
+        if not nome.startswith("_coluna_") or i == 0 or i == len(colunas) - 1:
+            continue
+        antes, depois = _COLUNA_COM_ANO.match(colunas[i - 1]), _COLUNA_COM_ANO.match(colunas[i + 1])
+        if not (
+            antes
+            and depois
+            and antes.group(1) == depois.group(1)
+            and not antes.group(3)
+            and not depois.group(3)
+        ):
+            continue
+        anos = [
+            int(m.group(0))
+            for valor in cabecalho.iloc[:, i].dropna().astype(str)
+            if (m := re.search(r"(?<!\d)(19|20)\d{2}(?!\d)", valor))
+        ]
+        validos = [a for a in anos if int(antes.group(2)) < a < int(depois.group(2))]
+        if len(validos) == 1:
+            novo = f"{antes.group(1)}_{validos[0]}"
+            if novo not in colunas:
+                completadas[i] = novo
+                correcoes.append(f"coluna {i}: código vazio -> {novo}")
+    return completadas, correcoes
 
 
 def anos_disponiveis(colunas) -> list[int]:

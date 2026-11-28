@@ -1,58 +1,52 @@
-# ADR 007 – Segurança
+# ADR 007: Segurança
 
-**Status:** aceita · **Etapa:** 3
+Status: aceita · 26/11/2026
 
 ## Contexto
 
-A plataforma expõe dados públicos por uma API e um dashboard. Não há cadastro
-de usuários, compras, uploads nem dados pessoais. Ainda assim, a aplicação
-precisa ser segura por padrão: não vazar informações internas, não aceitar
-escrita indevida, resistir a abuso e estar pronta para rodar atrás de HTTPS.
-As medidas seguem a checklist de implantação da documentação do Django.
+A aplicação expõe dados públicos, somente leitura, sem cadastro de usuários,
+uploads ou dados pessoais. Os riscos relevantes são vazamento de informação
+interna, escrita indevida, abuso da API e configuração insegura em produção.
+Referência: checklist de implantação do Django.
 
 ## Decisão
 
-### Aplicadas
+Aplicação:
 
-| Medida | Como |
+| Medida | Implementação |
 |---|---|
-| Segredos fora do código | `DJANGO_SECRET_KEY` e senhas no `.env`; a chave não tem valor padrão ([ADR 003](003-configuracao-por-variaveis-de-ambiente.md)) |
-| `DEBUG` desligado | Desligado na base; só `development.py` o liga |
-| Domínios explícitos em produção | `DJANGO_ALLOWED_HOSTS` é obrigatório em `production.py` |
-| HTTPS em produção | Redirecionamento para HTTPS, cookies de sessão e CSRF só por HTTPS, HSTS de 1 ano; padrões seguros, configuráveis por variável para ambientes sem HTTPS |
-| Cabeçalhos de segurança | `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Cross-Origin-Opener-Policy` |
-| Content Security Policy | Suporte nativo do Django 6 (`ContentSecurityPolicyMiddleware`): só recursos do próprio servidor |
-| Senhas do admin | Validadores do Django, com mínimo de 12 caracteres |
-| Logs de segurança | O logger `django.security` sempre registra avisos |
-| Verificação automática | `manage.py check --deploy` sem nenhum alerta, rodando no CI a cada push ([ADR 008](008-testes-qualidade-e-ci.md)) |
-| Testes das configurações | Testes garantem que os padrões seguros não sejam desfeitos por engano |
+| Segredos fora do código | `DJANGO_SECRET_KEY` e senhas no `.env`; chave sem valor padrão ([ADR 003](003-configuracao-por-variaveis-de-ambiente.md)) |
+| `DEBUG` | Desligado na base; ligado só em `development.py` |
+| Hosts | `DJANGO_ALLOWED_HOSTS` obrigatório em produção |
+| HTTPS | Redirecionamento, cookies de sessão e CSRF só por HTTPS, HSTS de 1 ano; ajustáveis por variável |
+| Cabeçalhos | `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Cross-Origin-Opener-Policy` |
+| CSP | `ContentSecurityPolicyMiddleware` (Django 6), só recursos do próprio servidor |
+| Senhas do admin | Validadores do Django, mínimo de 12 caracteres |
+| Logs | Logger `django.security` em nível WARNING |
+| Verificação | `check --deploy` sem alertas, no CI ([ADR 008](008-testes-qualidade-e-ci.md)) |
+| Testes | Cobrem as configurações de segurança |
 
-### Na API ([ADR 011](011-api.md))
+API ([ADR 011](011-api.md)):
 
-| Medida | Como |
+| Medida | Implementação |
 |---|---|
-| Somente leitura | Endpoints só aceitam `GET`; os dados entram apenas pelo ETL, executado no servidor |
-| Validação de entrada | Todos os parâmetros validados; valor inválido retorna `400` com mensagem clara |
-| Erros sem detalhes internos | Formato padronizado de erro, sem *stack trace* |
-| Limite de requisições | *Throttling* por IP (`AnonRateThrottle`) |
-| CORS restrito | Só a origem do dashboard pode chamar a API pelo navegador |
-| SQL injection | Somente ORM e parâmetros; nenhuma consulta montada com texto do usuário |
-| Documentação da API sem CDN externo | Arquivos do Swagger servidos pelo próprio backend, compatíveis com a CSP |
+| Somente leitura | Só `GET`; escrita apenas pelo ETL |
+| Validação | Todo parâmetro validado; 400 em valor inválido |
+| Erros | Formato padronizado, sem *stack trace* |
+| Limite de requisições | `AnonRateThrottle`, por IP |
+| CORS | Só a origem do dashboard |
+| SQL injection | Só ORM e parâmetros |
+| Documentação | Arquivos do Swagger servidos pelo backend, sem CDN |
 
-### Não aplicadas, por não se aplicarem ao projeto
+Não aplicado:
 
-- **Autenticação de usuários na API, permissões por papel, tokens/JWT:** os
-  dados são públicos e a API é só de leitura; exigir login seria
-  complexidade sem propósito. Se surgirem operações de escrita, a autenticação
-  entra junto com elas.
-- **Validação de upload de arquivos:** não há upload.
-- **Proteção CSRF na API:** sem sessões nem escrita, não há o que proteger; o
-  CSRF continua ativo no admin.
+- Autenticação, permissões por papel e tokens: dados públicos e somente
+  leitura. Entram junto com qualquer endpoint de escrita.
+- Validação de upload: não há upload.
+- CSRF na API: sem sessão nem escrita. Continua ativo no admin.
 
 ## Consequências
 
-- O projeto passa no `check --deploy` sem alertas, e o CI impede que isso
-  regrida.
-- Para rodar os containers localmente em modo de produção (etapa 7), será
-  preciso desligar o redirecionamento HTTPS e os cookies seguros por variável
-  de ambiente, já que não há HTTPS local.
+- `check --deploy` roda no CI e bloqueia regressões.
+- Containers locais em modo de produção exigem desligar o redirecionamento
+  HTTPS e os cookies seguros pelas variáveis de ambiente.

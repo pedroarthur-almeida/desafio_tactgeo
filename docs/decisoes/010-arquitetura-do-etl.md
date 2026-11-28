@@ -1,82 +1,59 @@
-# ADR 010 – Arquitetura do ETL
+# ADR 010: Arquitetura do ETL
 
-**Status:** aceita · **Etapa:** 4
+Status: aceita · 26/11/2026
 
 ## Contexto
 
-O enunciado pede um processo de ingestão que leia as bases, trate
-inconsistências, duplicidades e ausências, padronize e relacione as fontes,
-armazene no banco e **garanta a integridade em novas execuções**; como
-diferenciais, registro de logs e automação da atualização. As fontes têm
-formatos muito diferentes (APIs JSON, planilhas com cabeçalho decorativo,
-CSVs de dois layouts) e problemas já mapeados em [dados.md](../dados.md).
-O desenho foi revisado com base em boas práticas de pipelines de dados
-(idempotência, checagens de qualidade, registros rejeitados, novas tentativas,
-métricas por execução).
+Sete fontes com formatos diferentes: APIs JSON e GeoJSON, planilhas com
+cabeçalho decorativo e formato largo, CSVs com dois layouts. A carga precisa
+ser reexecutável sem duplicar dados, registrar cada execução e tolerar
+problemas pontuais da fonte. Problemas conhecidos de cada fonte em
+[dados.md](../dados.md).
 
 ## Decisão
 
-1. **Um pipeline por fonte**, todos sobre uma estrutura comum
-   (`Pipeline`): `extrair → transformar → carregar`, com registro, hash,
-   checagem de qualidade e transação feitos uma vez só, na base.
-2. **Transformações como funções puras** (`transformacoes/`), sem banco nem
-   rede, separadas da orquestração (`fontes/`).
-3. **Carga idempotente por *upsert*** (`INSERT ... ON CONFLICT DO UPDATE`)
-   sobre as restrições de unicidade do banco, com **remoção dentro de um
-   escopo** do que a fonte deixou de publicar.
-4. **Pular a carga quando a origem não mudou**, comparando o hash SHA-256 com
-   o da última carga bem-sucedida.
-5. **Descartar só a linha problemática, com motivo**, e salvar os descartes
-   em CSV; **interromper a carga** se os descartes inesperados passarem de 5%.
-6. **Carga numa transação**: ou grava tudo, ou nada.
-7. **Registro de cada execução** em tabela (`ExecucaoIngestao`) e em log com
-   rotação.
-8. **Comando único** (`manage.py ingerir`), com as fontes sempre na ordem de
-   dependência (localidades primeiro).
-9. **Correção explícita de defeitos da fonte** só quando verificável (ex.:
-   coluna com nome errado, confirmada pela fórmula do IDEB), sempre registrada.
+1. Um pipeline por fonte, subclasse de `Pipeline`
+   (`extrair → transformar → carregar`). Registro, hash, checagem de
+   qualidade e transação ficam na classe base.
+2. Transformações como funções puras (`transformacoes/`), sem banco nem rede.
+3. Upsert (`INSERT ... ON CONFLICT DO UPDATE`) sobre as restrições de
+   unicidade, com remoção, dentro do escopo da carga, do que saiu da fonte.
+4. Hash SHA-256 da origem: carga pulada se igual ao da última execução bem
+   sucedida.
+5. Descarte por linha, com motivo, gravado em CSV. Mais de 5% de descartes
+   inesperados interrompe a carga.
+6. Carga em transação única.
+7. Execuções registradas em `ExecucaoIngestao` e em log com rotação.
+8. Comando único (`manage.py ingerir`), com ordem de dependência fixa.
+9. Correção de defeitos da fonte só quando verificável, sempre registrada.
 
-## Motivos
+## Justificativa
 
-- **Estrutura comum:** cada fonte só descreve o que tem de específico; as
-  garantias (registro, transação, qualidade) não podem ser esquecidas numa
-  fonte nova.
-- **Funções puras:** cada problema da fonte vira um teste pequeno e rápido,
-  sem depender da internet nem do banco.
-- ***Upsert* + escopo:** rodar de novo produz o mesmo resultado; correções
-  publicadas pela fonte são aplicadas; registros removidos pela fonte não
-  ficam esquecidos no banco.
-- **Hash:** evita recarregar sem necessidade, importante para a atualização
-  automática (etapa 7).
-- **Descarte por linha com limite:** um município inexistente não deve
-  impedir a carga dos outros 5.569; mas uma mudança de formato que descarte
-  boa parte das linhas deve parar tudo, em vez de gravar dados incompletos.
-- **Transação:** uma falha no meio nunca deixa o banco com metade de uma carga.
+- Garantias comuns (registro, transação, qualidade) não dependem de cada
+  pipeline implementá-las.
+- Funções puras permitem testar cada problema da fonte sem internet nem
+  banco.
+- Upsert com escopo torna a reexecução determinística e propaga correções e
+  remoções da fonte.
+- O hash evita recargas desnecessárias na atualização automática.
+- Descarte por linha não bloqueia a carga por um registro inválido; o limite
+  de 5% bloqueia mudanças de formato.
 
-## Alternativas consideradas
+## Alternativas descartadas
 
-- **Orquestrador de pipelines (Airflow, Prefect, Dagster):** padrão em
-  ambientes com muitas fontes e agendamentos, mas exige serviços e
-  infraestrutura próprios. Para 7 fontes com dependência simples, um comando
-  Django com ordem fixa é suficiente; o agendamento entra na etapa 7.
-- **Apagar e recarregar a tabela inteira a cada execução:** simples, mas
-  deixa a tabela vazia durante a carga, gera inserções desnecessárias e não
-  informa o que mudou.
-- **`update_or_create` linha a linha:** uma consulta por linha; inviável
-  para 1,2 milhão de linhas do Censo.
-- **Carga incremental por data de atualização:** as fontes publicam arquivos
-  completos, sem data por registro; o hash da origem cumpre o papel de
-  detectar mudanças.
-- **Descartar silenciosamente ou preencher ausências com valores padrão:**
-  esconde problemas e cria dados que a fonte não publicou.
+- Orquestrador (Airflow, Prefect, Dagster): infraestrutura própria
+  desproporcional a 7 fontes com dependência linear.
+- Truncar e recarregar: tabela vazia durante a carga e sem registro do que
+  mudou.
+- `update_or_create` por linha: uma consulta por linha, inviável para 1,2
+  milhão de linhas.
+- Carga incremental por data: as fontes publicam arquivos completos, sem data
+  por registro.
+- Preencher ausências com valores padrão: cria dados não publicados.
 
 ## Consequências
 
-- Uma fonte nova = um pipeline em `fontes/`, funções em `transformacoes/` e
-  testes; o resto vem da estrutura comum.
-- O Censo Escolar carrega cerca de 1,2 milhão de linhas em menos de 3 minutos.
-- Os arquivos de descartes crescem a cada execução em
-  `<DATA_DIR>/processed/descartes/` (fora do Git); a limpeza periódica fica
-  para a automação.
-- Mudar a escala de um indicador exige ajustar as faixas do ETL e as
-  restrições do banco juntas.
+- Fonte nova: pipeline em `fontes/`, funções em `transformacoes/` e testes.
+- Censo Escolar (~1,2 milhão de linhas) carrega em menos de 3 minutos.
+- Arquivos de descarte se acumulam em `<DATA_DIR>/processed/descartes/`.
+- Mudança de escala exige ajustar ETL e restrições do banco juntos.

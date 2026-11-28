@@ -1,419 +1,394 @@
 # Diário de desenvolvimento
 
-Registro de cada etapa: o que foi feito, problemas encontrados e decisões
-tomadas. As decisões de maior impacto têm um registro próprio em
-[decisoes/](decisoes/README.md).
+Anotações do que fiz, na ordem em que fiz, e dos problemas que apareceram no
+caminho.
+As decisões com mais impacto têm um registro próprio em
+[decisoes/](decisoes/README.md); aqui fica o contexto de como cheguei nelas.
 
----
+## Escolha das fontes
 
-## Etapa 0 – Preparação
+Antes de escolher as fontes, testei cada uma. As APIs do IBGE (Localidades,
+SIDRA e Malhas) responderam sem surpresas. No INEP, os arquivos do IDEB
+estavam disponíveis, mas os primeiros links da Sinopse Estatística do Censo
+Escolar deram 404: o padrão do nome do arquivo muda a partir de 2023
+(`sinopses_estatisticas_...` passou a `sinopse_estatistica_...`). Acabei
+optando pelos microdados do Censo, que são CSV, têm o mesmo conteúdo e são
+bem menores que as planilhas da Sinopse (34 MB contra 145 MB por ano).
 
-**Feito**
+Decidi trabalhar com o Brasil inteiro, abrindo o dashboard em Pernambuco, e
+não versionar os arquivos baixados: eles são obtidos por script.
 
-- Leitura do enunciado e montagem do [planejamento](planejamento.md), com uma
-  checklist que liga cada requisito à etapa que o atende.
-- Teste das fontes de dados candidatas antes de escolhê-las:
-  - APIs do IBGE (Localidades, SIDRA e Malhas): respondem em JSON/GeoJSON.
-  - Arquivos do IDEB no INEP: disponíveis (cerca de 53 MB nos três arquivos).
-  - Sinopse Estatística do Censo Escolar: os primeiros links testados
-    retornaram 404. Os endereços corretos foram encontrados na página de
-    dados abertos do INEP (o padrão de nome muda a partir de 2023:
-    `sinopses_estatisticas_...` passou a `sinopse_estatistica_...`).
-  - Microdados do Censo Escolar: disponíveis (cerca de 34 MB por ano), menores
-    que a Sinopse (cerca de 145 MB) e em CSV, mais simples de processar que as
-    planilhas da Sinopse.
-- Criação do repositório Git e do `.gitignore`.
-- Instalação do Docker Desktop.
+## Estrutura inicial
 
-**Decisões**
+Montei a estrutura do repositório, o `docker-compose.yml` com o PostgreSQL 18
+e o projeto Django lendo toda a configuração de variáveis de ambiente
+([ADR 003](decisoes/003-configuracao-por-variaveis-de-ambiente.md)). A
+`SECRET_KEY` não tem valor padrão, então o projeto não sobe sem ela, e o
+`DEBUG` começa desligado.
 
-- Dados de todo o Brasil, com Pernambuco como seleção inicial do dashboard.
-- Arquivos baixados das fontes não são versionados (`data/raw/` e
-  `data/processed/` estão no `.gitignore`); são obtidos por script.
+Por enquanto o Docker roda só o banco; o Django roda na máquina. Backend e
+frontend vão para containers mais adiante.
 
----
+Como o projeto está numa pasta sincronizada pelo OneDrive, criei o ambiente
+virtual fora dela, para não sincronizar milhares de arquivos de
+dependências. Isso não muda nada no repositório.
 
-## Etapa 1 – Fundação
+## Exploração dos dados
 
-**Feito**
+Escrevi dois scripts em `exploracao/`: um baixa todas as fontes (cerca de
+750 MB) e o outro gera um relatório com a estrutura de cada arquivo, os
+problemas de qualidade e um teste das perguntas que eu queria responder no
+dashboard. O resultado está em [dados.md](dados.md).
 
-- Estrutura de pastas do repositório (`backend/`, `data/`, `docs/`).
-- `docker-compose.yml` com o serviço `db` (PostgreSQL 18), com *healthcheck* e
-  volume nomeado para persistir os dados.
-- Projeto Django (`backend/config`) criado e configurado:
-  - todas as configurações sensíveis lidas de variáveis de ambiente
-    (`django-environ`), com o `.env` na raiz do repositório;
-  - `SECRET_KEY` sem valor padrão (o projeto não sobe sem ela);
-  - `DEBUG` desligado por padrão;
-  - banco PostgreSQL com reaproveitamento de conexões;
-  - idioma `pt-br` e fuso `America/Recife`;
-  - logs no console com formato padronizado.
-- `.env.example` documentando todas as variáveis.
-- `requirements.txt` com versões fixas.
-- Verificação: `manage.py check` sem problemas, `migrate` aplicado com sucesso
-  e conexão confirmada com o PostgreSQL 18.7 do container.
+O primeiro problema foi o download do INEP falhar por certificado. O servidor
+não envia o certificado intermediário da cadeia; o navegador busca esse
+certificado sozinho, o Python não. Em vez de desligar a verificação de HTTPS,
+baixei o intermediário do endereço oficial, conferi a assinatura com
+`openssl verify` e somei às autoridades padrão
+([ADR 005](decisoes/005-certificado-intermediario-inep.md)). O servidor também
+derruba conexões de vez em quando, o que resolvi com novas tentativas.
 
-**Decisões**
+Também descobri que os dados eram mais novos do que eu tinha planejado: o
+IDEB 2025 e o Censo Escolar 2025 já estavam publicados, então passei a usar
+os dois. O Censo 2025 veio num formato diferente (tabelas separadas por tema
+em vez de um arquivo único), e o ETL precisaria ler os dois formatos.
 
-- [ADR 001](decisoes/001-stack.md): Django + DRF no backend, React no frontend.
-- [ADR 002](decisoes/002-postgresql-com-docker.md): PostgreSQL como único
-  banco, inclusive nos testes, rodando em Docker.
-- [ADR 003](decisoes/003-configuracao-por-variaveis-de-ambiente.md):
-  configuração por variáveis de ambiente.
-- Nesta etapa o Docker roda **apenas o banco**; o Django roda na máquina.
-  Backend e frontend vão para containers na etapa 7.
+As planilhas do IDEB representam dado ausente de vários jeitos (`-`, `ND`,
+`ND*`, `ND***`) e trazem números como texto (`200,40`, `195,00*`). O
+significado de cada marcador está nas notas de rodapé das próprias planilhas,
+e guardar o motivo da ausência passou a fazer parte do modelo.
 
-**Observações**
+Dois erros meus apareceram na revisão antes do commit. A primeira contagem de
+"variações atípicas" do IDEB dava 123 municípios, mas contava o mesmo
+município duas vezes (redes municipal e pública quase sempre têm o mesmo
+valor); o número certo é 53. E, ao conferir as matrículas com os números
+oficiais do INEP, entendi o critério oficial de contagem de escolas: só
+entram as que estão em atividade e têm matrícula.
 
-- O projeto fica em uma pasta sincronizada pelo OneDrive. Para não sincronizar
-  milhares de arquivos de dependências, o ambiente virtual Python do
-  desenvolvimento local foi criado fora da pasta do projeto. Isso não afeta o
-  repositório: o README orienta a criar o ambiente virtual onde a pessoa
-  preferir.
-- O Django 6.1 trouxe a configuração `MAILERS`, que substitui
-  `EMAIL_BACKEND`. Ela foi mantida como gerada pelo `startproject`.
+## Arquitetura do backend e modelagem
 
----
+O backend ainda era o projeto gerado pelo `startproject`. Antes de criar as
+tabelas, separei as configurações por ambiente, organizei os apps por domínio
+e defini as camadas de cada app
+([ADR 006](decisoes/006-arquitetura-do-backend.md)). Também revisei a
+segurança com a checklist de implantação do Django
+([ADR 007](decisoes/007-seguranca.md)) e configurei pytest, Ruff e o CI no
+GitHub Actions ([ADR 008](decisoes/008-testes-qualidade-e-ci.md)).
 
-## Etapa 2 – Exploração dos dados
+O `check --deploy` encontrou um problema real: o `DJANGO_ALLOWED_HOSTS` não
+era obrigatório em produção, ao contrário do que dizia o comentário no
+código, porque o `production.py` herdava em silêncio o valor padrão do
+`base.py`. Hoje, em produção, o projeto não sobe sem a variável, e um teste
+garante isso.
 
-**Feito**
-
-- Extração dos links de referência do enunciado (os links não vinham no texto
-  do PDF, apenas os rótulos). As fontes sugeridas são as páginas de microdados
-  do INEP e de downloads do IBGE; os dashboards de exemplo foram analisados e
-  seus padrões registrados no [planejamento](planejamento.md#referências-do-enunciado).
-- Script [`exploracao/baixar_fontes.py`](../exploracao/baixar_fontes.py): baixa
-  todas as fontes para `data/raw/` (cerca de 750 MB), com novas tentativas em
-  caso de falha.
-- Script [`exploracao/analisar_fontes.py`](../exploracao/analisar_fontes.py):
-  relatório reproduzível com estrutura, problemas de qualidade e teste das
-  perguntas do dashboard.
-- Documentação completa das fontes, problemas, tratamentos e conclusões em
-  [dados.md](dados.md).
-- Dependências de dados adicionadas ao `requirements.txt` (pandas, openpyxl,
-  requests, certifi).
-
-**Problemas encontrados e como foram resolvidos**
-
-- **Download do INEP falhando por certificado.** O servidor do INEP não envia o
-  certificado intermediário. Em vez de desligar a verificação de HTTPS, o
-  intermediário foi obtido do endereço oficial, validado com `openssl verify` e
-  somado às autoridades padrão ([ADR 005](decisoes/005-certificado-intermediario-inep.md)).
-- **Conexões derrubadas pelo servidor do INEP.** Resolvido com novas tentativas
-  automáticas; o ETL terá o mesmo mecanismo.
-- **Dados mais novos que o previsto.** O planejamento partia do IDEB 2023, mas
-  a verificação mostrou que o IDEB 2025 e o Censo Escolar 2025 já estavam
-  publicados. Os dados mais recentes foram adotados.
-- **Censo Escolar 2025 mudou de formato** (tabelas separadas por tema em vez de
-  um arquivo único). Verificado que as tabelas se ligam pelo código da escola
-  sem inconsistências e que as colunas necessárias existem em todos os anos.
-- **Muitos formatos de "dado ausente" e números como texto no IDEB** (`-`,
-  `ND`, `ND*`, `ND***`, `200,40`, `195,00*`). O significado de cada um foi
-  obtido das notas de rodapé das próprias planilhas.
-- **Média dos municípios × valor oficial.** Para não apresentar médias simples
-  como se fossem o IDEB de uma UF, foram incluídos os arquivos oficiais por
-  região/UF e Brasil, que trazem ainda as redes privada e total.
-
-**Decisões**
-
-- [ADR 004](decisoes/004-fontes-e-recortes-dos-dados.md): fontes, abrangência
-  nacional, IDEB 2005–2025, Censo Escolar 2021–2025, sem interpolação e com
-  valores oficiais para agregados.
-- [ADR 005](decisoes/005-certificado-intermediario-inep.md): certificado
-  intermediário do INEP.
-- Os scripts de exploração ficam separados do ETL: servem para investigar; a
-  ingestão definitiva será escrita na etapa 4.
-
-**Principais conclusões dos dados** (detalhes em [dados.md](dados.md#perguntas-que-os-dados-respondem))
-
-- O IDEB dos anos iniciais subiu de 3,6 (2005) para 6,2 (2025), com queda em 2021.
-- A qualidade cai ao longo da trajetória: 6,2 → 5,1 → 4,5 (2025).
-- Só 30% dos municípios atingiram a meta de 2021 nos anos iniciais.
-- O PIB per capita tem associação fraca com o IDEB (r = 0,27).
-- Só 42,5% das escolas públicas têm internet para alunos (31,5% em 2021).
-- As matrículas caíram de 47,4 milhões (2022) para 46,0 milhões (2025).
-
-**Revisão da etapa** (antes do commit)
-
-- **Contagem de variações atípicas corrigida.** A primeira versão contava 123
-  "municípios e redes" com variação de 2 pontos ou mais no IDEB, mas o mesmo
-  município entrava duas vezes (redes Municipal e Pública, quase sempre com o
-  mesmo valor). Considerando só a rede Pública, são 53 municípios.
-- **Totais validados com os números oficiais.** As matrículas calculadas a
-  partir dos microdados conferem com as divulgadas pelo INEP de 2021 a 2025.
-  A verificação revelou o critério oficial de contagem de escolas (em
-  atividade **e** com matrícula), adotado pela plataforma; ver
-  [dados.md](dados.md#inep--microdados-do-censo-escolar).
-- **Pasta de dados configurável (`DATA_DIR`).** Os arquivos baixados (cerca de
-  750 MB) ficavam dentro da pasta do projeto, sincronizada pelo OneDrive. A
-  pasta de dados passou a ser configurável pelo `.env`, com `data/` do
-  repositório como padrão, e foi apontada para fora do OneDrive nesta máquina.
-  O Django também lê essa configuração, para o ETL da etapa 4 usar o mesmo lugar.
-
----
-
-## Etapa 3 – Modelagem
-
-### Parte 1: arquitetura do backend (antes dos models)
-
-Antes de criar as tabelas, a estrutura do backend foi reorganizada no
-formato de um projeto em produção (configurações por ambiente, apps por
-domínio, camadas) e revisada do ponto de vista de segurança, com a checklist
-de implantação do Django. O backend ainda era só o projeto gerado pelo
-`startproject`.
-
-**Feito**
-
-- Configurações separadas por ambiente (`config/settings/`: `base`,
-  `development`, `test`, `production`); `manage.py` usa desenvolvimento e
-  `wsgi`/`asgi` usam produção ([ADR 006](decisoes/006-arquitetura-do-backend.md)).
-- Pasta `apps/` com cinco apps por domínio: `core`, `territorios`, `educacao`,
-  `socioeconomico` e `ingestao`.
-- Modelo de usuário próprio (`core.Usuario`) e modelo base com datas de
-  criação e atualização (`core.ModeloComDatas`).
-- Segurança ([ADR 007](decisoes/007-seguranca.md)): cabeçalhos de segurança,
-  Content Security Policy nativa do Django 6, HTTPS/HSTS/cookies seguros em
-  produção, senha mínima de 12 caracteres e logs de segurança.
-- Testes, qualidade e CI ([ADR 008](decisoes/008-testes-qualidade-e-ci.md)):
-  pytest + pytest-django no PostgreSQL, cobertura, Ruff e GitHub Actions.
-- Primeiros testes: modelo de usuário e configurações de segurança.
-
-**Verificações**
-
-- `check --deploy` (produção): antes, **1 erro e 4 alertas** (HTTPS, HSTS,
-  cookies, e-mail); depois, **nenhum**.
-- Testes: 7 passando, 95% de cobertura.
-- Ruff: nenhum problema (2 imports reordenados e 4 arquivos formatados
-  automaticamente na primeira execução).
-
-**Problemas encontrados e como foram resolvidos**
-
-- **Modelo de usuário próprio exige banco novo.** As tabelas padrão de
-  autenticação já tinham sido criadas na etapa 1. Como o banco não tinha
-  nenhum dado (verificado antes), ele foi recriado
-  (`docker compose down -v` e `up`).
-- **`DJANGO_ALLOWED_HOSTS` não era obrigatório em produção, ao contrário do
-  que dizia o comentário.** O `base.py` define um valor padrão para a
-  variável, e o `production.py` o herdava em silêncio. Confirmado com um teste
-  isolado do `django-environ` e corrigido: em produção, sem a variável, o
-  projeto não sobe. Um teste automatizado garante isso.
-- **Aviso de e-mail no `check --deploy`.** O Django considera os backends de
-  e-mail "console" e "dummy" próprios de desenvolvimento. Em vez de silenciar
-  o aviso, produção usa o backend SMTP padrão, que nunca é acionado porque a
-  aplicação não envia e-mails.
-- **Acentos corrompidos em arquivos gerados pelo PowerShell.** O Windows
-  PowerShell 5.1 interpretou os acentos do próprio script em outra
-  codificação. Os arquivos afetados foram reescritos em UTF-8.
-
-**Decisões**
-
-- As práticas que **não** se aplicam foram registradas com o motivo (login de
-  usuários, permissões por papel, upload de arquivos, *signals*): a plataforma
-  é pública e só de leitura.
-- `DJANGO_DEBUG` deixou de existir: cada ambiente define o próprio `DEBUG`.
-
-**Primeira execução do CI: falha na checagem de segurança**
-
-O primeiro Pull Request da etapa disparou o CI, que falhou no passo
-"Checagem de segurança para produção":
+O primeiro PR quebrou o CI na checagem de segurança:
 
 ![Falha do CI: SECRET_KEY com menos de 50 caracteres](imagens/ci-falha-secret-key-curta.png)
 
-- **Causa:** o arquivo do CI definia uma `DJANGO_SECRET_KEY` fixa de 44
-  caracteres. O Django exige pelo menos 50 caracteres aleatórios e emitiu o
-  alerta `security.W009`; como o passo roda com `--fail-level WARNING`, o
-  alerta virou falha.
-- **Por que não apareceu antes:** a simulação local do CI usou a chave do
-  `.env` da máquina, que é longa e aleatória. O ambiente do GitHub era
-  diferente.
-- **Correção:** o CI passou a **gerar uma chave aleatória a cada execução**
-  (`secrets.token_urlsafe(50)`, 67 caracteres), no primeiro passo. Assim,
-  nenhuma chave fica escrita no repositório, e a checagem vale para o CI como
-  valeria em produção. A falha foi reproduzida localmente com a chave antiga e
-  a correção, validada com uma chave gerada.
-- **Lição:** a checagem cumpriu seu papel ao barrar uma chave fraca. E simular
-  o CI localmente não substitui rodá-lo de verdade, porque as variáveis de
-  ambiente podem ser diferentes.
-
-Depois da correção, o CI passou em todos os passos:
+A `DJANGO_SECRET_KEY` fixa que eu tinha colocado no arquivo do CI tinha 44
+caracteres, e o Django exige pelo menos 50. Localmente não aparecia porque a
+minha máquina usa a chave do `.env`. Troquei a chave fixa por uma gerada a
+cada execução (`secrets.token_urlsafe(50)`), o que também tira qualquer chave
+do repositório:
 
 ![CI aprovado após a correção](imagens/ci-sucesso-apos-correcao.png)
 
-### Parte 2: models, restrições e diagrama
+Na modelagem ([modelagem.md](modelagem.md),
+[ADR 009](decisoes/009-modelagem-do-banco.md)), descobri que as `choices` do
+Django não viram restrição no banco: o PostgreSQL aceitaria
+`rede = 'XYZ'`. Adicionei restrições `CHECK` com os valores válidos de cada
+categoria e, como as migrations ainda não tinham sido commitadas, gerei tudo
+de novo em vez de empilhar uma segunda migration.
 
-**Feito**
+Outro detalhe foi a unicidade com valores nulos. No IDEB oficial, a linha do
+Brasil tem região e UF nulas, e o PostgreSQL considera dois nulos diferentes,
+então o Brasil poderia entrar duas vezes. Resolvi com `NULLS NOT DISTINCT`.
 
-- Models dos quatro domínios ([modelagem.md](modelagem.md), com o diagrama,
-  e [ADR 009](decisoes/009-modelagem-do-banco.md)):
-  - territórios: `Regiao`, `UF`, `Municipio` (código IBGE como chave) e
-    `ContornoMunicipio` (GeoJSON, tabela 1 para 1);
-  - educação: `IdebMunicipal` e `IdebOficial` sobre uma base abstrata comum;
-    `Escola`, `CensoEscola` e `ResumoCensoMunicipio`;
-  - socioeconômico: `PopulacaoMunicipio` e `PibMunicipio`;
-  - ingestão: `ExecucaoIngestao`.
-- Mais de 60 restrições no PostgreSQL (unicidade e `CHECK`), conferidas
-  diretamente no catálogo do banco depois da migration.
-- Consultas reutilizáveis em `querysets.py` (ex.: `com_uf()`, `rede_publica()`).
-- Admin **somente leitura** para inspecionar os dados (os dados só entram pelo
-  ETL).
-- Testes: cada restrição tem um teste que tenta gravar um dado inválido e
-  confirma a recusa; as telas do admin abrem e não permitem criar dados.
-  Total: 75 testes, 95% de cobertura.
+Um teste passava pelo motivo errado: o de "rede inválida" usava o valor
+`INEXISTENTE`, longo demais para a coluna, e o banco recusava por tamanho
+antes de chegar à regra que eu queria testar. Troquei por `XYZ`.
 
-**Problemas encontrados e como foram resolvidos**
+## ETL
 
-- **As opções (`choices`) do Django não viram restrição no banco.** Na
-  conferência das restrições criadas, ficou claro que o banco aceitaria, por
-  exemplo, `rede = 'XYZ'`. Foram adicionadas restrições `CHECK` com a lista de
-  valores de cada categoria. Como as migrations ainda não tinham sido
-  commitadas, foram regeradas do zero em vez de criar uma segunda migration.
-- **Unicidade com valores nulos.** No `IdebOficial`, a linha do Brasil tem
-  região e UF nulas. Por padrão, o PostgreSQL considera dois nulos diferentes,
-  e o Brasil poderia ser inserido duas vezes. Resolvido com
-  `nulls_distinct=False` (`NULLS NOT DISTINCT`), com um teste específico.
-- **Um teste passava pelo motivo errado.** O teste "rede inválida" usava o
-  valor `"INEXISTENTE"`, com 11 caracteres, e o banco o recusava por ser longo
-  demais (`DataError`), antes de chegar à restrição que se queria testar. O
-  valor foi trocado por `"XYZ"`, que cabe na coluna, para que o teste exercite
-  de fato a regra.
-- **Estimativa errada na documentação.** A primeira versão do
-  [modelagem.md](modelagem.md) dizia que a tabela de resumo do Censo teria
-  cerca de 30 mil linhas; a conta correta é cerca de 28 mil **por ano**
-  (5.570 municípios × até 6 redes), ou 140 mil nos cinco anos. Corrigido antes
-  do commit.
+O ETL ficou em `backend/apps/ingestao/`, com um pipeline por fonte sobre uma
+estrutura comum, transformações como funções puras e carga idempotente
+([etl.md](etl.md), [ADR 010](decisoes/010-arquitetura-do-etl.md)). A primeira
+carga completa gravou cerca de 1,85 milhão de linhas.
 
----
+A carga do IDEB oficial falhou com `'DataFrame' object has no attribute
+'str'`. A mensagem ficou registrada na execução e levou direto à causa: na
+planilha de UFs, a coluna `VL_INDICADOR_REND_2023` aparece duas vezes, e a
+segunda é, na verdade, o rendimento de 2025. Antes de corrigir, confirmei pela
+fórmula do IDEB (nota média × rendimento): com a segunda coluna, o IDEB de
+2025 fecha em todas as linhas; com o rendimento de 2023, em menos da metade.
+O ETL agora corrige nomes repetidos pelo ano do bloco de colunas e registra a
+correção; se não conseguir corrigir, falha.
 
-## Etapa 4 – ETL
+Esse caso virou uma regra de qualidade permanente: toda linha do IDEB precisa
+respeitar a fórmula, com tolerância de 0,1 (medida na base municipal, onde só
+7 de 320 mil linhas diferem, por arredondamento).
 
-Branch `feat/etl`. O processo completo está em [etl.md](etl.md) e as
-decisões, no [ADR 010](decisoes/010-arquitetura-do-etl.md).
+Na carga do Censo, 4.259 escolas de 2022 vieram com toda a infraestrutura em
+branco. Antes de aceitar o descarte, conferi que nenhuma tinha matrícula: são
+escolas só de atividade complementar, e os totais de matrículas continuam
+iguais aos oficiais. Também apareceu um PIB negativo publicado pelo IBGE
+(Guamaré, RN, 2012), que ficou fora do banco com o motivo registrado.
 
-**Feito**
+## API
 
-- Estrutura do ETL em `backend/apps/ingestao/`: catálogo das fontes,
-  download com novas tentativas, transformações como funções puras, carga
-  idempotente, estrutura comum dos pipelines e o comando `manage.py ingerir`.
-- Sete pipelines: localidades, malhas, população, PIB, IDEB municipal, IDEB
-  oficial e Censo Escolar.
-- Validações com descarte por motivo e arquivo de descartes; limite de
-  qualidade (5% de descartes inesperados interrompe a carga antes de gravar).
-- Registro de cada execução em `ExecucaoIngestao` (nova situação "Sem
-  alterações" e contagem de linhas removidas, migration `0002`) e log em
-  arquivo com rotação (`logs/ingestao.log`).
-- Primeira carga completa: cerca de 1,85 milhão de linhas gravadas.
-- 56 testes do ETL, sem acesso à internet; 127 testes no total.
+A API é somente leitura, em `/api/v1/`, com Django REST Framework
+([api.md](api.md), [ADR 011](decisoes/011-api.md)). Além dos endpoints de
+cada tabela, criei endpoints de agregação para o dashboard e um app
+`indicadores` para as consultas que cruzam domínios. É lá que fica o cálculo
+do "IDEB esperado": uma reta entre o IDEB e o logaritmo do PIB per capita,
+ajustada sobre todos os municípios do país.
 
-**Revisão contra boas práticas de pipelines de dados**
+Alguns problemas do caminho:
 
-O ETL foi revisado item a item: idempotência, checagens de
-qualidade (faixa, unicidade, integridade referencial), regras de negócio,
-novas tentativas com espera crescente, registros rejeitados salvos, métricas
-por execução e testes já estavam atendidos. Faltava o **alerta de taxa de
-erro alta**: foi implementado como o limite de 5% de descartes inesperados,
-que interrompe a carga. Práticas que não se aplicam (data warehouse,
-CDC, alertas por Slack) estão justificados no ADR 010.
+- O ensino médio sumia do resumo das UFs, porque o INEP não publica a rede
+  pública do ensino médio por UF, só a estadual, a privada e o total. O
+  resumo passou a usar a rede estadual nesse caso e a informar a rede na
+  resposta.
+- Uma rota inexistente em `/api/` devolvia HTML em desenvolvimento, porque o
+  `handler404` só vale com `DEBUG` desligado. Uma rota final captura qualquer
+  endereço desconhecido da API e responde JSON.
+- Comecei com cache em memória, mas ele fica preso a cada processo, e o
+  comando do ETL não conseguiria limpá-lo depois de uma carga. Troquei por
+  cache numa tabela do PostgreSQL.
+- A validação estrita do esquema OpenAPI apontou dois endpoints com o mesmo
+  identificador automático; defini identificadores explícitos.
+- Os códigos IBGE de um exemplo do `api.md` estavam errados. Passei a copiar
+  os exemplos da documentação de respostas reais da API.
 
-**Problemas encontrados e como foram resolvidos**
+## Identidade visual
 
-- **Coluna com nome errado na planilha oficial do INEP.** A primeira carga
-  do IDEB oficial falhou com `'DataFrame' object has no attribute 'str'`. A
-  mensagem ficou registrada na execução, o que levou direto à causa: na aba
-  dos anos iniciais por UF, a coluna `VL_INDICADOR_REND_2023` aparece duas
-  vezes. A hipótese de que a segunda é o rendimento de 2025 foi **verificada
-  pela fórmula do IDEB** antes de qualquer correção (ela fecha o IDEB de 2025
-  em 100% das linhas e o de 2023 em só 49%). A leitura passou a corrigir
-  nomes repetidos pelo ano do bloco de colunas, registrando a correção; se
-  não for possível corrigir, a leitura falha.
-- **Nova regra de qualidade a partir desse caso.** A fórmula
-  "IDEB = nota média × rendimento" virou uma validação permanente. Antes, foi
-  medida na base municipal: 320.415 de 320.422 linhas batem exatamente e as
-  outras 7 diferem em 0,1 (arredondamento), o que definiu a tolerância.
-- **4.259 escolas de 2022 descartadas por infraestrutura em branco.**
-  Investigado antes de aceitar: todas sem nenhuma matrícula (escolas só de
-  atividade complementar). Os totais de matrículas carregados batem com os
-  oficiais nos cinco anos, com diferença zero.
-- **PIB negativo.** Guamaré (RN), 2012: −R$ 19 milhões, valor oficial do IBGE.
-  Mantido fora do banco (a restrição exige PIB positivo), com a decisão
-  documentada em [etl.md](etl.md#resultado-da-carga).
-- **Scripts de várias linhas no `manage.py shell` pelo PowerShell.** O
-  PowerShell não repassou o script corretamente; os scripts de investigação
-  passaram a ser executados a partir de um arquivo
-  (`shell -c "exec(open(...).read())"`).
-- **`argparse` com lista opcional e `choices`.** A validação nativa não lida
-  bem com a lista vazia; as fontes passaram a ser validadas manualmente, com
-  uma mensagem que lista as opções.
+Antes de desenhar as telas do dashboard, defini a identidade visual
+([identidade-visual.md](identidade-visual.md)). O nome escolhido foi *Alvor*,
+a primeira claridade da manhã; o logo é um sol nascendo no horizonte, com
+arcos que lembram curvas de nível de um mapa.
 
-**Verificações com os dados reais**
+Validei o contraste das cores de texto pela fórmula da WCAG e as cores dos
+gráficos com um validador que simula os tipos mais comuns de daltonismo.
 
-- Matrículas carregadas = números oficiais do INEP em 2021–2025 (diferença 0).
-- Total de escolas de 2025 = 178.766 (oficial).
-- Idempotência: segunda execução sem mudanças é pulada; com `--forcar`,
-  nenhuma inserção nem remoção; Censo 2025 recarregado: 0 inseridas,
-  387.169 atualizadas, 0 removidas.
+Dois ajustes no logo: converti a palavra `alvor` em contornos, porque um SVG
+com texto depende da fonte instalada em quem abre, e desenhei uma versão
+simplificada para o favicon, já que em 16 px os arcos finos e a estrela viram
+ruído.
 
----
+## Dashboard: Panorama
 
-## Etapa 5 – API REST
+Antes do código, fiz protótipos em HTML com os dados reais de Pernambuco. O
+primeiro saiu genérico (cartões, um gráfico de barras, um mapa azul), e as
+versões seguintes mudaram o essencial: uma conclusão em destaque na abertura,
+o mapa na escala da identidade (da noite ao amanhecer) e três análises com o
+gráfico que as prova.
 
-Branch `feat/api`. Endpoints, exemplos, erros e desempenho em [api.md](api.md);
-decisões no [ADR 011](decisoes/011-api.md).
+Também testei cada análise com os dados antes de desenhá-la. Duas não se
+sustentaram como eu tinha pensado:
 
-**Feito**
+- Separar os municípios em quatro perfis de nota × aprovação pela mediana não
+  funciona: a aprovação mediana é 99%, então "aprovação baixa" seria 98%. Ficou
+  o alerta de aprovação quase total com nota no quartil inferior do país.
+- Acompanhar a mesma turma do 5º ao 9º ano dá o mesmo resultado que comparar as
+  duas etapas no mesmo ano (correlação de 0,77 contra 0,76).
 
-- API somente leitura em `/api/v1/` com Django REST Framework, nas camadas
-  do [ADR 006](decisoes/006-arquitetura-do-backend.md): ViewSets, serializers,
-  `django-filter`, consultas em `selectors.py`, `select_related` contra
-  consultas por linha.
-- Endpoints de recurso (territórios, IDEB municipal e oficial, Censo, escolas,
-  população, PIB com per capita, execuções do ETL, status) e de agregação
-  (ranking, totais do Censo, resumo, tabela analítica, ficha do município).
-- Novo app `indicadores` para as consultas que cruzam domínios.
-- Tabela analítica com o **IDEB esperado pela riqueza** (reta sobre todos os
-  municípios: IDEB × ln(PIB per capita)), variação atípica, meta de 2021 e
-  trajetória entre etapas: a base dos insights do dashboard.
-- Formato único de erro, paginação em português, validação de todos os
-  parâmetros (inclusive regras de negócio, como "IDEB só em anos ímpares").
-- Segurança: somente GET, sem autenticação nem sessão, limite de requisições,
-  CORS restrito ao dashboard, CSP própria só na página de documentação.
-- Documentação OpenAPI (Swagger e Redoc) gerada do código; o CI passou a
-  validar o esquema sem avisos.
-- Cache das respostas pesadas no PostgreSQL, limpo pelo ETL ao carregar dados.
-- 47 testes de API; 174 testes no total, 87% de cobertura.
+A comparação com o "IDEB esperado" passou a ser dentro da UF: a UF sozinha
+explica 42% das diferenças entre municípios, e a reta nacional misturava a
+política do estado com a do município. Dentro de Pernambuco, a relação entre
+renda e IDEB é praticamente nula (r = −0,10), o que virou uma das análises.
 
-**Verificações com os dados reais**
+Ao olhar a queda de matrículas, Custódia aparecia com −45% de 2021 a 2025. A
+queda era toda da EJA, de 9,5 mil para 1,7 mil matrículas; o ensino regular
+estava estável. A variação de matrículas passou a considerar só o ensino
+regular.
 
-- Todos os endpoints respondem; listagens em 30–50 ms; tabela analítica em
-  820 ms na primeira chamada e 54 ms com cache.
-- Os números da API conferem com a exploração da etapa 2: IDEB oficial de PE
-  (5,8), ranking de PE (Custódia 8,4), correlação PIB × IDEB (r = 0,27),
-  internet nas escolas públicas (31,5% → 42,5%), matrículas e escolas oficiais
-  de 2025.
-- Erros (400, 404, 405), cabeçalhos de segurança, CORS e CSP conferidos com
-  requisições reais.
+Para o Panorama, a API ganhou campos na tabela por município (nota e
+aprovação, alunos sem internet, esperado na UF, municípios parecidos) e o
+endpoint de desigualdade por edição.
 
-**Problemas encontrados e como foram resolvidos**
+No React, testar outros recortes além de PE mostrou problemas que o protótipo
+escondia:
 
-- **Ensino médio sumia do resumo das UFs.** O INEP não publica a rede
-  "Pública" do ensino médio por UF (só Estadual, Privada e Total). O resumo
-  passou a usar a rede estadual quando a pública não existe, informando a rede
-  na resposta para o dashboard rotular corretamente.
-- **Rota inexistente em `/api/` devolvia HTML em desenvolvimento.** O
-  `handler404` do Django só vale com `DEBUG` desligado. Uma rota final captura
-  qualquer endereço desconhecido em `/api/` e responde JSON em qualquer
-  ambiente.
-- **Cache em memória não serviria.** Ele é separado por processo, e o comando
-  do ETL não conseguiria limpar o cache do servidor. Trocado por cache numa
-  tabela do PostgreSQL.
-- **Conflito de nomes no esquema OpenAPI**, apontado pela validação estrita
-  (`--fail-on-warn`): dois endpoints com o mesmo identificador automático.
-  Resolvido com identificadores explícitos.
-- **Códigos IBGE errados num exemplo da documentação.** No primeiro rascunho
-  do `api.md`, os códigos dos municípios do ranking não tinham sido
-  conferidos; na comparação com a API real, estavam errados e foram
-  corrigidos. Os exemplos da documentação passaram a ser copiados de
-  respostas reais.
-- **Percentual de internet em 2022: 35,4% na API, 35,5% na exploração.** A
-  exploração contou todas as escolas públicas ativas; a API segue o critério
-  oficial (escolas ativas **com matrícula**). A diferença é esperada.
+- o protótipo colocava PE em 19º entre as UFs; o certo é 17º, empatado com RJ
+  e TO, porque a ordenação deixava PE por último entre os empatados;
+- "O IDEB de Brasil" e "de Bahia": os nomes precisam do artigo certo;
+- as faixas de cor do mapa estavam fixas para os anos iniciais, e no ensino
+  médio quase tudo caía na primeira faixa; agora vêm da distribuição do
+  recorte;
+- "4,3, acima do Brasil (4,3)" no empate;
+- "14.867 mil" alunos no recorte do Brasil, agora "14,9 mi".
+
+Para conferir o layout de celular, as capturas automáticas não serviam: a
+janela do navegador sem interface não fica mais estreita que 492 px. Passei a
+testar a página dentro de um quadro de 390 px.
+
+
+## Dashboard: Diagnóstico e Onde agir
+
+O Diagnóstico separa o IDEB em nota e aprovação. Em Pernambuco, 93% das
+diferenças entre municípios vêm da nota: a aprovação mediana já passa de
+98,5%. A ideia de mostrar a perda de posição dos anos iniciais para os finais
+não se confirmou em PE (114 de 185 municípios ganham posição, e parte disso é
+regressão à média). A análise completa só aparece quando há perda recorrente,
+como em MG; em PE fica uma nota curta.
+
+A primeira versão do Onde agir repetia gráficos do Panorama e do Diagnóstico.
+Virou uma tabela de alertas por município, ordenada por quantos alertas cada
+um acumula e pela gravidade de cada alerta.
+
+## Dashboard: Demografia e escola
+
+A primeira ideia era cruzar a variação da população com a das matrículas. Ao
+conferir os dados, a população de Pernambuco cresceria 5,6% de 2022 a 2025,
+o que não é real: as estimativas posteriores ao Censo foram recalibradas.
+A população ficou só como porte do município.
+
+Somar as etapas do Censo também enganava: a educação profissional inclui o
+técnico integrado, que já está no ensino médio. A cascata usa infantil,
+fundamental, médio e EJA.
+
+A primeira versão comparava 2021 com 2025. Em 2021 a educação infantil ainda
+estava no fundo da queda da pandemia: na rede privada de PE, ela cresceu 30%
+de 2021 para 2022. Contando a partir de 2021, a "troca de rede" nas cidades
+grandes aparecia também no Brasil; a partir de 2022, ela some no Brasil e se
+mantém em PE. A série passou a começar em 2022, inclusive no alerta de queda
+de matrículas do Onde agir.
+
+Os achados em Pernambuco, de 2022 a 2025:
+
+- o ensino regular ficou estável (−0,6%): a educação infantil ganhou 9,5% e
+  o fundamental perdeu 3,3%; a EJA perdeu 18%;
+- a rede pública perdeu 1,8% e a privada ganhou 3,3%;
+- em Recife e Jaboatão, a privada ganhou mais alunos do que a pública perdeu;
+  nos municípios de até 10 mil habitantes, a pública perdeu 4,4% e a privada,
+  com 2,6% dos alunos, praticamente não mudou.
+
+Os títulos só afirmam uma diferença quando ela passa de 1 ponto percentual;
+no Brasil, municípios pequenos e grandes perdem matrículas em ritmo parecido,
+e o painel diz isso.
+
+A página não espera a tabela por município, que no recorte do Brasil leva
+alguns segundos e só alimenta o painel lateral.
+
+## Dashboard: Explorar
+
+A aba Explorar é a tabela de consulta: busca sem acento, filtros rápidos
+combináveis, ordenação por qualquer coluna (sem valor vai sempre para o fim)
+e exportação em CSV para Excel em português (";", vírgula decimal e BOM).
+
+As barras dentro das células ficaram numa trilha separada, à esquerda do
+número; na primeira versão elas passavam por baixo do texto. A escala usa o
+98º percentil, para um caso extremo não achatar os outros. O IDEB ficou sem
+barra: de zero até 10, todas ficavam quase cheias.
+
+Ordenando o Brasil pelo IDEB, os primeiros eram municípios do CE e de AL com
+IDEB 10,0 e nota 9,99. É o dado publicado pelo INEP, mas a página passou a
+avisar quando o recorte tem IDEB de 9,5 ou mais.
+
+## Dashboard: ficha do município
+
+A ficha (`/municipio/:codigo`) junta o que as abas mostram sobre um município:
+posição no IDEB da UF (com empates), diferença do esperado, evolução das três
+etapas desde 2005 com a UF e o Brasil, municípios parecidos com IDEB maior, os
+seis alertas do Onde agir e as matrículas por etapa desde 2022. Os painéis de
+evolução usam a mesma escala, para as etapas poderem ser comparadas.
+
+A API da ficha passou a devolver a série oficial da UF e do Brasil; antes só
+vinha a edição mais recente. No ensino médio, a UF não tem rede pública
+publicada e a ficha usa a estadual, com a observação no painel.
+
+Na rede estadual, a ficha do Recife mostrava "1º de 2" e "+0,5 do esperado".
+Só dois municípios de PE têm IDEB da rede estadual nos anos iniciais, e o
+esperado na UF não tinha número mínimo: com dois municípios, ele é quase a
+média deles, e o DF, com um só, ficava sempre com diferença zero. O esperado
+passou a exigir 10 municípios na UF; abaixo disso fica nulo, a ficha explica
+por que não há posição nem esperado, e os alertas que dependem de um dado
+ausente aparecem como "sem dado para avaliar", não como "dentro do limite".
+
+Os alertas da ficha usam a mesma regra do Onde agir. O painel lateral ainda
+tem critérios próprios (por exemplo, 80% sem internet em vez de 50%) e precisa
+ser alinhado.
+
+## Cobertura do IDEB por rede
+
+Filtrando o Acre nos anos finais da rede municipal, o mapa ficou quase todo
+escuro, sem nome nos municípios, e a abertura mostrava "0,8 ponto separa os
+10% melhores dos 10% piores" calculado com 9 municípios. Contando por UF,
+etapa e rede, o problema era geral: o ensino médio municipal tem IDEB em 44
+municípios do país, os anos iniciais da rede estadual têm 2 em PE, e o DF é
+um município só.
+
+O que mudou:
+
+- endpoint `indicadores/cobertura/` com a contagem por etapa e rede;
+- os filtros mostram a cobertura quando ela é incompleta ("Municipal · 9 de
+  22") e um aviso no topo das abas explica e oferece a rede pública;
+- percentis, correlação, peso da nota e a manchete de desigualdade só com 10
+  municípios ou mais;
+- no mapa, municípios sem IDEB ficam hachurados, com nome e motivo na dica, e
+  o clique abre a ficha, que mostra as outras etapas;
+- os pontos de atenção do painel lateral usam os critérios do Onde agir.
+
+Os cliques (mapa, gráficos, tabelas, painel, ficha e filtros) foram testados
+num navegador controlado por script, em PE, no Acre e no Brasil.
+
+## Anos misturados entre as fontes
+
+Na edição de 2005, a abertura mostrava "48% dos alunos sem internet" — dado
+do Censo Escolar de 2025, porque o resumo sempre usava o Censo mais recente.
+O mesmo acontecia com o PIB: o esperado pela riqueza e a correlação com a
+renda de 2005 usavam o PIB de 2022.
+
+A regra passou a ser usar o dado do ano da edição ou do ano anterior mais
+próximo. O resumo ganhou o parâmetro `ano`, e a tabela por município usa o
+PIB e a população até o ano da edição. Antes de 2021 não há Censo Escolar
+carregado: a abertura diz isso, o mapa esconde o indicador de internet e o
+índice das análises mostra só as que têm dados. Em 2005, a correlação entre
+renda e IDEB em PE é 0,18; com o PIB de 2022, o número seria outro.
+
+## Revisão das manchetes e da desigualdade
+
+A manchete "O IDEB subiu, mas Pernambuco ficou mais desigual" aparecia em
+quase todas as UFs. Gerando as manchetes das 27 UFs nas três etapas, dois
+problemas apareceram:
+
+- o IDEB dos anos iniciais subiu nas 27 UFs de 2023 para 2025: "subiu" não
+  diferencia nenhuma delas;
+- a desigualdade era medida só em pontos. Em PE, a distância entre os 10%
+  melhores e os 10% piores foi de 0,94 para 1,7, mas a mediana foi de 2,8 para
+  5,8; em proporção, caiu de 34% para 29%. Em 22 das 27 UFs a proporção caiu.
+
+A manchete passou a destacar o fato mais incomum do recorte em relação às
+outras UFs (posição entre as três primeiras ou últimas, variação entre as
+maiores ou menores sem empate amplo, distância de 0,5 ponto ou mais para o
+Brasil, internet 10 pontos acima ou abaixo do país, desigualdade que mudou nas
+duas medidas). As 81 manchetes de 2025 passaram a usar oito tipos de fato.
+
+A auditoria também achou um dado faltando: o IDEB do Brasil nos anos finais de
+2023, perdido por um código de coluna vazio na planilha do INEP (ver etl.md).
+
+O insight de internet dizia que 24 municípios reúnem metade dos alunos sem
+internet em PE. Metade de todos os alunos está em 21: a concentração é o
+tamanho das redes. O texto passou a dizer isso, a mostrar a proporção de cada
+município e a apontar, entre eles, o de maior proporção.
+
+## Desempenho do gráfico de desigualdade
+
+Ao rolar o Panorama, a página travava quando o gráfico de desigualdade entrava
+na tela. Medindo as tarefas longas do navegador, a causa era só esse gráfico:
+um círculo SVG por município e edição (2.061 elementos em PE), cada um com
+animação e eventos próprios. Cada edição passou a ser um único caminho, e um
+só tratador de mouse acha o ponto mais próximo do cursor. Foram 58 elementos,
+nenhuma tarefa longa e quadros a cada 17 ms, contra uma pausa de 350 ms antes.
+
+## Internet: qual variável do Censo
+
+O número de alunos sem internet usa `IN_INTERNET_ALUNOS`, internet disponível
+para uso dos alunos. Conferindo os microdados de 2021 a 2025, não há respostas
+vazias, e as escolas sem conexão nenhuma vêm com 0 nessa variável. Mas a
+escolha muda muito o resultado: em PE, em 2025, 1,1% dos alunos da rede
+pública estão em escolas sem conexão nenhuma, 18,5% em escolas sem internet
+usada no ensino e 47,9% em escolas sem internet para os alunos. Os rótulos,
+que diziam "sem internet na escola", passaram a dizer "em escolas sem
+internet para os alunos", e a abertura mostra os dois números. A seção
+Insights do `dados.md` passou a documentar o cálculo de cada indicador.

@@ -1,13 +1,22 @@
-# Plataforma de Indicadores Educacionais e Demográficos
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/marca/alvor-logo-escuro.svg">
+    <img src="docs/marca/alvor-logo.svg" alt="Alvor" height="72">
+  </picture>
+</h1>
 
-[![CI](https://github.com/pedroarthur-almeida/desafio_tactgeo/actions/workflows/ci.yml/badge.svg)](https://github.com/pedroarthur-almeida/desafio_tactgeo/actions/workflows/ci.yml)
+<p align="center">Plataforma de indicadores educacionais e demográficos dos municípios brasileiros</p>
 
-Plataforma que coleta dados públicos do **INEP** e do **IBGE**, trata e relaciona
+<p align="center">
+  <a href="https://github.com/pedroarthur-almeida/desafio_tactgeo/actions/workflows/ci.yml"><img src="https://github.com/pedroarthur-almeida/desafio_tactgeo/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+</p>
+
+O **Alvor** é uma plataforma que coleta dados públicos do **INEP** e do **IBGE**, trata e relaciona
 essas informações por município, armazena o resultado em **PostgreSQL** e os
 disponibiliza por uma **API REST** e um **dashboard interativo**.
 
-> Projeto em desenvolvimento: o dashboard e a execução completa em Docker
-> ainda estão em construção. O histórico está no
+> Projeto em desenvolvimento: a execução completa em Docker (backend em
+> container) e a atualização automática dos dados ainda estão em construção. O histórico está no
 > [diário de desenvolvimento](docs/diario.md) e o andamento, na
 > [checklist do planejamento](docs/planejamento.md#checklist-do-enunciado).
 
@@ -57,7 +66,7 @@ IBGE (APIs)    ──┘
 | Backend (Django + DRF) | `backend/` | ✅ |
 | ETL (comandos Django) | `backend/apps/ingestao/` | ✅ |
 | API REST (DRF) | `backend/apps/*/views.py` | ✅ |
-| Frontend (React + TypeScript) | `frontend/` | ⬜ |
+| Frontend (React + TypeScript) | `frontend/` | ✅ |
 
 ### Backend
 
@@ -85,7 +94,7 @@ usa cookies seguros, HSTS e Content Security Policy, e passa no
 | Banco de dados | PostgreSQL 18 (Docker) |
 | Backend / API | Python, Django 6.1, Django REST Framework |
 | ETL | Comandos de gerenciamento do Django + pandas |
-| Frontend | React, TypeScript, Vite |
+| Frontend | React 19, TypeScript, Vite, React Router, TanStack Query; gráficos e mapa em SVG próprio |
 | Testes e qualidade | pytest, pytest-django, pytest-cov, Ruff, GitHub Actions |
 
 Cada escolha está justificada em [docs/decisoes/](docs/decisoes/README.md).
@@ -170,9 +179,21 @@ desempenho em [docs/api.md](docs/api.md); decisões no
 
 ## Identidade visual
 
-Em construção, junto com o dashboard: nome da plataforma, logo, paleta de
-cores (com contraste e leitura por daltônicos verificados), tipografia e
-padrão dos gráficos.
+*Alvor* é a primeira claridade da manhã. O símbolo é um sol nascendo no
+horizonte, com arcos desenhados como as curvas de nível de um mapa, já que
+todos os dados são organizados por território.
+
+A interface é neutra, em grafite e off-white, e a cor da marca (um âmbar de
+"primeira luz") só aparece nos destaques. Nos gráficos, cada cor tem uma
+função fixa: identificar as etapas de ensino, mostrar intensidade no mapa ou
+indicar se um município está abaixo ou acima do esperado. As cores de texto
+passam no contraste mínimo de leitura (WCAG AA) e as dos gráficos foram
+verificadas para daltonismo. Títulos em Manrope; texto e números em Inter.
+
+![Paleta de cores do Alvor](docs/marca/paleta.svg)
+
+Logo em todas as versões, códigos das cores e regras de uso em
+[docs/identidade-visual.md](docs/identidade-visual.md).
 
 ## Como executar
 
@@ -180,6 +201,8 @@ padrão dos gráficos.
 
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (ou Docker Engine com Compose)
 - Python 3.12 ou superior
+
+O dashboard roda num container, então não é preciso instalar o Node.
 
 ### 1. Configurar as variáveis de ambiente
 
@@ -198,11 +221,14 @@ Para gerar uma chave:
 python -c "import secrets; print(secrets.token_urlsafe(50))"
 ```
 
-### 2. Subir o banco de dados
+### 2. Subir o banco de dados e o dashboard
 
 ```bash
 docker compose up -d --wait
 ```
+
+Sobe o PostgreSQL e o servidor de desenvolvimento do dashboard. Na primeira vez,
+o container do dashboard instala as dependências (cerca de 1 minuto).
 
 ### 3. Preparar o backend
 
@@ -228,13 +254,21 @@ Baixa cerca de 750 MB na primeira vez (ver [ETL](#etl)).
 ### 5. Executar
 
 ```bash
-python manage.py runserver
+python manage.py runserver 0.0.0.0:8000
 ```
 
-O `manage.py` usa as configurações de desenvolvimento. Para outro ambiente,
+O endereço `0.0.0.0` deixa a API acessível ao container do dashboard. O
+`manage.py` usa as configurações de desenvolvimento; para outro ambiente,
 defina `DJANGO_SETTINGS_MODULE` (ex.: `config.settings.production`).
 
-A API fica em http://127.0.0.1:8000/api/v1/ e a documentação em http://127.0.0.1:8000/api/docs/.
+| Endereço | O quê |
+|---|---|
+| http://localhost:5173 | Dashboard |
+| http://localhost:8000/api/v1/ | API |
+| http://localhost:8000/api/docs/ | Documentação da API (Swagger) |
+
+O dashboard repassa as chamadas a `/api` para o backend; o destino é a
+variável `API_ALVO` (padrão: o backend rodando na máquina).
 
 ### Análise exploratória
 
@@ -265,9 +299,19 @@ ruff check .
 ruff format .
 ```
 
+No dashboard, dentro do container:
+
+```bash
+docker compose exec frontend npm run lint        # ESLint
+docker compose exec frontend npm run typecheck   # TypeScript
+docker compose exec frontend npm test            # Vitest
+docker compose exec frontend npm run build       # build de produção
+```
+
 O **CI** (GitHub Actions, [`.github/workflows/ci.yml`](.github/workflows/ci.yml))
-roda a cada push na `main` e a cada Pull Request: lint, verificação das
-migrations, checagem de segurança de produção e testes com cobertura
+roda a cada push na `main` e a cada Pull Request, com dois jobs: no backend,
+lint, verificação das migrations, esquema OpenAPI, checagem de segurança de
+produção e testes com cobertura; no frontend, lint, tipos, testes e build
 ([ADR 008](docs/decisoes/008-testes-qualidade-e-ci.md)).
 
 ## Estrutura do repositório
@@ -301,10 +345,20 @@ migrations, checagem de segurança de produção e testes com cobertura
 │   ├── diario.md            # Diário de desenvolvimento, etapa por etapa
 │   ├── api.md               # Endpoints, exemplos, erros e desempenho da API
 │   ├── etl.md               # Processo de ingestão, validações e resultados
+│   ├── identidade-visual.md # Nome, logo, cores e fontes da plataforma
 │   ├── imagens/             # Capturas de tela usadas na documentação
+│   ├── marca/               # Arquivos do logo (SVG) e imagem da paleta
 │   ├── modelagem.md         # Diagrama e explicação do banco de dados
 │   └── planejamento.md      # Etapas e checklist do enunciado
 ├── exploracao/              # Scripts de análise exploratória das fontes
+├── frontend/                # Dashboard (React + TypeScript + Vite)
+│   ├── public/              # Logo e favicon
+│   └── src/
+│       ├── api/             # Cliente da API, tipos e consultas
+│       ├── componentes/     # Barra lateral, mapa, painel do município, gráficos
+│       ├── paginas/         # abas do dashboard e ficha do município
+│       ├── estilos/         # Identidade visual em variáveis CSS
+│       └── testes/
 ├── .env.example             # Modelo das variáveis de ambiente
 ├── docker-compose.yml
 └── ruff.toml                # Configuração do linter
@@ -317,5 +371,6 @@ migrations, checagem de segurança de produção e testes com cobertura
 - [Modelagem do banco (diagrama)](docs/modelagem.md)
 - [ETL: processo, validações e resultados](docs/etl.md)
 - [API: endpoints, exemplos, erros e desempenho](docs/api.md)
+- [Identidade visual: nome, logo, cores e fontes](docs/identidade-visual.md)
 - [Diário de desenvolvimento](docs/diario.md)
 - [Decisões técnicas (ADRs)](docs/decisoes/README.md)

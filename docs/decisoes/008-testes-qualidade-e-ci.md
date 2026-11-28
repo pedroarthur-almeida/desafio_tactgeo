@@ -1,60 +1,48 @@
-# ADR 008 – Testes, qualidade de código e integração contínua
+# ADR 008: Testes, qualidade de código e CI
 
-**Status:** aceita · **Etapa:** 3
+Status: aceita · 26/11/2026
 
 ## Contexto
 
-O enunciado lista testes automatizados como diferencial e avalia a qualidade e
-a legibilidade do código, a qualidade da ingestão e a consistência da API.
-Testes deixados para o final costumam não ser escritos, e um repositório sem
-verificação automática depende de alguém lembrar de rodar tudo antes de cada
-commit.
+Sem verificação automática, lint, migrations pendentes, configuração
+insegura e regressões só aparecem quando alguém roda tudo manualmente.
 
 ## Decisão
 
-- **Testes escritos junto com cada parte**, e não em uma etapa própria:
-  - etapa 3: restrições do banco (duplicatas e valores inválidos rejeitados) e
-    configurações de segurança;
-  - etapa 4: transformações do ETL e reexecução sem duplicar;
-  - etapa 5: endpoints, filtros, validação e erros;
-  - etapa 6: componentes principais do dashboard.
-- **Ferramentas:** `pytest` + `pytest-django`, rodando no **PostgreSQL** (o
-  mesmo banco da aplicação), e `pytest-cov` para medir a cobertura.
-- **Qualidade:** **Ruff** como linter e formatador do Python, com regras de
-  estilo, erros comuns, ordem de imports, boas práticas de Django e
-  segurança (`S`, derivado do Bandit). No frontend, ESLint (etapa 6).
-- **Integração contínua (GitHub Actions)** a cada push na `main` e a cada Pull
-  Request, com:
-  1. lint e verificação de formatação;
-  2. verificação de que as migrations estão em dia com os models;
-  3. `check --deploy` com as configurações de produção, falhando em qualquer
+- Testes escritos junto com cada parte: restrições do banco e configurações
+  de segurança, transformações e reexecução do ETL, endpoints da API,
+  componentes do dashboard.
+- Backend: `pytest` e `pytest-django` no PostgreSQL, `pytest-cov` para
+  cobertura.
+- Lint e formatação: Ruff (estilo, erros comuns, imports, regras de Django e
+  de segurança `S`). Frontend: ESLint.
+- GitHub Actions a cada push na `main` e a cada pull request:
+  1. lint e formatação;
+  2. migrations em dia com os models;
+  3. esquema OpenAPI válido, sem avisos;
+  4. `check --deploy` com os settings de produção, falhando em qualquer
      alerta;
-  4. testes com cobertura, contra um PostgreSQL 18 de verdade;
-  5. esquema OpenAPI da API válido e sem avisos (desde a etapa 5).
-- **Dependências separadas:** `requirements.txt` (aplicação) e
+  5. testes com cobertura contra PostgreSQL 18;
+
+  e, no frontend, ESLint, checagem de tipos, Vitest e build de produção.
+- `DJANGO_SECRET_KEY` do CI gerada a cada execução; nenhuma chave no
+  workflow.
+- Dependências separadas: `requirements.txt` (aplicação) e
   `requirements-dev.txt` (testes e qualidade).
-- **Nenhum segredo no arquivo do CI:** a `DJANGO_SECRET_KEY` é gerada
-  aleatoriamente a cada execução. As credenciais do banco no arquivo são só do
-  PostgreSQL temporário criado para o CI e descartado ao final.
 
-## Alternativas consideradas
+## Alternativas descartadas
 
-- **Testes do Django (`manage.py test`, unittest):** funcionam, mas o pytest
-  tem *fixtures* mais simples, saída mais clara e plugins de cobertura.
-- **SQLite nos testes:** mais rápido, mas diferente do banco real; foi
-  descartado desde o [ADR 002](002-postgresql-com-docker.md).
-- **flake8 + black + isort:** três ferramentas para o que o Ruff faz sozinho,
-  e mais lento.
-- **Meta de 100% de cobertura:** estimula testes sem valor; o foco é nas
-  partes críticas (transformações, integridade, respostas da API).
-- **Entrega contínua (deploy automático):** fora do escopo; não há servidor de
-  destino e o enunciado não pede publicação.
+- `manage.py test` (unittest): fixtures menos práticas e sem plugin de
+  cobertura equivalente.
+- SQLite nos testes: diverge do banco real ([ADR 002](002-postgresql-com-docker.md)).
+- flake8, black e isort: três ferramentas para o que o Ruff faz sozinho.
+- Meta de 100% de cobertura: incentiva testes sem valor.
+- Deploy automático: não há ambiente de destino.
 
 ## Consequências
 
-- Cada Pull Request mostra se os testes, o lint e a checagem de segurança
-  passaram antes do merge.
-- Rodar localmente exige o banco no ar (`docker compose up -d`), pois os
-  testes usam o PostgreSQL.
-- Os scripts de exploração (`exploracao/`) passam pelo lint, mas não têm
-  testes: servem para investigar os dados, não são código de produção.
+- Pull requests mostram o resultado de testes, lint e checagem de segurança
+  antes do merge.
+- Testes locais exigem o banco no ar (`docker compose up -d`).
+- `exploracao/` passa pelo lint, sem testes: são scripts de análise, fora da
+  aplicação.

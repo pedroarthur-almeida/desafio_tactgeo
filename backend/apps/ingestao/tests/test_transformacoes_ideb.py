@@ -142,3 +142,22 @@ def test_oficiais_identifica_brasil_regiao_e_uf_inclusive_abreviada():
     assert longo.loc["R. G. do Norte", "uf_id"] == 24
     assert longo.loc["R. G. do Norte", "rede"] == Rede.PRIVADA
     assert longo.loc["Atlântida", "abrangencia"] is None  # descartada depois pelo pipeline
+
+
+def test_codigo_vazio_e_completado_pelo_ano_do_cabecalho():
+    # Planilha do Brasil de 2025, anos finais: o código de 2023 veio em branco.
+    colunas = ["BRASIL", "VL_OBSERVADO_2021", "_coluna_2", "VL_OBSERVADO_2025"]
+    cabecalho = pd.DataFrame(
+        [["Brasil", "IDEB\n20211\n(N x P)", "IDEB\n2023\n(N x P)", "IDEB\n2025\n(N x P)"]]
+    )
+
+    completadas, correcoes = ideb.completar_codigos_vazios(colunas, cabecalho)
+
+    assert completadas[2] == "VL_OBSERVADO_2023"
+    assert correcoes == ["coluna 2: código vazio -> VL_OBSERVADO_2023"]
+
+
+def test_codigo_vazio_sem_ano_no_cabecalho_fica_como_esta():
+    colunas = ["VL_OBSERVADO_2021", "_coluna_1", "VL_OBSERVADO_2025"]
+    completadas, correcoes = ideb.completar_codigos_vazios(colunas, pd.DataFrame([["", "Observação", ""]]))
+    assert completadas == colunas and correcoes == []

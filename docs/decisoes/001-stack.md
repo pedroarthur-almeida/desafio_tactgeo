@@ -1,48 +1,35 @@
-# ADR 001 – Stack: Django + Django REST Framework e React
+# ADR 001: Stack
 
-**Status:** aceita · **Etapa:** 1
+Status: aceita · 25/11/2026
 
 ## Contexto
 
-O enunciado deixa a escolha das tecnologias livre, desde que coerente com os
-requisitos: ETL, banco de dados, API REST e dashboard interativo. A vaga
-pede conhecimento em React, Django e API REST.
+A aplicação tem quatro partes: ingestão de arquivos e APIs públicas, banco
+relacional, API REST e dashboard web.
 
 ## Decisão
 
-- **Backend:** Python com **Django** e **Django REST Framework (DRF)**.
-- **ETL:** comandos de gerenciamento do Django (`manage.py ingerir`) usando
-  **pandas** para as transformações.
-- **Frontend:** **React** com **TypeScript**, criado com **Vite**.
+- Backend: Python, Django 6.1 e Django REST Framework.
+- ETL: comando de gerenciamento do Django (`manage.py ingerir`), com pandas.
+- Frontend: React com TypeScript, criado com Vite.
 
-## Motivos
+## Justificativa
 
-- **Django** fornece ORM, migrations, admin e um sistema de comandos prontos.
-  O ETL pode usar os mesmos models da API, com as mesmas regras de
-  integridade, em vez de manter um segundo acesso ao banco.
-- **DRF** é o padrão para APIs REST em Django: serialização, validação,
-  paginação e tratamento de erros já resolvidos, além de integração com
-  `django-filter` (filtros) e `drf-spectacular` (documentação OpenAPI).
-- **pandas** lê diretamente planilhas e CSVs e oferece as operações de limpeza
-  necessárias (remoção de duplicatas, tratamento de ausentes, conversão do
-  formato largo para longo).
-- **React + TypeScript** atende ao requisito de dashboard interativo. A
-  tipagem reduz erros na integração com a API. O **Vite** é a forma de criar
-  projetos React recomendada atualmente, com servidor de desenvolvimento rápido.
-- É a stack da vaga.
+- ETL e API usam os mesmos models e as mesmas restrições de integridade; não
+  existe um segundo acesso ao banco.
+- O DRF cobre serialização, validação, paginação e tratamento de erros, e se
+  integra com `django-filter` e `drf-spectacular`.
+- O pandas lê `.xlsx` e `.csv` e cobre a limpeza e a conversão do formato
+  largo para o longo.
+- O TypeScript tipa o contrato com a API.
 
-## Alternativas consideradas
+## Alternativas descartadas
 
-- **FastAPI:** mais leve para APIs, mas não traz ORM, migrations nem admin
-  integrados; seria preciso montar essas peças à parte.
-- **Script de ETL separado do Django** (por exemplo, com SQLAlchemy): duplicaria
-  a definição das tabelas e das regras de integridade.
-- **Dashboard em Streamlit ou Dash:** mais rápido de montar, mas oferece menos
-  controle sobre identidade visual e navegação, e foge da stack da vaga.
+- FastAPI: sem ORM, migrations e admin integrados.
+- ETL fora do Django (SQLAlchemy): duplica o esquema e as regras.
+- Streamlit ou Dash: pouco controle sobre layout e identidade visual.
 
 ## Consequências
 
-- O ETL depende do projeto Django para rodar. Isso é aceitável porque ele
-  existe para alimentar a mesma aplicação.
-- O frontend é uma aplicação separada que consome a API; os dois são
-  desenvolvidos e executados de forma independente.
+- O ETL depende do projeto Django.
+- O frontend é desacoplado e só se comunica com a API.

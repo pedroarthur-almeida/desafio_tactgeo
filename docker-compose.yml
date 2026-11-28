@@ -1,5 +1,6 @@
-# Serviços da aplicação. Por enquanto, apenas o banco de dados; backend e
-# frontend entram nos containers na etapa 7 (ver docs/planejamento.md).
+# Serviços da aplicação: banco de dados e dashboard em modo de desenvolvimento.
+# O backend ainda roda na máquina; vai para um container na etapa 7
+# (ver docs/planejamento.md).
 
 services:
   db:
@@ -24,5 +25,26 @@ services:
       timeout: 5s
       retries: 10
 
+  # Dashboard (React + Vite) em modo de desenvolvimento. O node_modules fica num
+  # volume do Docker, fora da pasta do projeto. As chamadas a /api são repassadas
+  # ao backend (API_ALVO), que roda na máquina: `manage.py runserver 0.0.0.0:8000`.
+  frontend:
+    image: node:26-alpine
+    container_name: indicadores-frontend
+    working_dir: /app
+    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
+    environment:
+      API_ALVO: ${API_ALVO:-http://host.docker.internal:8000}
+      # Na pasta montada do Windows, a detecção de mudanças precisa de varredura.
+      VITE_VARREDURA: "1"
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - node_modules:/app/node_modules
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
 volumes:
   pgdata:
+  node_modules:
