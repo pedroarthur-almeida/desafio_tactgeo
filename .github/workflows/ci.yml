@@ -121,3 +121,37 @@ jobs:
 
       - name: Build de produção
         run: npm run build
+
+  docker:
+    name: Docker (imagem do backend e serviços no ar)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v5
+
+      # O .env de exemplo, com uma chave e uma senha geradas na hora.
+      - name: Preparar o .env
+        run: |
+          cp .env.example .env
+          sed -i "s|^DJANGO_SECRET_KEY=.*|DJANGO_SECRET_KEY=$(python3 -c 'import secrets; print(secrets.token_urlsafe(50))')|" .env
+          sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')|" .env
+
+      - name: Montar a imagem do backend
+        run: docker compose build backend
+
+      # Sobe banco e API (as migrations rodam ao iniciar) e espera o healthcheck.
+      - name: Subir banco e API
+        run: docker compose up -d --wait db backend
+
+      - name: API responde
+        run: |
+          curl --fail --silent http://localhost:8000/api/v1/ufs/ > /dev/null
+          curl --fail --silent http://localhost:8000/api/schema/ > /dev/null
+
+      - name: Agendador aceita os parâmetros
+        run: docker compose run --rm --no-deps agendador python manage.py agendar_ingestao --help > /dev/null
+
+      - name: Logs em caso de falha
+        if: failure()
+        run: docker compose logs

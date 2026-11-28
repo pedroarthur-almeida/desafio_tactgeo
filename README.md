@@ -15,11 +15,6 @@ O **Alvor** é uma plataforma que coleta dados públicos do **INEP** e do **IBGE
 essas informações por município, armazena o resultado em **PostgreSQL** e os
 disponibiliza por uma **API REST** e um **dashboard interativo**.
 
-> Projeto em desenvolvimento: a execução completa em Docker (backend em
-> container) e a atualização automática dos dados ainda estão em construção. O histórico está no
-> [diário de desenvolvimento](docs/diario.md) e o andamento, na
-> [checklist do planejamento](docs/planejamento.md#checklist-do-enunciado).
-
 ---
 
 ## Sumário
@@ -200,9 +195,9 @@ Logo em todas as versões, códigos das cores e regras de uso em
 ### Pré-requisitos
 
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (ou Docker Engine com Compose)
-- Python 3.12 ou superior
 
-O dashboard roda num container, então não é preciso instalar o Node.
+Banco, API, dashboard e o agendador da atualização dos dados rodam em
+containers; não é preciso instalar Python nem Node.
 
 ### 1. Configurar as variáveis de ambiente
 
@@ -213,53 +208,30 @@ cp .env.example .env
 No PowerShell: `Copy-Item .env.example .env`.
 
 Edite o `.env` e defina ao menos `DJANGO_SECRET_KEY` e `POSTGRES_PASSWORD`.
-Opcionalmente, `DATA_DIR` define onde ficam os arquivos baixados das fontes
-(cerca de 750 MB); vazio, usa a pasta `data/` do repositório.
 Para gerar uma chave:
 
 ```bash
 python -c "import secrets; print(secrets.token_urlsafe(50))"
 ```
 
-### 2. Subir o banco de dados e o dashboard
+### 2. Subir os serviços
 
 ```bash
 docker compose up -d --wait
 ```
 
-Sobe o PostgreSQL e o servidor de desenvolvimento do dashboard. Na primeira vez,
-o container do dashboard instala as dependências (cerca de 1 minuto).
+Monta a imagem do backend, sobe o PostgreSQL, aplica as migrations, cria a
+tabela de cache e inicia a API, o dashboard e o agendador. Na primeira vez, o
+container do dashboard instala as dependências (cerca de 1 minuto).
 
-### 3. Preparar o backend
-
-```bash
-cd backend
-python -m venv .venv
-# Windows: .venv\Scripts\activate    |    Linux/macOS: source .venv/bin/activate
-pip install -r requirements-dev.txt   # aplicação + testes e qualidade
-python manage.py migrate
-python manage.py createcachetable   # tabela do cache da API
-```
-
-Para instalar só o necessário para rodar a aplicação, use `requirements.txt`.
-
-### 4. Carregar os dados
+### 3. Carregar os dados
 
 ```bash
-python manage.py ingerir --todas
+docker compose exec backend python manage.py ingerir --todas
 ```
 
-Baixa cerca de 750 MB na primeira vez (ver [ETL](#etl)).
-
-### 5. Executar
-
-```bash
-python manage.py runserver 0.0.0.0:8000
-```
-
-O endereço `0.0.0.0` deixa a API acessível ao container do dashboard. O
-`manage.py` usa as configurações de desenvolvimento; para outro ambiente,
-defina `DJANGO_SETTINGS_MODULE` (ex.: `config.settings.production`).
+Baixa cerca de 750 MB na primeira vez e leva alguns minutos (ver [ETL](#etl)).
+Os arquivos ficam num volume do Docker e não são baixados de novo.
 
 | Endereço | O quê |
 |---|---|
@@ -267,8 +239,49 @@ defina `DJANGO_SETTINGS_MODULE` (ex.: `config.settings.production`).
 | http://localhost:8000/api/v1/ | API |
 | http://localhost:8000/api/docs/ | Documentação da API (Swagger) |
 
-O dashboard repassa as chamadas a `/api` para o backend; o destino é a
-variável `API_ALVO` (padrão: o backend rodando na máquina).
+O código do backend e do frontend fica montado nos containers: ao editar um
+arquivo, o servidor recarrega.
+
+### Atualização automática dos dados
+
+O serviço `agendador` roda `ingerir --todas --atualizar-arquivos` uma vez por
+mês (padrão: dia 1, às 3h; `INGESTAO_DIA` e `INGESTAO_HORA` no `.env`). O ETL
+compara o hash de cada fonte e pula as que não mudaram. Para acompanhar:
+
+```bash
+docker compose logs agendador
+docker compose exec backend tail -n 50 /app/logs/ingestao.log
+```
+
+O histórico de cada execução também está em `/api/v1/ingestao/execucoes/`.
+Decisão em [ADR 013](docs/decisoes/013-docker-e-atualizacao-automatica.md).
+
+### Comandos úteis
+
+```bash
+docker compose stop                 # para os serviços, sem apagar nada
+docker compose down                 # remove os containers (os volumes ficam)
+docker compose logs -f backend      # acompanha a API
+```
+
+### Sem Docker para o backend
+
+Para rodar os testes do backend ou usar o Python da máquina (3.12 ou
+superior), com o banco ainda no Docker:
+
+```bash
+docker compose up -d --wait db
+cd backend
+python -m venv .venv
+# Windows: .venv\Scripts\activate    |    Linux/macOS: source .venv/bin/activate
+pip install -r requirements-dev.txt
+python manage.py migrate
+python manage.py createcachetable
+python manage.py runserver
+```
+
+Nesse caso, `POSTGRES_HOST=localhost` no `.env`, e `DATA_DIR` pode apontar
+para outra pasta dos arquivos baixados (vazio: `data/` do repositório).
 
 ### Análise exploratória
 
@@ -331,12 +344,14 @@ produção e testes com cobertura; no frontend, lint, tipos, testes e build
 │   ├── config/
 │   │   ├── settings/        # Configurações por ambiente
 │   │   └── urls.py
+│   ├── Dockerfile           # Imagem da API e do agendador
 │   ├── manage.py
 │   ├── conftest.py          # Dados de apoio compartilhados pelos testes
 │   ├── pyproject.toml       # Configuração do pytest e da cobertura
 │   ├── requirements.txt     # Dependências da aplicação
 │   └── requirements-dev.txt # + testes e qualidade
-├── data/                    # Pasta de dados padrão (configurável por DATA_DIR)
+├── docker-compose.yml       # Banco, API, dashboard e agendador
+├── data/                    # Pasta de dados padrão fora do Docker (DATA_DIR)
 │   ├── raw/                 # Arquivos baixados das fontes (não versionados)
 │   └── processed/           # Arquivos intermediários (não versionados)
 ├── docs/

@@ -6,11 +6,13 @@ Ingestão das fontes no PostgreSQL. Decisões de arquitetura no
 
 ## Como executar
 
-Com o banco no ar e as migrations aplicadas, a partir de `backend/`:
+No Docker:
 
 ```bash
-python manage.py ingerir --todas
+docker compose exec backend python manage.py ingerir --todas
 ```
+
+Fora do Docker, a partir de `backend/`: `python manage.py ingerir --todas`.
 
 | Opção | Efeito |
 |---|---|
@@ -27,6 +29,17 @@ Fontes disponíveis: `IBGE_LOCALIDADES`, `IBGE_MALHAS`, `IBGE_POPULACAO`,
 A primeira execução baixa cerca de 750 MB para `<DATA_DIR>/raw/`. Com os
 arquivos em disco, a carga completa leva cerca de 7 minutos (a maior parte em
 consultas ao SIDRA e no Censo Escolar).
+
+## Atualização automática
+
+O serviço `agendador` do `docker-compose.yml` roda
+`manage.py agendar_ingestao`, que executa `ingerir --todas --atualizar-arquivos`
+uma vez por mês (padrão: dia 1, às 3h de Recife; `INGESTAO_DIA` e
+`INGESTAO_HORA`) e espera a próxima data. Fontes com o mesmo hash da última
+carga bem-sucedida são puladas, então uma execução sem novidades não altera o
+banco. Uma falha fica no log e no histórico (`ExecucaoIngestao`) e não
+interrompe o agendador. Decisão no
+[ADR 013](decisoes/013-docker-e-atualizacao-automatica.md).
 
 ## Estrutura
 

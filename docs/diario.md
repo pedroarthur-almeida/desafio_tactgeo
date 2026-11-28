@@ -392,3 +392,21 @@ usada no ensino e 47,9% em escolas sem internet para os alunos. Os rótulos,
 que diziam "sem internet na escola", passaram a dizer "em escolas sem
 internet para os alunos", e a abertura mostra os dois números. A seção
 Insights do `dados.md` passou a documentar o cálculo de cada indicador.
+
+## Docker completo e atualização automática
+
+O backend ganhou uma imagem própria, e o `docker compose up -d --wait` passou
+a subir banco, API, dashboard e o agendador. A API aplica as migrations ao
+subir; o agendador espera a API ficar saudável para não aplicar migrations ao
+mesmo tempo.
+
+Para a atualização, olhei como o ETL decide o que carregar: ele compara o
+hash da origem e reaproveita os arquivos do INEP já baixados. O agendador usa
+`--atualizar-arquivos` para buscar a versão nova; se o arquivo não mudou, a
+carga é pulada. Testado no container: os arquivos do IDEB oficial foram
+baixados para o volume e a carga terminou como "sem alterações". Como o Censo
+sai uma vez por ano e o IDEB a cada dois, a atualização é mensal.
+
+Os logs foram para um volume: montar a pasta `logs/` da máquina funcionava no
+Windows, mas num clone novo no Linux o Docker cria a pasta como root, e o
+usuário do container não consegue escrever nela.
