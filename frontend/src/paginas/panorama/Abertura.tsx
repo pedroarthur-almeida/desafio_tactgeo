@@ -6,7 +6,7 @@ import type { Contornos, IdebOficial, LinhaMunicipio } from "../../api/tipos";
 import { Contagem } from "../../componentes/Contagem";
 import { useDica } from "../../componentes/Dica";
 import { Mapa, SEM_DADO } from "../../componentes/Mapa";
-import { comSinal, numero } from "../../util/formato";
+import { comSinal, lista, numero } from "../../util/formato";
 
 type Indicador = "ideb" | "dif" | "internet";
 
@@ -209,7 +209,7 @@ export function Abertura(p: PropsAbertura) {
                         {p.posicao.lugar}º entre as {p.posicao.total} UFs
                       </b>{" "}
                       no IDEB desta etapa
-                      {p.posicao.empatadas.length > 0 && <>, empatado com {p.posicao.empatadas.join(" e ").replace(/ e (?=.* e )/g, ", ")}</>}
+                      {p.posicao.empatadas.length > 0 && <>, empatado com {lista(p.posicao.empatadas)}</>}
                       <ReguaUfs ufs={p.posicao.ufs} sigla={p.posicao.sigla} brasil={p.brasil} />
                     </>
                   ) : (

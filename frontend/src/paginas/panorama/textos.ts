@@ -3,8 +3,6 @@
  * serem testadas e para que nenhuma conclusão seja escrita à mão para um recorte só.
  */
 
-export type Tendencia = "mais que dobrou" | "quase dobrou" | "aumentou" | "ficou estável" | "diminuiu";
-
 /** Artigo de cada recorte: "do Ceará", "da Bahia", "de Pernambuco", "do Brasil". */
 const ARTIGO: Record<string, "o" | "a" | ""> = {
   Brasil: "o",
@@ -34,6 +32,12 @@ export function de(nome: string): string {
   return `${artigo === "o" ? "do" : artigo === "a" ? "da" : "de"} ${nome}`;
 }
 
+/** Nome como sujeito da frase, com artigo: "O Ceará", "A Bahia", "Pernambuco". */
+export function sujeito(nome: string): string {
+  const artigo = ARTIGO[nome] ?? "";
+  return artigo ? `${artigo.toUpperCase()} ${nome}` : nome;
+}
+
 /** "nos anos iniciais", "nos anos finais", "no ensino médio" (o rótulo já em minúsculas). */
 export function naEtapa(etapa: string): string {
   return `${etapa.startsWith("anos") ? "nos" : "no"} ${etapa}`;
@@ -43,32 +47,6 @@ export function naEtapa(etapa: string): string {
 export function em(nome: string): string {
   const artigo = ARTIGO[nome] ?? "";
   return `${artigo === "o" ? "no" : artigo === "a" ? "na" : "em"} ${nome}`;
-}
-
-/** Como a distância entre os municípios do topo e os da base mudou. */
-export function tendenciaDaDistancia(inicial: number, final: number): Tendencia {
-  const razao = final / inicial;
-  if (razao >= 2.2) return "mais que dobrou";
-  if (razao >= 1.7) return "quase dobrou";
-  if (razao > 1.1) return "aumentou";
-  if (razao >= 0.9) return "ficou estável";
-  return "diminuiu";
-}
-
-/** Sem tendência (poucos municípios para medir a distância), fala só da variação do IDEB. */
-export function manchete(nome: string, variacao: number | null, tendencia: Tendencia | null): string {
-  if (variacao === null) return `O IDEB ${de(nome)} em números.`;
-  if (tendencia === null) {
-    if (variacao > 0) return `O IDEB ${de(nome)} subiu desde a última edição.`;
-    if (variacao < 0) return `O IDEB ${de(nome)} caiu desde a última edição.`;
-    return `O IDEB ${de(nome)} ficou estável.`;
-  }
-  const cresceu = tendencia !== "ficou estável" && tendencia !== "diminuiu";
-  if (variacao > 0 && cresceu) return `O IDEB subiu, mas ${nome} ficou mais desigual.`;
-  if (variacao > 0 && tendencia === "diminuiu") return `O IDEB ${de(nome)} subiu, e a distância entre os municípios diminuiu.`;
-  if (variacao > 0) return `O IDEB ${de(nome)} subiu, e a distância entre os municípios se manteve.`;
-  if (variacao < 0) return `O IDEB ${de(nome)} caiu desde a última edição.`;
-  return `O IDEB ${de(nome)} ficou estável.`;
 }
 
 /** Comparação com o Brasil, tratando o empate. */

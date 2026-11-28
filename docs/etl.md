@@ -111,6 +111,21 @@ Tratamento: colunas repetidas são renomeadas pelo ano do bloco em que estão,
 e cada correção é registrada no log e em `parametros.correcoes_na_origem`.
 Repetição sem correção possível interrompe a leitura.
 
+### Código de coluna vazio na planilha do INEP
+
+Na planilha oficial do Brasil de 2025 (aba dos anos finais), a célula com o
+código `VL_OBSERVADO_2023` está vazia, embora os valores estejam publicados.
+Sem o código, a coluna era descartada e o Brasil ficava sem o IDEB de 2023 nos
+anos finais, em todas as redes; o painel deixava de comparar a variação das
+UFs com a do país.
+
+Tratamento: um código vazio entre duas colunas do mesmo tipo
+(`VL_OBSERVADO_2021` e `VL_OBSERVADO_2025`) é completado com o ano do
+cabeçalho descritivo acima dela ("IDEB 2023 (N x P)"), se houver um único ano
+entre os dois. A correção vai para o log e para
+`parametros.correcoes_na_origem`; a verificação nota × rendimento continua
+valendo para as linhas.
+
 ## Validações e descartes
 
 Linhas inválidas são descartadas com motivo. Contagem por motivo em

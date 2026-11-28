@@ -288,6 +288,11 @@ Correlações são apresentadas como associação, não como causa.
   os anos finais da rede municipal, em 9 dos 22 do Acre e em 1 dos 399 do
   Paraná; o DF é um município só. Percentis, correlações e o esperado na UF
   exigem pelo menos 10 municípios; abaixo disso o painel avisa e não calcula.
+- Desigualdade entre municípios: a distância entre os 10% melhores e os 10%
+  piores (p90 − p10) é lida em pontos e em proporção da mediana. Quando todos
+  sobem, a distância em pontos tende a crescer: de 2005 a 2025, nos anos
+  iniciais, ela cresceu em 18 das 27 UFs, mas em proporção caiu em 22. O
+  painel só diz "mais desigual" quando cresce nas duas medidas.
 - IDEB quase máximo: em 2025, 28 municípios dos anos iniciais (rede pública)
   têm IDEB de 9,5 ou mais, 21 deles no CE, com nota padronizada perto de 10 e
   aprovação de 100%. Em 2019, só 2 passavam de 9. O dado é o publicado pelo

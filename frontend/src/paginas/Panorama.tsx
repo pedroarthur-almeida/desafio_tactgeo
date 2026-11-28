@@ -17,9 +17,18 @@ import { ListaMunicipios } from "../componentes/ListaMunicipios";
 import { PainelMunicipio } from "../componentes/PainelMunicipio";
 import { ETAPAS, REDES, useFiltros } from "../filtros";
 import { MINIMO_MUNICIPIOS } from "../hooks/useCobertura";
-import { comSinal, numero } from "../util/formato";
+import { comSinal, lista, numero } from "../util/formato";
 import { Abertura } from "./panorama/Abertura";
-import { comparadoAoBrasil, de, leituraDaRenda, manchete, naEtapa, tendenciaDaDistancia } from "./panorama/textos";
+import {
+  acaoDaDesigualdade,
+  escolherManchete,
+  fraseDaDesigualdade,
+  leituraDaDesigualdade,
+  legendaDaDesigualdade,
+  montarFatos,
+  tituloDaDesigualdade,
+} from "./panorama/manchete";
+import { comparadoAoBrasil, de, leituraDaRenda, naEtapa } from "./panorama/textos";
 
 function Carregando() {
   return <div className="carregando" aria-busy="true" aria-label="Carregando o panorama" />;
@@ -84,8 +93,12 @@ export function Panorama() {
   const faixaAtual = faixas[faixas.length - 1];
   const brasilFaixas = desigualdade.data.brasil.filter((f) => f.ano <= filtros.ano);
   const comDistancia = suficiente && primeiraFaixa !== undefined && faixaAtual !== undefined && faixaAtual.ano === filtros.ano && primeiraFaixa !== faixaAtual;
-  const tendencia = comDistancia ? tendenciaDaDistancia(primeiraFaixa.amplitude, faixaAtual.amplitude) : null;
-  const tendenciaBrasil = brasilFaixas.length > 1 ? tendenciaDaDistancia(brasilFaixas[0]!.amplitude, brasilFaixas[brasilFaixas.length - 1]!.amplitude) : null;
+  // Desigualdade lida em pontos e em proporção da mediana (ver panorama/manchete.ts).
+  const leitura = comDistancia ? leituraDaDesigualdade(primeiraFaixa, faixaAtual) : null;
+  // Brasil no mesmo período do recorte (o ensino médio por município começa em 2017).
+  const brasilInicio = comDistancia ? brasilFaixas.find((f) => f.ano === primeiraFaixa.ano) : undefined;
+  const brasilFim = brasilFaixas.find((f) => f.ano === filtros.ano);
+  const leituraBrasil = brasilInicio && brasilFim && brasilInicio !== brasilFim ? leituraDaDesigualdade(brasilInicio, brasilFim) : null;
 
   const semInternet = resumo.data.censo.alunos_publica_sem_internet;
   const percentualBrasil = resumoBrasil.data.censo.alunos_publica_sem_internet.percentual;
@@ -94,18 +107,29 @@ export function Panorama() {
   const r = renda.modelo?.r ?? 0;
   // Só as análises que têm dados nesta edição; a numeração segue a ordem das que aparecem.
   const analises = [
-    { id: "insight-1", tem: comDistancia && tendencia !== null, titulo: "Desigualdade", sub: "Como a distância entre os municípios mudou" },
+    { id: "insight-1", tem: leitura !== null, titulo: "Desigualdade", sub: "Como a distância entre os municípios mudou" },
     { id: "insight-2", tem: internet.metade > 0, titulo: "Internet na escola", sub: "Onde estão os alunos sem conexão" },
     { id: "insight-3", tem: renda.modelo !== null, titulo: "Renda e escola", sub: "O quanto a riqueza explica o IDEB" },
   ].filter((a) => a.tem);
   const ordemDe = (id: string) => analises.findIndex((a) => a.id === id) + 1;
 
+  const textoDaManchete = escolherManchete(
+    montarFatos({
+      nome,
+      etapa,
+      ano: filtros.ano,
+      uf: filtros.uf,
+      oficial: oficial.data,
+      faixas: comDistancia ? faixas : [],
+      internet: semInternet.percentual !== null && percentualBrasil !== null ? { recorte: semInternet.percentual, brasil: percentualBrasil } : null,
+    }),
+  );
   const lead = [
     ideb !== null &&
-      `${filtros.uf ? "O estado" : "O país"} chegou a ${numero(ideb, 1)} em ${filtros.ano}${variacao !== null ? ` (${comSinal(variacao)} desde ${filtros.ano - 2})` : ""}${
+      `${filtros.uf ? "O estado" : "O país"} chegou a ${numero(ideb, 1)} em ${filtros.ano}${variacao !== null && !textoDaManchete.includes(`desde ${filtros.ano - 2}`) ? ` (${comSinal(variacao)} desde ${filtros.ano - 2})` : ""}${
         filtros.uf && brasil !== null ? `, ${comparadoAoBrasil(ideb, brasil)} (${numero(brasil, 1)})` : ""
       }.`,
-    comDistancia && `Desde ${primeiraFaixa.ano}, a distância entre os municípios do topo e os da base ${tendencia}.`,
+    leitura && !textoDaManchete.includes("distância") && fraseDaDesigualdade(leitura),
     semInternet.percentual !== null
       ? `${numero(semInternet.percentual)}% dos alunos da rede pública estudam sem internet na escola.`
       : "Os dados de escola (internet e matrículas) começam no Censo Escolar de 2021.",
@@ -117,7 +141,7 @@ export function Panorama() {
     <>
       <Abertura
         sobrelinha={`Panorama ${de(nome)} · ${etapa} · rede ${rede} · ${filtros.ano}`}
-        manchete={manchete(nome, variacao, tendencia)}
+        manchete={textoDaManchete}
         lead={lead}
         ideb={ideb}
         posicao={filtros.uf && lugar > 0 ? { lugar, total: ufs.length, ufs, sigla: filtros.uf, empatadas } : null}
@@ -143,8 +167,8 @@ export function Panorama() {
             <h2 id="titulo-secao">
               O que a média{ideb !== null ? ` de ${numero(ideb, 1)}` : ""} esconde
               <span>
-                {["Um padrão", "Dois padrões", "Três padrões"][analises.length - 1]} nos {numero(linhas.length)} municípios {de(nome)} que o número {filtros.uf ? "do estado" : "do país"} não mostra. Clique num ponto
-                dos gráficos para abrir o município.
+                {["Um padrão", "Dois padrões", "Três padrões"][analises.length - 1]} nos {numero(linhas.length)} municípios {de(nome)} que o número{" "}
+                {filtros.uf ? "do estado" : "do país"} não mostra. Clique num ponto dos gráficos para abrir o município.
               </span>
             </h2>
             <ol className="indice">
@@ -160,35 +184,37 @@ export function Panorama() {
             </ol>
           </div>
 
-          {comDistancia && tendencia && (
+          {leitura && (
             <Insight
               ordem={ordemDe("insight-1")}
               id="insight-1"
               tag="Desigualdade"
-              titulo={`A distância entre os melhores e os piores municípios ${tendencia} desde ${primeiraFaixa.ano}`}
+              titulo={tituloDaDesigualdade(leitura)}
               destaque={
                 <>
-                  {numero(primeiraFaixa.amplitude, 1)} <em>→</em> {numero(faixaAtual.amplitude, 1)}
+                  {numero(leitura.inicial.amplitude, 1)} <em>→</em> {numero(leitura.final.amplitude, 1)}
                 </>
               }
-              legendaDestaque={`pontos de IDEB separam os 10% melhores dos 10% piores municípios, em ${primeiraFaixa.ano} e em ${faixaAtual.ano}`}
+              legendaDestaque={legendaDaDesigualdade(leitura)}
               texto={
-                filtros.uf && tendenciaBrasil && brasilFaixas.length > 1 ? (
+                filtros.uf && leituraBrasil ? (
                   <>
-                    No Brasil, no mesmo período, essa distância {tendenciaBrasil}: de {numero(brasilFaixas[0]!.amplitude, 1)} para{" "}
-                    {numero(brasilFaixas[brasilFaixas.length - 1]!.amplitude, 1)}.{" "}
-                    {faixaAtual.amplitude < brasilFaixas[brasilFaixas.length - 1]!.amplitude
-                      ? `${nome} ainda é menos desigual que o país.`
-                      : `${nome} já é mais desigual que o país.`}
+                    No Brasil, no mesmo período, a distância foi de {numero(leituraBrasil.inicial.amplitude, 1)} para {numero(leituraBrasil.final.amplitude, 1)}{" "}
+                    ponto ({numero(leituraBrasil.proporcao[0] * 100)}% e {numero(leituraBrasil.proporcao[1] * 100)}% da mediana).{" "}
+                    {Math.abs(leitura.proporcao[1] - leituraBrasil.proporcao[1]) < 0.02
+                      ? `Em proporção, ${nome} está tão desigual quanto o país.`
+                      : leitura.proporcao[1] < leituraBrasil.proporcao[1]
+                        ? `Em proporção, ${nome} é menos desigual que o país.`
+                        : `Em proporção, ${nome} é mais desigual que o país.`}
                   </>
                 ) : (
                   <>
-                    No mesmo período, o município mediano foi de {numero(primeiraFaixa.mediana, 1)} para {numero(faixaAtual.mediana, 1)}: a média subir não diz
-                    se a distância entre os municípios diminuiu.
+                    No mesmo período, o município mediano foi de {numero(leitura.inicial.mediana, 1)} para {numero(leitura.final.mediana, 1)}. A distância em
+                    pontos tende a crescer quando todos sobem; por isso a comparação em proporção da mediana.
                   </>
                 )
               }
-              acao="A média esconde um grupo de municípios que ficou para trás. Política igual para todos tende a manter essa distância."
+              acao={acaoDaDesigualdade(leitura)}
               grafico={() => ({
                 titulo: "IDEB de cada município, por edição",
                 sub: desigualdade.data.municipios.length
@@ -214,18 +240,24 @@ export function Panorama() {
               texto={
                 <>
                   Os maiores números estão em{" "}
-                  <b>
-                    {internet.ordenadas
+                  {lista(
+                    internet.ordenadas
                       .slice(0, 3)
-                      .map((l) => l.municipio_nome)
-                      .join(", ")
-                      .replace(/, ([^,]*)$/, " e $1")}
-                  </b>
-                  , que somam {numero(internet.ordenadas.slice(0, 3).reduce((s, l) => s + l.alunos_sem_internet!, 0) / 1000)} mil alunos sem internet. A lista
-                  dos {numero(internet.metade)} municípios está abaixo do gráfico.
+                      .map((l) => `${l.municipio_nome} (${l.alunos ? numero((100 * l.alunos_sem_internet!) / l.alunos) : "—"}% dos alunos)`),
+                  )}
+                  .{" "}
+                  {Math.abs(internet.metade - internet.metadeDosAlunos) <= Math.max(3, internet.metadeDosAlunos * 0.2)
+                    ? `A concentração é quase a mesma de todos os alunos (${numero(internet.metadeDosAlunos)} municípios somam metade deles): a falta de internet não é só um problema das redes pequenas.`
+                    : internet.metade > internet.metadeDosAlunos
+                      ? `Todos os alunos estão mais concentrados (${numero(internet.metadeDosAlunos)} municípios somam metade): a falta de internet pesa mais nas redes menores.`
+                      : `Todos os alunos estão menos concentrados (${numero(internet.metadeDosAlunos)} municípios somam metade): a falta de internet pesa mais nas redes grandes.`}
                 </>
               }
-              acao="Começar a conexão das escolas por esses municípios alcança o maior número de alunos por município atendido."
+              acao={
+                internet.maiorProporcao?.alunos
+                  ? `Começar por esses municípios alcança mais alunos por município atendido. Entre eles, ${internet.maiorProporcao.municipio_nome} tem a maior proporção sem internet: ${numero((100 * internet.maiorProporcao.alunos_sem_internet!) / internet.maiorProporcao.alunos)}% dos alunos.`
+                  : "Começar a conexão das escolas por esses municípios alcança o maior número de alunos por município atendido."
+              }
               grafico={(visivel) => ({
                 titulo: "Alunos sem internet na escola, acumulados",
                 sub: "Municípios ordenados do que tem mais alunos sem internet para o que tem menos",

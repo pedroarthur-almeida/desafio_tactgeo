@@ -345,3 +345,29 @@ PIB e a população até o ano da edição. Antes de 2021 não há Censo Escolar
 carregado: a abertura diz isso, o mapa esconde o indicador de internet e o
 índice das análises mostra só as que têm dados. Em 2005, a correlação entre
 renda e IDEB em PE é 0,18; com o PIB de 2022, o número seria outro.
+
+## Revisão das manchetes e da desigualdade
+
+A manchete "O IDEB subiu, mas Pernambuco ficou mais desigual" aparecia em
+quase todas as UFs. Gerando as manchetes das 27 UFs nas três etapas, dois
+problemas apareceram:
+
+- o IDEB dos anos iniciais subiu nas 27 UFs de 2023 para 2025: "subiu" não
+  diferencia nenhuma delas;
+- a desigualdade era medida só em pontos. Em PE, a distância entre os 10%
+  melhores e os 10% piores foi de 0,94 para 1,7, mas a mediana foi de 2,8 para
+  5,8; em proporção, caiu de 34% para 29%. Em 22 das 27 UFs a proporção caiu.
+
+A manchete passou a destacar o fato mais incomum do recorte em relação às
+outras UFs (posição entre as três primeiras ou últimas, variação entre as
+maiores ou menores sem empate amplo, distância de 0,5 ponto ou mais para o
+Brasil, internet 10 pontos acima ou abaixo do país, desigualdade que mudou nas
+duas medidas). As 81 manchetes de 2025 passaram a usar oito tipos de fato.
+
+A auditoria também achou um dado faltando: o IDEB do Brasil nos anos finais de
+2023, perdido por um código de coluna vazio na planilha do INEP (ver etl.md).
+
+O insight de internet dizia que 24 municípios reúnem metade dos alunos sem
+internet em PE. Metade de todos os alunos está em 21: a concentração é o
+tamanho das redes. O texto passou a dizer isso, a mostrar a proporção de cada
+município e a apontar, entre eles, o de maior proporção.

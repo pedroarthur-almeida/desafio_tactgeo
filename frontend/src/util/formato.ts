@@ -78,3 +78,9 @@ export function percentualComSinal(valor: number | null | undefined): string {
   if (valor === null || valor === undefined) return "—";
   return `${comSinal(valor, Math.abs(valor) < 10 ? 1 : 0)}%`;
 }
+
+/** Lista em português: "a", "a e b", "a, b e c". */
+export function lista(itens: string[]): string {
+  if (itens.length <= 1) return itens.join("");
+  return `${itens.slice(0, -1).join(", ")} e ${itens[itens.length - 1]}`;
+}
