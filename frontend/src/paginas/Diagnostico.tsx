@@ -15,7 +15,7 @@ import { ListaMunicipios } from "../componentes/ListaMunicipios";
 import { PainelMunicipio } from "../componentes/PainelMunicipio";
 import { ETAPAS, REDES, useFiltros } from "../filtros";
 import { useDiagnostico } from "../hooks/useDiagnostico";
-import { comSinal, numero, percentil } from "../util/formato";
+import { numero, percentil } from "../util/formato";
 import { de } from "./panorama/textos";
 import { tituloDaTrajetoria, tituloDoDiagnostico } from "./diagnostico/textos";
 
@@ -64,10 +64,9 @@ export function Diagnostico() {
             ? [{ valor: `${numero(peso.nota * 100)}%`, descricao: <><b>das diferenças de IDEB vêm da nota</b> no SAEB (aprendizagem)</> }]
             : []),
           { valor: numero(aprovaSemAprender.length), descricao: <><b>municípios aprovam quase todos, mas com nota entre as 25% piores</b> do país</> },
-          {
-            valor: trajetoria.medianaDaDiferenca !== null ? comSinal(trajetoria.medianaDaDiferenca, 0) : "—",
-            descricao: <><b>posições ganhas ou perdidas</b> pelo município típico dos anos iniciais para os finais em {trajetoria.ano}</>,
-          },
+          ...(aprovacaoMediana !== null
+            ? [{ valor: `${numero(aprovacaoMediana * 100, 1)}%`, descricao: <><b>de aprovação</b> na metade dos municípios, ou mais</> }]
+            : []),
         ]}
       />
 
@@ -92,9 +91,10 @@ export function Diagnostico() {
             legendaDestaque="das diferenças de IDEB vêm da nota e da aprovação, respectivamente"
             texto={
               <>
+                {aprovacaoMediana !== null && <>Na metade dos municípios, a aprovação já passa de {numero(aprovacaoMediana * 100, 1)}%. </>}
                 {peso.nota >= 0.7
-                  ? "Os pontos se espalham na horizontal (nota) muito mais do que na vertical (aprovação). Subir o IDEB passa por fazer os alunos aprenderem mais, não por aprovar mais."
-                  : "A aprovação ainda varia bastante entre os municípios: reduzir reprovação e abandono também move o IDEB."}
+                  ? "Sobra pouco espaço para o IDEB crescer pela aprovação: ele sobe quando os alunos aprendem mais."
+                  : "Reduzir reprovação e abandono ainda move o IDEB, junto com a aprendizagem."}
               </>
             }
             acao="Políticas de correção de fluxo têm pouco espaço onde a aprovação já é quase total; o ganho está na aprendizagem."
@@ -149,7 +149,17 @@ export function Diagnostico() {
           })}
         />
 
-        {trajetoria.ano !== null && (
+        {trajetoria.ano !== null && trajetoria.recorrentes.length === 0 && (
+          <div className="nota-secao" id="diagnostico-3">
+            <b>Anos finais.</b> Nenhum município {de(nome)} perdeu {numero(perdaRelevante)} posições ou mais dos anos iniciais para os finais em{" "}
+            {d.trajetoria.parametros.minimo_de_perdas} das últimas {d.trajetoria.parametros.edicoes.length} edições. Em {trajetoria.ano},{" "}
+            {numero(trajetoria.linhas.filter((l) => l.posicao_anos_finais > l.posicao_anos_iniciais).length)} de {numero(trajetoria.linhas.length)} ficaram mais
+            bem colocados nos anos finais; parte disso pode ser efeito estatístico, porque quem parte de posições baixas tende a subir em qualquer outra
+            medida.
+          </div>
+        )}
+
+        {trajetoria.ano !== null && trajetoria.recorrentes.length > 0 && (
           <Insight
             ordem={3}
             id="diagnostico-3"

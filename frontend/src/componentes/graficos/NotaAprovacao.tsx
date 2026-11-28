@@ -23,7 +23,7 @@ export function NotaAprovacao({ linhas, limiteNota, limiteAprovacao, aoSeleciona
 
   const W = largura;
   const H = Math.round(Math.min(340, Math.max(240, W * 0.44)));
-  const [esq, dir, topo, base] = [44, 20, 14, 34];
+  const [esq, dir, topo, base] = [44, 20, 30, 34];
   const notas = validas.map((l) => l.nota_media!);
   const aprov = validas.map((l) => l.rendimento! * 100);
   const xmin = Math.floor(Math.min(...notas, limiteNota ?? 99) * 2) / 2;
@@ -62,8 +62,8 @@ export function NotaAprovacao({ linhas, limiteNota, limiteAprovacao, aoSeleciona
             />
             <line x1={x(limiteNota)} x2={x(limiteNota)} y1={topo} y2={H - base} style={{ stroke: "var(--alvor-texto)", strokeDasharray: "4 4" }} />
             <line x1={esq} x2={W - dir} y1={y(limiteAprovacao * 100)} y2={y(limiteAprovacao * 100)} style={{ stroke: "var(--alvor-texto)", strokeDasharray: "4 4" }} />
-            <text x={esq + 6} y={y(limiteAprovacao * 100) + 16} style={{ fill: "var(--alvor-texto)", fontWeight: 600 }}>
-              aprova sem aprender
+            <text x={esq} y={topo - 12} style={{ fill: "var(--alvor-texto)", fontWeight: 600 }}>
+              ▮ aprova sem aprender: aprovação de {numero(limiteAprovacao * 100)}% ou mais e nota abaixo de {numero(limiteNota, 1)}
             </text>
           </>
         )}

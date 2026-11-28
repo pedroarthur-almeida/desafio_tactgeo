@@ -668,6 +668,21 @@ main {
   margin-bottom: 4px;
 }
 
+.nota-secao {
+  margin: 32px 0 0;
+  padding: 18px 22px;
+  border-radius: 14px;
+  border: 1px solid var(--papel-borda);
+  background: var(--superficie);
+  color: var(--texto-2);
+  font-size: 15px;
+  line-height: 1.6;
+  max-width: 110ch;
+}
+.nota-secao b {
+  color: var(--texto);
+}
+
 /* ================================================================ gráficos */
 .grafico {
   background: var(--papel-fundo);
