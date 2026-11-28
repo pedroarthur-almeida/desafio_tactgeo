@@ -15,8 +15,8 @@ O **Alvor** é uma plataforma que coleta dados públicos do **INEP** e do **IBGE
 essas informações por município, armazena o resultado em **PostgreSQL** e os
 disponibiliza por uma **API REST** e um **dashboard interativo**.
 
-> Projeto em desenvolvimento: o dashboard e a execução completa em Docker
-> ainda estão em construção. O histórico está no
+> Projeto em desenvolvimento: a execução completa em Docker (backend em
+> container) e a atualização automática dos dados ainda estão em construção. O histórico está no
 > [diário de desenvolvimento](docs/diario.md) e o andamento, na
 > [checklist do planejamento](docs/planejamento.md#checklist-do-enunciado).
 
@@ -66,7 +66,7 @@ IBGE (APIs)    ──┘
 | Backend (Django + DRF) | `backend/` | ✅ |
 | ETL (comandos Django) | `backend/apps/ingestao/` | ✅ |
 | API REST (DRF) | `backend/apps/*/views.py` | ✅ |
-| Frontend (React + TypeScript) | `frontend/` | 🟨 Panorama pronto; demais análises em construção |
+| Frontend (React + TypeScript) | `frontend/` | ✅ |
 
 ### Backend
 
@@ -356,7 +356,7 @@ produção e testes com cobertura; no frontend, lint, tipos, testes e build
 │   └── src/
 │       ├── api/             # Cliente da API, tipos e consultas
 │       ├── componentes/     # Barra lateral, mapa, painel do município, gráficos
-│       ├── paginas/         # Panorama e demais análises
+│       ├── paginas/         # abas do dashboard e ficha do município
 │       ├── estilos/         # Identidade visual em variáveis CSS
 │       └── testes/
 ├── .env.example             # Modelo das variáveis de ambiente

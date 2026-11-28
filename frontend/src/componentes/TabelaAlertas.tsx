@@ -69,12 +69,18 @@ export function TabelaAlertas({ linhas, porAlerta, aoSelecionar }: Readonly<Tabe
                       <td className="num">{abreviado(m.alunos)}</td>
                       {colunas.map(({ a, i }) => {
                         const c = celulas[i];
+                        const intensidade = c ? Math.round(30 + 70 * c.gravidade) : 0;
                         return c ? (
                           <td
                             key={a.chave}
                             className="ativo"
                             title={`${a.titulo}: ${c.texto}`}
-                            style={{ background: `color-mix(in srgb, var(--alvor) ${Math.round(30 + 70 * c.gravidade)}%, var(--superficie))` }}
+                            // Texto escuro sobre o âmbar forte; nas células fracas, a cor do tema
+                            // (no escuro, o âmbar fraco é quase marrom e o texto escuro sumia).
+                            style={{
+                              background: `color-mix(in srgb, var(--alvor) ${intensidade}%, var(--superficie))`,
+                              color: intensidade >= 65 ? "#1c1f26" : "var(--texto)",
+                            }}
                           >
                             {c.texto}
                           </td>
@@ -96,8 +102,7 @@ export function TabelaAlertas({ linhas, porAlerta, aoSelecionar }: Readonly<Tabe
           </button>
         )}
         <span>
-          Cor mais forte: mais longe do limite. Passe o mouse no título da coluna para ver o critério.
-          {omitidas.length > 0 && ` Sem ocorrências neste recorte: ${omitidas.join(", ")}.`}
+          {omitidas.length > 0 && `Sem ocorrências neste recorte: ${omitidas.join(", ")}.`}
         </span>
       </div>
     </div>

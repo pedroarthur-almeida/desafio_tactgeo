@@ -106,19 +106,19 @@ junto com cada parte, e não no final. O que aconteceu em cada uma está no
 
 | Requisito | Onde |
 |---|---|
-| Indicadores relevantes | Panorama: IDEB com posição entre as UFs, alunos sem internet e desigualdade entre municípios; demais análises em construção |
-| Gráficos e visualizações interativas | Mapa com três indicadores, distribuição por edição, curva de concentração e dispersão renda × IDEB, com dica e clique que abre o município |
-| Filtros para diferentes recortes | UF ou Brasil, etapa, rede e edição, guardados no endereço |
+| Indicadores relevantes | Panorama (posição entre as UFs, desigualdade, internet, renda), Diagnóstico (nota e aprovação, aprova sem aprender, anos finais), Onde agir (alertas por município), Demografia e escola (matrículas por etapa, rede e porte), ficha do município; cálculos em [dados.md](dados.md#insights) |
+| Gráficos e visualizações interativas | Mapa com três indicadores, distribuição por edição, curva de concentração, dispersões, gráfico de pontos, histograma, tabela de alertas, cascata, linhas com base 100, barras divergentes e evolução por etapa, com dica e clique que abre o município |
+| Filtros para diferentes recortes | UF ou Brasil, etapa, rede e edição, guardados no endereço, com a cobertura de cada rede; na aba Explorar, busca, filtros combináveis, ordenação e exportação em CSV |
 | Identidade visual consistente | [identidade-visual.md](identidade-visual.md), aplicada no dashboard (modo claro e escuro) |
-| Layout responsivo | Barra lateral no desktop; topo com filtros no celular |
-| Organização e navegação | Abas por análise; Panorama pronto, demais em construção |
+| Layout responsivo | Barra lateral no desktop; topo com filtros no celular; tabelas com rolagem lateral |
+| Organização e navegação | Cinco abas (Panorama, Diagnóstico, Onde agir, Demografia e escola, Explorar), painel lateral e ficha completa do município |
 
 ### Diferenciais
 
 | Diferencial | Onde |
 |---|---|
 | Docker | Banco e dashboard em containers; backend em construção |
-| Testes automatizados | Backend: modelagem, segurança, ETL e API. Dashboard: textos e cálculos (Vitest) |
+| Testes automatizados | Backend: modelagem, segurança, ETL e API. Dashboard: textos, cálculos e interação da aba Explorar (Vitest e Testing Library) |
 | Documentação da API | Swagger em `/api/docs/`, com o esquema validado no CI |
 | Logs do processo de ingestão | Tabela `ExecucaoIngestao` e `logs/ingestao.log` |
 | Atualização automática dos dados | em construção |

@@ -100,6 +100,14 @@ export function OndeAgir() {
               Municípios por número de alertas
               <span>Agrupados pelo número de alertas e, em cada grupo, do caso mais grave para o menos grave.</span>
             </h2>
+            <div className="legenda-gravidade">
+              <div className="barra-gravidade" aria-hidden="true" />
+              <div className="rotulos-gravidade">
+                <span>no limite</span>
+                <span>muito além do limite</span>
+              </div>
+              <p>A cor de cada célula mostra quão longe do limite o município está. Passe o mouse no título da coluna para ver o critério.</p>
+            </div>
           </div>
           <TabelaAlertas linhas={d.alertas} porAlerta={d.porAlerta} aoSelecionar={selecionar} />
         </section>

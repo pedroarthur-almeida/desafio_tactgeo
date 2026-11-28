@@ -22,8 +22,16 @@ frases a partir das respostas. Identidade visual em
   latitude média.
 - Identidade em variáveis CSS (modo claro e escuro), fontes Inter e Manrope
   servidas pelo próprio app (`@fontsource`), sem CDN.
-- Textos do painel montados por funções puras (`paginas/panorama/textos.ts`),
-  testadas: nenhuma conclusão é escrita à mão para um recorte específico.
+- Textos do painel montados por funções puras (`paginas/*/textos.ts`,
+  `paginas/panorama/manchete.ts`), testadas: nenhuma conclusão é escrita à
+  mão para um recorte específico. A manchete do Panorama destaca o fato mais
+  incomum do recorte entre as UFs.
+- Lógica de cada aba em hooks (`src/hooks/`), componentes reutilizáveis em
+  `src/componentes/`.
+- Análises de distribuição (percentis, correlações) só com 10 municípios ou
+  mais no recorte; abaixo disso, a aba explica e não calcula.
+- Gráficos com milhares de pontos desenhados como um caminho por série, com um
+  só tratador de mouse, em vez de um elemento por ponto.
 - Em desenvolvimento, o Vite roda num container (`docker-compose.yml`) e
   repassa `/api` ao backend (`API_ALVO`). O `node_modules` fica num volume do
   Docker.
@@ -64,3 +72,6 @@ frases a partir das respostas. Identidade visual em
   sem exceções.
 - O backend em desenvolvimento precisa escutar em `0.0.0.0` para o container
   alcançá-lo, até ir também para um container.
+- Cada frase gerada precisa de teste para os casos-limite (empates, recorte
+  sem dados, etapa no singular); a revisão das 27 UFs nas três etapas mostrou
+  erros que um recorte só não mostrava.

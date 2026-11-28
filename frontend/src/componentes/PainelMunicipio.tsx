@@ -102,9 +102,6 @@ export function PainelMunicipio({
             </svg>
           </button>
           <h2>{m.municipio_nome}</h2>
-          <Link className="link-ficha" to={{ pathname: `/municipio/${m.municipio}`, search }}>
-            Ficha completa →
-          </Link>
           <div className="sub">
             {m.populacao ? `${numero(m.populacao)} habitantes` : m.uf}
             {m.pib_per_capita ? ` · PIB per capita de R$ ${numero(m.pib_per_capita / 1000, 1)} mil` : ""}
@@ -185,6 +182,9 @@ export function PainelMunicipio({
               <p>Nenhum município de porte e renda parecidos na UF tem IDEB pelo menos 0,5 ponto maior.</p>
             )}
           </div>
+          <Link className="botao botao-ficha" to={{ pathname: `/municipio/${m.municipio}`, search }}>
+            Ver a ficha completa de {m.municipio_nome} →
+          </Link>
         </>
       )}
     </aside>
