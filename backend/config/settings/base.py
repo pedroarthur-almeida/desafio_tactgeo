@@ -95,6 +95,12 @@ LOCAL_APPS = [
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
 MIDDLEWARE = [
+    # Compressão primeiro: atua por último na resposta, depois de todos os outros.
+    # A API é pública e somente leitura, sem segredos nas respostas (ver ADR 014).
+    "django.middleware.gzip.GZipMiddleware",
+    # ETag e 304 quando o conteúdo não mudou; a API pede revalidação a cada uso.
+    "django.middleware.http.ConditionalGetMiddleware",
+    "apps.core.middleware.RevalidarApiMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",

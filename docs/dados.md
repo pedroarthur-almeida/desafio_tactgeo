@@ -401,19 +401,34 @@ gravidade de cada um.
 
 Ensino regular = infantil + fundamental + médio (sem EJA, que oscila muito, e
 sem profissional, que repete o técnico integrado ao médio). Comparações a
-partir de 2022, o primeiro Censo com aulas presenciais. Porte do município
-pela população do Censo 2022, em seis faixas: até 10 mil habitantes, 10 a 20
-mil, 20 a 50 mil, 50 a 100 mil, 100 a 500 mil e 500 mil ou mais. Com a EJA,
-Custódia (PE) aparecia com queda de 45% de 2021 a 2025; a queda era toda da
-EJA (de 9,5 mil para 1,7 mil), e o ensino regular estava estável.
+partir de 2022, o primeiro Censo com aulas presenciais. A API traz também a
+variação por porte do município (população do Censo 2022, em seis faixas: até
+10 mil habitantes, 10 a 20 mil, 20 a 50 mil, 50 a 100 mil, 100 a 500 mil e 500
+mil ou mais). Com a EJA, Custódia (PE) aparecia com queda de 45% de 2021 a
+2025; a queda era toda da EJA (de 9,5 mil para 1,7 mil), e o ensino regular
+estava estável.
 
-### Manchete do Panorama
+### Manchete da Visão geral
 
-O fato mais incomum do recorte entre as UFs, nesta ordem: posição entre as 3
-primeiras ou últimas; maior ou menor variação (sem empate com mais de uma
-UF); 0,5 ponto ou mais de distância para o Brasil; internet 10 pontos
-percentuais acima ou abaixo do país; desigualdade que mudou nas duas medidas.
-Sem nada disso, a variação comparada à do Brasil.
+O fato mais incomum do IDEB do recorte entre as UFs, nesta ordem: posição
+entre as 3 primeiras ou últimas; maior ou menor variação (sem empate com mais
+de uma UF); 0,5 ponto ou mais de distância para o Brasil. Sem nada disso, a
+variação comparada à do Brasil. Quando o INEP não publica o IDEB oficial da
+rede (a municipal, por UF), a manchete diz isso.
+
+### Entre as UFs
+
+IDEB oficial das 27 UFs na edição escolhida e na anterior. O título diz a
+distância até a UF com maior IDEB (ou, se o recorte for ela, até a de menor);
+o texto, quantas UFs subiram e quantas estão acima do Brasil. A posição e a
+variação do recorte ficam na manchete e nos números da abertura.
+
+### Evolução comparada ao Brasil
+
+Edições com IDEB oficial do recorte e do Brasil. Se o recorte ficou do mesmo
+lado do Brasil em todas, o título diz se a distância caiu, cresceu (0,1 ponto
+ou mais) ou se manteve; se trocou de lado, diz desde quando está acima ou
+abaixo.
 
 ### Posições e empates
 

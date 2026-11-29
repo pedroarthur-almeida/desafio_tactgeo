@@ -6,7 +6,7 @@
 import { ETAPAS, REDES, useFiltros } from "../filtros";
 import { useSituacaoDaCobertura } from "../hooks/useCobertura";
 import { numero } from "../util/formato";
-import { naEtapa } from "../paginas/panorama/textos";
+import { naEtapa } from "../paginas/visao-geral/textos";
 
 export interface AvisoCoberturaProps {
   /** Nome do recorte já com a preposição: "do Acre", "do Brasil". */

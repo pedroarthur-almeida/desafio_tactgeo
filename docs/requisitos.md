@@ -35,12 +35,12 @@ Onde cada requisito da plataforma está implementado.
 
 | Requisito | Onde |
 |---|---|
-| Indicadores relevantes | Panorama (posição entre as UFs, desigualdade, internet, renda), Diagnóstico (nota e aprovação, aprova sem aprender, anos finais), Onde agir (alertas por município), Demografia e escola (matrículas por etapa, rede e porte), ficha do município; cálculos em [dados.md](dados.md#insights) |
-| Gráficos e visualizações interativas | Mapa com três indicadores, distribuição por edição, curva de concentração, dispersões, gráfico de pontos, histograma, tabela de alertas, cascata, linhas com base 100, barras divergentes e evolução por etapa, com dica e clique que abre o município |
+| Indicadores relevantes | Visão geral (IDEB, posição entre as UFs, variação, evolução comparada ao Brasil), Aprendizagem (nota e aprovação, aprova sem aprender, distância entre municípios, anos finais), Condições (internet, renda, matrículas), Onde agir (alertas por município), ficha do município; cálculos em [dados.md](dados.md#insights) |
+| Gráficos e visualizações interativas | Mapa do IDEB, evolução do recorte e do Brasil, as 27 UFs em duas edições, dispersões, distribuição por edição, histograma, barras por município, barras divergentes, tabela de alertas e evolução por etapa na ficha, com dica e clique que abre o município |
 | Filtros para diferentes recortes | UF ou Brasil, etapa, rede e edição, guardados no endereço, com a cobertura de cada rede; na aba Explorar, busca, filtros combináveis, ordenação e exportação em CSV |
 | Identidade visual consistente | [identidade-visual.md](identidade-visual.md), aplicada no dashboard (modo claro e escuro) |
-| Layout responsivo | Barra lateral no desktop; topo com filtros no celular; tabelas com rolagem lateral |
-| Organização e navegação | Cinco abas (Panorama, Diagnóstico, Onde agir, Demografia e escola, Explorar), painel lateral e ficha completa do município |
+| Layout responsivo | Barra lateral no desktop; no celular, topo com os filtros e as abas; tabelas com rolagem lateral |
+| Organização e navegação | Cinco abas, uma pergunta cada (Visão geral, Aprendizagem, Condições, Onde agir, Explorar), com o que cada uma responde no menu; página "Como ler o painel"; painel lateral e ficha completa do município ([ADR 014](decisoes/014-desempenho-e-abas-do-dashboard.md)) |
 
 ## Infraestrutura e operação
 

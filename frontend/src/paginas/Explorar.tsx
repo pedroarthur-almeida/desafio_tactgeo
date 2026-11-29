@@ -8,12 +8,13 @@ import { useCallback, useMemo, useState } from "react";
 import { useResumo, useTabela } from "../api/consultas";
 import { AvisoCobertura } from "../componentes/AvisoCobertura";
 import { CabecalhoAnalise } from "../componentes/CabecalhoAnalise";
+import { IDEB_QUASE_MAXIMO } from "../componentes/graficos/calculos";
 import { PainelMunicipio } from "../componentes/PainelMunicipio";
 import { TabelaExplorar } from "../componentes/TabelaExplorar";
 import { ETAPAS, REDES, useFiltros } from "../filtros";
 import { FILTROS_RAPIDOS, filtrarEOrdenar, paraCsv, useExplorar, type Ordem } from "../hooks/useExplorar";
 import { numero, percentil } from "../util/formato";
-import { de } from "./panorama/textos";
+import { de } from "./visao-geral/textos";
 
 function baixar(conteudo: string, nome: string) {
   const url = URL.createObjectURL(new Blob([conteudo], { type: "text/csv;charset=utf-8" }));
@@ -58,7 +59,7 @@ export function Explorar() {
   const { ano_censo: anoCenso, ano_pib_per_capita: anoPib } = tabela.data.parametros;
   const comUf = filtros.uf === null;
   // Nota quase máxima no SAEB numa rede inteira: dado publicado, mas pouco plausível.
-  const quaseMaximos = d.linhas.filter((l) => l.ideb >= 9.5);
+  const quaseMaximos = d.linhas.filter((l) => l.ideb >= IDEB_QUASE_MAXIMO);
   const ufsQuaseMaximos = [...new Set(quaseMaximos.map((l) => l.uf))];
   const alternar = (chave: string) => setAtivos((atual) => (atual.includes(chave) ? atual.filter((c) => c !== chave) : [...atual, chave]));
   const linhaSelecionada = selecionado !== null ? (d.linhas.find((l) => l.municipio === selecionado) ?? null) : null;

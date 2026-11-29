@@ -13,7 +13,7 @@ import { TabelaAlertas } from "../componentes/TabelaAlertas";
 import { ETAPAS, REDES, useFiltros } from "../filtros";
 import { ALERTAS, useOndeAgir } from "../hooks/useOndeAgir";
 import { abreviado, numero } from "../util/formato";
-import { de, em } from "./panorama/textos";
+import { de, em } from "./visao-geral/textos";
 
 const maiuscula = (texto: string) => texto.replace(/^./, (c) => c.toUpperCase());
 

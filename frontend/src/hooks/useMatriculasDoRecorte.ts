@@ -1,12 +1,12 @@
 /**
- * Dados da aba Demografia e escola: como as matrículas mudaram desde o primeiro Censo
- * Escolar da série, por etapa, por rede e por porte do município.
+ * Matrículas do recorte, na aba Condições: como mudaram desde o primeiro Censo Escolar da
+ * série, por etapa e por rede.
  */
 
 import { useMemo } from "react";
 
-import { useMatriculas, useTabela } from "../api/consultas";
-import type { EvolucaoMatriculas, PontoMatriculas, Porte } from "../api/tipos";
+import { useMatriculas } from "../api/consultas";
+import type { EvolucaoMatriculas, PontoMatriculas } from "../api/tipos";
 import type { Filtros } from "../filtros";
 
 export type ChaveEtapa = "infantil" | "fundamental" | "medio" | "eja";
@@ -51,32 +51,6 @@ export function cascata(inicio: PontoMatriculas, fim: PontoMatriculas): DegrauDa
   });
 }
 
-/** Série com base 100 no primeiro ano. */
-export function base100(valores: number[]): number[] {
-  const base = valores[0];
-  return valores.map((v) => (base ? (100 * v) / base : NaN));
-}
-
-export interface PorteComSaldo extends Porte {
-  /** Variações em pontos percentuais do total do ensino regular do porte no primeiro ano. */
-  contribuicaoPublica: number;
-  contribuicaoPrivada: number;
-  saldo: number;
-}
-
-/**
- * Por porte, quanto cada rede contribuiu para a variação do total do ensino regular.
- * Assim as duas barras ficam na mesma escala e a soma delas é o saldo.
- */
-export function saldoPorPorte(portes: Porte[]): PorteComSaldo[] {
-  return portes.map((p) => {
-    const base = p.publica_inicial + p.privada_inicial;
-    const contribuicaoPublica = base ? (100 * (p.publica_final - p.publica_inicial)) / base : 0;
-    const contribuicaoPrivada = base ? (100 * (p.privada_final - p.privada_inicial)) / base : 0;
-    return { ...p, contribuicaoPublica, contribuicaoPrivada, saldo: contribuicaoPublica + contribuicaoPrivada };
-  });
-}
-
 export function resumirMatriculas(dados: EvolucaoMatriculas) {
   const inicio = dados.serie[0]!;
   const fim = dados.serie[dados.serie.length - 1]!;
@@ -97,22 +71,13 @@ export function resumirMatriculas(dados: EvolucaoMatriculas) {
     participacaoPrivada: [inicio, fim].map((p) => (100 * p.regular_privada) / (p.regular_publica + p.regular_privada || 1)) as [number, number],
     brasilPublica: variacao(dados.brasil.at(-1)!.regular_publica, dados.brasil[0]!.regular_publica),
     brasilPrivada: variacao(dados.brasil.at(-1)!.regular_privada, dados.brasil[0]!.regular_privada),
-    portes: saldoPorPorte(dados.portes),
   };
 }
 
 export type ResumoMatriculas = ReturnType<typeof resumirMatriculas>;
 
-export function useDemografia(filtros: Filtros) {
+export function useMatriculasDoRecorte(filtros: Filtros) {
   const matriculas = useMatriculas(filtros);
-  const tabela = useTabela(filtros);
   const resumo = useMemo(() => (matriculas.data && matriculas.data.serie.length > 1 ? resumirMatriculas(matriculas.data) : null), [matriculas.data]);
-  return {
-    // A tabela só alimenta o painel do município: a página não espera por ela.
-    carregando: !matriculas.data,
-    erro: matriculas.error ?? tabela.error,
-    dados: matriculas.data,
-    linhas: tabela.data?.municipios ?? [],
-    resumo,
-  };
+  return { carregando: !matriculas.data, erro: matriculas.error, dados: matriculas.data, resumo };
 }

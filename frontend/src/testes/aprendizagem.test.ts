@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { LinhaMunicipio, LinhaTrajetoria } from "../api/tipos";
-import { pesoDosComponentes, resumirTrajetoria } from "../hooks/useDiagnostico";
-import { tituloDaTrajetoria, tituloDoDiagnostico } from "../paginas/diagnostico/textos";
+import { pesoDosComponentes, resumirTrajetoria } from "../hooks/useAprendizagem";
+import { tituloDaTrajetoria, tituloDaAprendizagem } from "../paginas/aprendizagem/textos";
 
 const linha = (nota: number, rendimento: number) => ({ nota_media: nota, rendimento }) as LinhaMunicipio;
 
@@ -27,12 +27,12 @@ describe("trajetória entre etapas", () => {
   });
 });
 
-describe("textos do diagnóstico", () => {
+describe("textos da aprendizagem", () => {
   it("não afirma problema nos anos finais quando não há", () => {
     expect(tituloDaTrajetoria("Pernambuco", 0, 3.6)).toBe("Em Pernambuco, os anos finais não ficam para trás");
     expect(tituloDaTrajetoria("Minas Gerais", 81, -2)).toBe("81 municípios perdem posição nos anos finais edição após edição");
   });
   it("título conforme o peso da nota", () => {
-    expect(tituloDoDiagnostico("Bahia", 0.9)).toBe("Na Bahia, o que separa os municípios é a aprendizagem, não a aprovação.");
+    expect(tituloDaAprendizagem("Bahia", 0.9)).toBe("Na Bahia, o que separa os municípios é a aprendizagem, não a aprovação.");
   });
 });

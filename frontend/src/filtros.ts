@@ -8,17 +8,25 @@ import { useSearchParams } from "react-router";
 
 import type { Etapa, Rede } from "./api/tipos";
 
-export const ETAPAS: { valor: Etapa; rotulo: string }[] = [
-  { valor: "AI", rotulo: "Anos iniciais" },
-  { valor: "AF", rotulo: "Anos finais" },
-  { valor: "EM", rotulo: "Ensino médio" },
+export const ETAPAS: { valor: Etapa; rotulo: string; descricao: string }[] = [
+  { valor: "AI", rotulo: "Anos iniciais", descricao: "1º ao 5º ano do fundamental" },
+  { valor: "AF", rotulo: "Anos finais", descricao: "6º ao 9º ano do fundamental" },
+  { valor: "EM", rotulo: "Ensino médio", descricao: "1ª à 3ª série" },
 ];
 
-export const REDES: { valor: Rede; rotulo: string }[] = [
-  { valor: "PUBLICA", rotulo: "Pública" },
-  { valor: "MUNICIPAL", rotulo: "Municipal" },
-  { valor: "ESTADUAL", rotulo: "Estadual" },
+export const REDES: { valor: Rede; rotulo: string; descricao: string }[] = [
+  { valor: "PUBLICA", rotulo: "Pública", descricao: "Municipal, estadual e federal juntas" },
+  { valor: "MUNICIPAL", rotulo: "Municipal", descricao: "Escolas das prefeituras" },
+  { valor: "ESTADUAL", rotulo: "Estadual", descricao: "Escolas do governo do estado" },
 ];
+
+/** O que cada filtro escolhe, mostrado no topo da lista aberta. */
+export const AJUDA_DOS_FILTROS = {
+  territorio: "O estado analisado, ou o Brasil inteiro",
+  etapa: "A fase da educação básica avaliada pelo IDEB",
+  rede: "Quem mantém as escolas",
+  edicao: "O IDEB sai a cada dois anos; 2025 é a mais recente",
+};
 
 export const EDICOES = Array.from({ length: 11 }, (_, i) => 2025 - i * 2);
 

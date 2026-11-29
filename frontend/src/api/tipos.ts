@@ -69,7 +69,8 @@ export interface LinhaMunicipio {
   variacao_matriculas_regulares: number | null;
   ideb_esperado_na_uf: number | null;
   diferenca_do_esperado_na_uf: number | null;
-  pares: Par[];
+  /** Só na linha de um município (consulta com `municipio`); a tabela do recorte vem sem. */
+  pares?: Par[];
 }
 
 export interface TabelaMunicipios {

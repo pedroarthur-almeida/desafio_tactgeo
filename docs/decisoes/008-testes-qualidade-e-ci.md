@@ -23,8 +23,10 @@ insegura e regressões só aparecem quando alguém roda tudo manualmente.
   5. testes com cobertura contra PostgreSQL 18;
 
   no frontend, ESLint, checagem de tipos, Vitest e build de produção; e um
-  job que monta a imagem do backend, sobe banco e API com o `.env.example` e
-  confere se a API responde ([ADR 013](013-docker-e-atualizacao-automatica.md)).
+  job que monta as imagens do backend e do dashboard, sobe banco, API e
+  dashboard com o `.env.example` e confere se respondem
+  ([ADR 013](013-docker-e-atualizacao-automatica.md),
+  [ADR 014](014-desempenho-e-abas-do-dashboard.md)).
 - `DJANGO_SECRET_KEY` do CI gerada a cada execução; nenhuma chave no
   workflow.
 - Dependências separadas: `requirements.txt` (aplicação) e

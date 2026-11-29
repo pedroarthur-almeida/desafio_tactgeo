@@ -1,80 +1,15 @@
-/** Abertura do Panorama: a conclusão principal, três números com contexto e o mapa. */
+/** Abertura da Visão geral: a conclusão principal, três números com contexto e o mapa do IDEB. */
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import type { Contornos, IdebOficial, LinhaMunicipio } from "../../api/tipos";
 import { Contagem } from "../../componentes/Contagem";
 import { useDica } from "../../componentes/Dica";
 import { Mapa, SEM_DADO } from "../../componentes/Mapa";
 import { comSinal, lista, numero } from "../../util/formato";
-
-type Indicador = "ideb" | "dif" | "internet";
+import { faixasDoMapa } from "./mapa";
 
 const RAMPA = ["var(--luz-1)", "var(--luz-2)", "var(--luz-3)", "var(--luz-4)", "var(--luz-5)", "var(--luz-6)"];
-const DIVERGENTE = ["var(--div-1)", "var(--div-2)", "var(--div-3)", "var(--div-4)", "var(--div-5)"];
-
-const INDICADORES: Record<
-  Indicador,
-  {
-    botao: string;
-    titulo: string;
-    sub: string;
-    legenda: string;
-    valor: (l: LinhaMunicipio) => number | null;
-    cortes: number[];
-    cores: string[];
-    rotulos: string[];
-    dica: (l: LinhaMunicipio) => React.ReactNode;
-  }
-> = {
-  ideb: {
-    botao: "IDEB",
-    titulo: "Onde o IDEB é mais alto",
-    sub: "Quanto mais claro, maior o IDEB. Clique num município.",
-    legenda: "IDEB",
-    valor: (l) => l.ideb,
-    cortes: [5.0, 5.5, 6.0, 6.5, 7.0],
-    cores: RAMPA,
-    rotulos: ["< 5,0", "5,0", "5,5", "6,0", "6,5", "≥ 7,0"],
-    dica: (l) => (
-      <>
-        IDEB <b>{numero(l.ideb, 1)}</b>
-        {l.ideb_anterior !== null && <span className="c"> ({numero(l.ideb_anterior, 1)} na edição anterior)</span>}
-      </>
-    ),
-  },
-  dif: {
-    botao: "Acima ou abaixo do esperado",
-    titulo: "Quem vai além do esperado para a própria renda",
-    sub: "IDEB comparado ao de municípios de mesma riqueza na UF.",
-    legenda: "Pontos de IDEB em relação ao esperado",
-    valor: (l) => l.diferenca_do_esperado_na_uf,
-    cortes: [-1, -0.3, 0.3, 1],
-    cores: DIVERGENTE,
-    rotulos: ["≤ −1,0", "−0,3", "esperado", "+0,3", "≥ +1,0"],
-    dica: (l) => (
-      <>
-        IDEB <b>{numero(l.ideb, 1)}</b>, esperado {numero(l.ideb_esperado_na_uf, 1)} <span className="c">({comSinal(l.diferenca_do_esperado_na_uf)})</span>
-      </>
-    ),
-  },
-  internet: {
-    botao: "Internet para os alunos",
-    titulo: "Onde a internet chega aos alunos",
-    sub: "Alunos da rede em escolas com internet para uso dos alunos (Censo Escolar).",
-    legenda: "Alunos em escolas com internet para os alunos",
-    valor: (l) => (l.alunos ? (1 - (l.alunos_sem_internet ?? 0) / l.alunos) * 100 : null),
-    cortes: [20, 35, 50, 65, 80],
-    cores: RAMPA,
-    rotulos: ["< 20%", "20%", "35%", "50%", "65%", "≥ 80%"],
-    dica: (l) => (
-      <>
-        <b>{numero((1 - (l.alunos_sem_internet ?? 0) / l.alunos!) * 100)}%</b> dos alunos em escolas com internet para eles{" "}
-        <span className="c">({numero(l.alunos_sem_internet)} sem)</span>
-      </>
-    ),
-  },
-};
 
 /** Curvas de nível em volta do "sol" (o horizonte do logo), como textura do fundo. */
 function Curvas() {
@@ -144,9 +79,10 @@ export interface PropsAbertura {
   ideb: number | null;
   posicao: { lugar: number; total: number; ufs: IdebOficial[]; sigla: string; empatadas: string[] } | null;
   brasil: number | null;
-  /** Nulo quando a edição é anterior ao primeiro Censo Escolar da série. */
-  semInternet: { alunos: number; percentual: number | null; percentualBrasil: number | null } | null;
-  distancia: { atual: number; inicial: number; anoInicial: number } | null;
+  /** Variação desde a edição anterior, no recorte e no Brasil. */
+  variacao: { recorte: number; brasil: number | null; anterior: number } | null;
+  /** Municípios cujo IDEB subiu desde a edição anterior, entre os que têm as duas edições. */
+  subiram: { quantos: number; total: number } | null;
   linhas: LinhaMunicipio[];
   contornos: Contornos;
   selecionado: number | null;
@@ -156,36 +92,18 @@ export interface PropsAbertura {
 }
 
 export function Abertura(p: PropsAbertura) {
-  const [escolhido, setIndicador] = useState<Indicador>("ideb");
-  // Só os indicadores com algum dado no recorte (sem Censo antes de 2021, por exemplo).
-  const disponiveis = (Object.keys(INDICADORES) as Indicador[]).filter((k) => p.linhas.some((l) => INDICADORES[k].valor(l) !== null));
-  const indicador: Indicador = disponiveis.includes(escolhido) ? escolhido : "ideb";
   const dica = useDica();
-  const def = useMemo(() => {
-    const base = INDICADORES[indicador];
-    if (indicador !== "ideb") return base;
-    const valores = p.linhas.map((l) => l.ideb).sort((a, b) => a - b);
-    if (valores.length < 12) return base;
-    const cortes = [1, 2, 3, 4, 5].map((k) => Math.round(valores[Math.floor((k * valores.length) / 6)]! * 10) / 10);
-    const unicos = cortes.filter((c, i) => i === 0 || c > cortes[i - 1]!);
-    if (unicos.length < 5) return base;
-    return {
-      ...base,
-      cortes: unicos,
-      rotulos: [`< ${numero(unicos[0], 1)}`, ...unicos.slice(0, 4).map((c) => numero(c, 1)), `≥ ${numero(unicos[4], 1)}`],
-    };
-  }, [indicador, p.linhas]);
+  const faixas = useMemo(() => faixasDoMapa(p.linhas.map((l) => l.ideb)), [p.linhas]);
   const porCodigo = useMemo(() => new Map(p.linhas.map((l) => [l.municipio, l])), [p.linhas]);
   const nomes = useMemo(() => new Map(p.contornos.features.map((f) => [f.properties.codigo, f.properties.nome])), [p.contornos]);
   const algumSemDado = p.contornos.features.some((f) => !porCodigo.has(f.properties.codigo));
 
   const corDe = (codigo: number) => {
     const linha = porCodigo.get(codigo);
-    const v = linha ? def.valor(linha) : null;
-    if (v === null) return SEM_DADO;
+    if (!linha) return SEM_DADO;
     let i = 0;
-    while (i < def.cortes.length && v >= def.cortes[i]!) i++;
-    return def.cores[i]!;
+    while (i < faixas.cortes.length && linha.ideb >= faixas.cortes[i]!) i++;
+    return RAMPA[i]!;
   };
 
   return (
@@ -218,35 +136,23 @@ export function Abertura(p: PropsAbertura) {
                 </div>
               </div>
             )}
-            {p.semInternet && (
+            {p.variacao && (
               <div className="numero">
-                <div className="v">
-                  {p.semInternet.alunos >= 1e6 ? (
-                    <>
-                      <Contagem valor={p.semInternet.alunos / 1e6} casas={1} />
-                      <small> mi</small>
-                    </>
-                  ) : (
-                    <>
-                      <Contagem valor={p.semInternet.alunos / 1000} />
-                      <small> mil</small>
-                    </>
-                  )}
-                </div>
+                <div className="v">{comSinal(p.variacao.recorte)}</div>
                 <div className="d">
-                  <b>alunos da rede pública em escolas sem internet para os alunos</b>
-                  {p.semInternet.percentual !== null && <>, {numero(p.semInternet.percentual)}% do total</>}.
-                  {p.semInternet.percentualBrasil !== null && <> No Brasil, são {numero(p.semInternet.percentualBrasil)}%.</>}
+                  <b>ponto desde {p.variacao.anterior}</b>
+                  {p.posicao && p.variacao.brasil !== null && <> · Brasil {comSinal(p.variacao.brasil)}</>}
                 </div>
               </div>
             )}
-            {p.distancia && (
+            {p.subiram && (
               <div className="numero">
                 <div className="v">
-                  <Contagem valor={p.distancia.atual} casas={1} />
+                  {numero((100 * p.subiram.quantos) / p.subiram.total)}
+                  <small>%</small>
                 </div>
                 <div className="d">
-                  <b>ponto de IDEB separa os 10% melhores dos 10% piores municípios.</b> Em {p.distancia.anoInicial}, eram {numero(p.distancia.inicial, 1)}.
+                  <b>dos municípios subiram o IDEB</b> desde a edição anterior ({numero(p.subiram.quantos)} de {numero(p.subiram.total)}).
                 </div>
               </div>
             )}
@@ -256,15 +162,8 @@ export function Abertura(p: PropsAbertura) {
         <div className="mapa-area">
           <div className="mapa-topo">
             <div>
-              <h2>{def.titulo}</h2>
-              <p>{def.sub}</p>
-            </div>
-            <div className="alternador" role="group" aria-label="Indicador do mapa">
-              {disponiveis.map((chave) => (
-                <button key={chave} aria-pressed={chave === indicador} onClick={() => setIndicador(chave)}>
-                  {INDICADORES[chave].botao}
-                </button>
-              ))}
+              <h2>Onde o IDEB é mais alto</h2>
+              <p>Quanto mais claro, maior o IDEB. Clique num município.</p>
             </div>
           </div>
           <Mapa
@@ -272,37 +171,36 @@ export function Abertura(p: PropsAbertura) {
             corDe={corDe}
             selecionado={p.selecionado}
             aoSelecionar={p.aoSelecionar}
-            rotulo={def.titulo}
+            rotulo="IDEB por município"
             aoPassar={(codigo, evento) => {
-              const linha = codigo !== null ? porCodigo.get(codigo) : undefined;
               if (codigo === null || !evento) return dica.esconder();
-              if (!linha) {
-                return dica.mostrar(
+              const linha = porCodigo.get(codigo);
+              dica.mostrar(
+                linha ? (
+                  <>
+                    <b>{linha.municipio_nome}</b>
+                    <br />
+                    IDEB <b>{numero(linha.ideb, 1)}</b>
+                    {linha.ideb_anterior !== null && <span className="c"> ({numero(linha.ideb_anterior, 1)} na edição anterior)</span>}
+                  </>
+                ) : (
                   <>
                     <b>{nomes.get(codigo) ?? "Município"}</b>
                     <br />
                     <span className="c">{p.semDado}</span>
-                  </>,
-                  evento,
-                );
-              }
-              dica.mostrar(
-                <>
-                  <b>{linha.municipio_nome}</b>
-                  <br />
-                  {def.valor(linha) === null ? "Sem dado" : def.dica(linha)}
-                </>,
+                  </>
+                ),
                 evento,
               );
             }}
             legenda={
               <div className="legenda">
-                <div className="titulo-leg">{def.legenda}</div>
+                <div className="titulo-leg">IDEB</div>
                 <div className="escala">
-                  {def.cores.map((cor, i) => (
-                    <div key={cor + i}>
+                  {RAMPA.map((cor, i) => (
+                    <div key={cor}>
                       <i style={{ background: cor }} />
-                      <span>{def.rotulos[i]}</span>
+                      <span>{faixas.rotulos[i]}</span>
                     </div>
                   ))}
                   {algumSemDado && (

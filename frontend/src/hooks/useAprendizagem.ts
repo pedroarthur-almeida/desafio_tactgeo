@@ -1,4 +1,4 @@
-/** Dados e cálculos da aba Diagnóstico: o que pesa no IDEB e a passagem para os anos finais. */
+/** Dados e cálculos da aba Aprendizagem: o que pesa no IDEB e a passagem para os anos finais. */
 
 import { useMemo } from "react";
 
@@ -57,19 +57,13 @@ export function resumirTrajetoria(linhas: LinhaTrajetoria[], perdaRelevante: num
   };
 }
 
-export function useDiagnostico(filtros: Filtros) {
+export function useAprendizagem(filtros: Filtros) {
   const tabela = useTabela(filtros);
   const trajetoria = useTrajetoria(filtros);
   const linhas = useMemo(() => tabela.data?.municipios ?? [], [tabela.data]);
   const peso = useMemo(() => pesoDosComponentes(linhas), [linhas]);
-  const aprovaSemAprender = useMemo(
-    () => linhas.filter((l) => l.aprova_sem_aprender).sort((a, b) => (a.nota_media ?? 0) - (b.nota_media ?? 0)),
-    [linhas],
-  );
-  const resumo = useMemo(
-    () => resumirTrajetoria(trajetoria.data?.municipios ?? [], trajetoria.data?.parametros.perda_relevante ?? 20),
-    [trajetoria.data],
-  );
+  const aprovaSemAprender = useMemo(() => linhas.filter((l) => l.aprova_sem_aprender).sort((a, b) => (a.nota_media ?? 0) - (b.nota_media ?? 0)), [linhas]);
+  const resumo = useMemo(() => resumirTrajetoria(trajetoria.data?.municipios ?? [], trajetoria.data?.parametros.perda_relevante ?? 20), [trajetoria.data]);
   return {
     carregando: !tabela.data || !trajetoria.data,
     erro: tabela.error ?? trajetoria.error,

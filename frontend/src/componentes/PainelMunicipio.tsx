@@ -3,7 +3,9 @@
 import { useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router";
 
+import { useParesDoMunicipio } from "../api/consultas";
 import type { Desigualdade, LinhaMunicipio } from "../api/tipos";
+import { useFiltros } from "../filtros";
 import { ALERTAS } from "../hooks/useOndeAgir";
 import { valorDoAlerta } from "../paginas/ficha/textos";
 import { comSinal, numero } from "../util/formato";
@@ -38,7 +40,10 @@ function Trajetoria({ m, desigualdade }: { m: LinhaMunicipio; desigualdade: Desi
   const x = (i: number) => 8 + (i * 344) / (anos.length - 1);
   const y = (v: number) => 8 + (1 - (v - lo) / Math.max(1, hi - lo)) * 92;
   const linha = (vals: (number | undefined)[]) =>
-    vals.map((v, i) => (v === undefined ? null : `${x(i).toFixed(1)},${y(v).toFixed(1)}`)).filter(Boolean).join(" ");
+    vals
+      .map((v, i) => (v === undefined ? null : `${x(i).toFixed(1)},${y(v).toFixed(1)}`))
+      .filter(Boolean)
+      .join(" ");
   const doMunicipio = anos.map((a) => serie[String(a)]);
   return (
     <div className="bloco">
@@ -79,6 +84,8 @@ export function PainelMunicipio({
 }) {
   const fechar = useRef<HTMLButtonElement>(null);
   const { search } = useLocation();
+  const [filtros] = useFiltros();
+  const pares = useParesDoMunicipio(municipio?.municipio ?? null, filtros);
   useEffect(() => {
     if (!municipio) return;
     fechar.current?.focus({ preventScroll: true });
@@ -167,8 +174,10 @@ export function PainelMunicipio({
           )}
           <div className="bloco">
             <h3>Com quem aprender</h3>
-            {m.pares.length ? (
-              m.pares.map((p) => (
+            {!pares.data ? (
+              <p>{pares.error ? "Não foi possível carregar a comparação." : "Carregando…"}</p>
+            ) : pares.data.length ? (
+              pares.data.map((p) => (
                 <button key={p.municipio} className="par" onClick={() => aoSelecionar(p.municipio)}>
                   <span>
                     <b>{p.municipio_nome}</b>

@@ -280,7 +280,20 @@ def _ajustar_reta(x: list[float], y: list[float]) -> dict | None:
     return {"intercepto": float(intercepto), "inclinacao": float(inclinacao), "r": correlacao, "n": len(x)}
 
 
-def tabela_municipios(*, ano: int, etapa: str, rede: str, uf: str | None = None) -> dict:
+# Campos pesados da tabela, dispensáveis quando se quer só a visão de conjunto:
+# `pares` (municípios parecidos) e `percentual_escolas_com` (infraestrutura).
+CAMPOS_DE_DETALHE = ("pares", "percentual_escolas_com")
+
+
+def tabela_municipios(
+    *,
+    ano: int,
+    etapa: str,
+    rede: str,
+    uf: str | None = None,
+    municipio: int | None = None,
+    detalhes: bool = True,
+) -> dict:
     """
     Uma linha por município com IDEB, trajetória entre etapas, meta, contexto
     socioeconômico e infraestrutura, mais o **IDEB esperado pela riqueza**.
@@ -290,6 +303,9 @@ def tabela_municipios(*, ano: int, etapa: str, rede: str, uf: str | None = None)
     próprio por UF (`modelo_na_uf`, a usada pelo dashboard). O resíduo
     (observado − esperado) indica quem está acima ou abaixo do que a riqueza do
     município preveria. É uma associação estatística, não uma relação de causa.
+
+    Com `detalhes=False`, as linhas saem sem `CAMPOS_DE_DETALHE` (cerca de 30% do
+    tamanho no recorte do Brasil); com `municipio`, só a linha dele.
     """
     chave = f"tabela:{ano}:{etapa}:{rede}"
     if (dados := cache.get(chave)) is None:
@@ -299,6 +315,10 @@ def tabela_municipios(*, ano: int, etapa: str, rede: str, uf: str | None = None)
     linhas = dados["municipios"]
     if uf:
         linhas = [linha for linha in linhas if linha["uf"] == uf.upper()]
+    if municipio is not None:
+        linhas = [linha for linha in linhas if linha["municipio"] == municipio]
+    if not detalhes:
+        linhas = [{k: v for k, v in linha.items() if k not in CAMPOS_DE_DETALHE} for linha in linhas]
     return {**dados, "municipios": linhas}
 
 

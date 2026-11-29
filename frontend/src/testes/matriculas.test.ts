@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import type { EvolucaoMatriculas, PontoMatriculas, Porte } from "../api/tipos";
-import { base100, cascata, resumirMatriculas, saldoPorPorte } from "../hooks/useDemografia";
-import { tituloDaCascata, tituloDaDemografia, tituloDosPortes, textoDaCascata } from "../paginas/demografia/textos";
+import type { EvolucaoMatriculas, PontoMatriculas } from "../api/tipos";
+import { cascata, resumirMatriculas } from "../hooks/useMatriculasDoRecorte";
+import { textoDaCascata, textoDasRedes, tituloDaCascata } from "../paginas/condicoes/textos";
 import { deltaAbreviado, marcasDoEixo } from "../util/formato";
 
 // Números de Pernambuco, 2021 e 2025 (todas as redes).
@@ -31,24 +31,11 @@ const pe2025: PontoMatriculas = {
   regular_privada: 461840,
 };
 
-const porte = (chave: string, pub: [number, number], pri: [number, number], municipios = 10): Porte => ({
-  porte: chave,
-  rotulo: chave,
-  municipios,
-  publica_inicial: pub[0],
-  publica_final: pub[1],
-  privada_inicial: pri[0],
-  privada_final: pri[1],
-  variacao_publica: null,
-  variacao_privada: null,
-  participacao_privada: null,
-});
-
 const dados: EvolucaoMatriculas = {
   parametros: { uf: "PE", ano_inicial: 2021, ano_final: 2025, ano_populacao_porte: 2022 },
   serie: [pe2021, pe2025],
   brasil: [pe2021, pe2025],
-  portes: [porte("ate_10_mil", [32489, 30659], [723, 834]), porte("500_mil_ou_mais", [253858, 242726], [136180, 160796], 2)],
+  portes: [],
   municipios: [],
 };
 
@@ -73,38 +60,14 @@ describe("cascata das matrículas", () => {
     const r = resumirMatriculas({ ...dados, serie: [pe2021, fim] });
     expect(tituloDaCascata(r)).toBe("Sem a EJA, as matrículas do ensino regular ficam estáveis");
   });
-
-  it("escreve o título com a maior perda e o maior ganho", () => {
-    expect(tituloDaDemografia("Pernambuco", resumirMatriculas(dados))).toBe(
-      "Em Pernambuco, a EJA perdeu 30% das matrículas desde 2021, e a educação infantil ganhou 22%.",
-    );
-  });
 });
 
-describe("redes e porte", () => {
-  it("põe a série em base 100", () => {
-    expect(base100([200, 210, 190])).toEqual([100, 105, 95]);
-  });
-
-  it("calcula a contribuição de cada rede sobre o total do porte", () => {
-    const [pequeno] = saldoPorPorte(dados.portes);
-    const base = 32489 + 723;
-    expect(pequeno!.contribuicaoPublica).toBeCloseTo((100 * (30659 - 32489)) / base, 6);
-    expect(pequeno!.saldo).toBeCloseTo(pequeno!.contribuicaoPublica + pequeno!.contribuicaoPrivada, 9);
-  });
-
-  it("reconhece troca de rede nas grandes e encolhimento nas pequenas", () => {
-    expect(tituloDosPortes(saldoPorPorte(dados.portes))).toBe("Nas cidades grandes, os alunos trocam de rede; nas pequenas, a escola encolhe");
-  });
-
-  it("não chama de diferença o que é ritmo parecido", () => {
-    const portes = saldoPorPorte([porte("ate_10_mil", [1000, 965], [10, 10]), porte("500_mil_ou_mais", [1000, 970], [10, 10])]);
-    expect(tituloDosPortes(portes)).toBe("Municípios pequenos e grandes perdem matrículas em ritmo parecido");
-  });
-
-  it("não tira conclusão de um porte com um município só", () => {
-    const portes = saldoPorPorte([dados.portes[0]!, { ...dados.portes[1]!, municipios: 1 }]);
-    expect(tituloDosPortes(portes)).toBe("Como cada rede variou conforme o porte do município");
+describe("redes", () => {
+  it("diz a participação da rede privada e aponta a troca de rede só quando ela acontece", () => {
+    const r = resumirMatriculas(dados);
+    expect(textoDasRedes("Pernambuco", r, false)).toBe(
+      "A rede privada passou de 21,5% para 24,2% das matrículas do ensino regular em Pernambuco. A privada ganhou alunos enquanto a pública perdia: parte da queda pode ser troca de rede, e não falta de crianças.",
+    );
   });
 });
 

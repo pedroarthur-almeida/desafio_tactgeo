@@ -1,0 +1,4 @@
+# Fora da imagem: dependências e build locais (a imagem instala e monta os seus).
+node_modules/
+dist/
+*.tsbuildinfo

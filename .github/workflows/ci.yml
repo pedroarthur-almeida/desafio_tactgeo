@@ -123,7 +123,7 @@ jobs:
         run: npm run build
 
   docker:
-    name: Docker (imagem do backend e serviços no ar)
+    name: Docker (imagens e serviços no ar)
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -137,17 +137,25 @@ jobs:
           sed -i "s|^DJANGO_SECRET_KEY=.*|DJANGO_SECRET_KEY=$(python3 -c 'import secrets; print(secrets.token_urlsafe(50))')|" .env
           sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')|" .env
 
-      - name: Montar a imagem do backend
-        run: docker compose build backend
+      - name: Montar as imagens do backend e do dashboard
+        run: docker compose build backend frontend
 
-      # Sobe banco e API (as migrations rodam ao iniciar) e espera o healthcheck.
-      - name: Subir banco e API
-        run: docker compose up -d --wait db backend
+      # Sobe banco, API e dashboard (as migrations rodam ao iniciar) e espera os healthchecks.
+      - name: Subir banco, API e dashboard
+        run: docker compose up -d --wait db backend frontend
 
       - name: API responde
         run: |
           curl --fail --silent http://localhost:8000/api/v1/ufs/ > /dev/null
           curl --fail --silent http://localhost:8000/api/schema/ > /dev/null
+
+      # O nginx serve o build, as rotas do React e repassa a API e o Swagger ao backend.
+      - name: Dashboard responde
+        run: |
+          curl --fail --silent http://localhost:5173/ | grep -q '<div id="raiz">'
+          curl --fail --silent http://localhost:5173/municipio/2611606 | grep -q '<div id="raiz">'
+          curl --fail --silent http://localhost:5173/api/v1/ufs/ > /dev/null
+          curl --fail --silent --head http://localhost:5173/static/drf_spectacular_sidecar/swagger-ui-dist/swagger-ui-bundle.js | grep -qi 'content-type: .*javascript'
 
       - name: Agendador aceita os parâmetros
         run: docker compose run --rm --no-deps agendador python manage.py agendar_ingestao --help > /dev/null

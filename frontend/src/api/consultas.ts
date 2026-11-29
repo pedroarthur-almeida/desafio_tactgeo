@@ -35,11 +35,33 @@ export function useResumo(uf: string | null, ano?: number) {
   });
 }
 
+/** Resumo de um município com os dados do ano da edição (ou do anterior mais próximo). */
+export function useResumoDoMunicipio(codigo: number | null, ano: number) {
+  return useQuery({
+    enabled: codigo !== null,
+    queryKey: ["resumo-municipio", codigo, ano],
+    queryFn: ({ signal }) => buscar<Resumo>("indicadores/resumo/", { municipio: codigo, ano }, signal),
+  });
+}
+
+/** Tabela do recorte sem os campos de detalhe (municípios parecidos e infraestrutura). */
 export function useTabela({ uf, etapa, rede, ano }: Filtros, ativo = true) {
   return useQuery({
     enabled: ativo,
     queryKey: ["tabela", uf, etapa, rede, ano],
-    queryFn: ({ signal }) => buscar<TabelaMunicipios>("indicadores/municipios/", { uf, etapa, rede, ano }, signal),
+    queryFn: ({ signal }) => buscar<TabelaMunicipios>("indicadores/municipios/", { uf, etapa, rede, ano, detalhes: "false" }, signal),
+  });
+}
+
+/** Municípios parecidos com IDEB maior, da linha completa de um município. */
+export function useParesDoMunicipio(codigo: number | null, { etapa, rede, ano }: Filtros) {
+  return useQuery({
+    enabled: codigo !== null,
+    queryKey: ["pares", codigo, etapa, rede, ano],
+    queryFn: async ({ signal }) => {
+      const dados = await buscar<TabelaMunicipios>("indicadores/municipios/", { municipio: codigo, etapa, rede, ano }, signal);
+      return dados.municipios[0]?.pares ?? [];
+    },
   });
 }
 
@@ -51,19 +73,15 @@ export function useDesigualdade({ uf, etapa, rede }: Filtros) {
 }
 
 /**
- * IDEB oficial do Brasil e das UFs na edição escolhida e na anterior. Quando a fonte
- * não publica a rede pública da etapa (ensino médio por UF), usa a rede estadual.
+ * IDEB oficial do Brasil, das regiões e das UFs em todas as edições até `ano`: serve à
+ * posição entre as UFs, à variação e à série histórica. Quando a fonte não publica a rede
+ * pública da etapa (ensino médio por UF), usa a rede estadual.
  */
 export function useIdebOficial({ etapa, rede, ano }: Filtros) {
   return useQuery({
     queryKey: ["ideb-oficial", etapa, rede, ano],
     queryFn: async ({ signal }) => {
-      const consultar = (r: string) =>
-        buscar<Paginado<IdebOficial>>(
-          "ideb/oficial/",
-          { etapa, rede: r, ano_min: ano - 2, ano_max: ano, por_pagina: 500 },
-          signal,
-        );
+      const consultar = (r: string) => buscar<Paginado<IdebOficial>>("ideb/oficial/", { etapa, rede: r, ano_max: ano, por_pagina: 500 }, signal);
       let dados = await consultar(rede);
       const temUfs = dados.resultados.some((l) => l.abrangencia === "UF" && l.ideb !== null);
       if (!temUfs && rede === "PUBLICA") dados = await consultar("ESTADUAL");

@@ -1,5 +1,5 @@
 /**
- * Manchete do Panorama e leitura da desigualdade.
+ * Manchete da Visão geral e leitura da desigualdade (usada na aba Aprendizagem).
  *
  * A manchete destaca o que é incomum no recorte em comparação com as outras UFs, e não o
  * que acontece em todas (o IDEB dos anos iniciais subiu nas 27 UFs de 2023 para 2025:
@@ -12,9 +12,7 @@
 
 import type { IdebOficial } from "../../api/tipos";
 import { comSinal, lista, numero } from "../../util/formato";
-import { de, em, naEtapa, sujeito } from "./textos";
-
-const maiuscula = (texto: string) => texto.replace(/^./, (c) => c.toUpperCase());
+import { de, naEtapa, sujeito } from "./textos";
 
 export interface Faixa {
   ano: number;
@@ -47,17 +45,6 @@ export function leituraDaDesigualdade(inicial: Faixa, final: Faixa): LeituraDaDe
   return { tipo, inicial, final, proporcao };
 }
 
-const pct = (v: number) => `${numero(v * 100)}%`;
-
-export function fraseDaDesigualdade(l: LeituraDaDesigualdade): string {
-  const desde = `Desde ${l.inicial.ano}, a distância entre os municípios do topo e os da base`;
-  if (l.tipo === "mais") return `${desde} cresceu mais que o próprio IDEB.`;
-  if (l.tipo === "menos") return `${desde} diminuiu.`;
-  if (l.tipo === "acompanhou")
-    return `${desde} cresceu em pontos, mas ${l.proporcao[1] < l.proporcao[0] * (1 - MUDANCA) ? "caiu" : "ficou estável"} em proporção ao IDEB.`;
-  return `${desde} ficou estável.`;
-}
-
 export function tituloDaDesigualdade(l: LeituraDaDesigualdade): string {
   const ano = l.inicial.ano;
   if (l.tipo === "mais") return `A distância entre os municípios cresceu mais que o IDEB desde ${ano}`;
@@ -66,14 +53,11 @@ export function tituloDaDesigualdade(l: LeituraDaDesigualdade): string {
   return `A distância entre os melhores e os piores municípios ficou estável desde ${ano}`;
 }
 
-export function legendaDaDesigualdade(l: LeituraDaDesigualdade): string {
-  return `pontos de IDEB separam os 10% melhores dos 10% piores municípios, em ${l.inicial.ano} e em ${l.final.ano}; em proporção da mediana, de ${pct(l.proporcao[0])} para ${pct(l.proporcao[1])}`;
-}
-
 /** O que fazer com a leitura: aponta o grupo de baixo e quanto ele está longe da mediana. */
 export function acaoDaDesigualdade(l: LeituraDaDesigualdade): string {
   const distancia = numero(l.final.mediana - l.final.p10, 1);
-  if (l.tipo === "mais") return `O grupo de baixo ficou para trás: os 10% piores estão ${distancia} ponto abaixo da mediana. Política igual para todos tende a manter essa distância.`;
+  if (l.tipo === "mais")
+    return `O grupo de baixo ficou para trás: os 10% piores estão ${distancia} ponto abaixo da mediana. Política igual para todos tende a manter essa distância.`;
   return `Os municípios avançaram juntos, mas os 10% piores ainda estão ${distancia} ponto abaixo da mediana: é esse grupo que precisa de apoio específico.`;
 }
 
@@ -90,9 +74,6 @@ export interface FatosDoRecorte {
   posicao: { lugar: number; total: number; empatadas: string[] } | null;
   /** Posição da variação entre as UFs, de cima e de baixo (com empates). */
   posicaoDaVariacao: { deCima: number; deBaixo: number; empatadas: number } | null;
-  /** Alunos da rede pública em escolas sem internet para os alunos, no recorte e no Brasil (%). */
-  internet: { recorte: number; brasil: number } | null;
-  desigualdade: LeituraDaDesigualdade | null;
 }
 
 /**
@@ -116,10 +97,9 @@ export function comparadoAVariacaoDoBrasil(v: number, brasil: number): string {
 const ordinal = (k: number, genero: "o" | "a") => (k === 1 ? "" : `${k}${genero === "o" ? "º" : "ª"} `);
 
 /**
- * Escolhe a manchete pelo fato mais incomum, nesta ordem: posição entre as 3 primeiras ou
- * as 3 últimas UFs; variação entre as 3 maiores ou menores; distância de 0,5 ponto ou mais
- * para o Brasil; internet 10 pontos percentuais acima ou abaixo do país; desigualdade que
- * mudou de verdade. Sem nada disso, a variação comparada à do Brasil.
+ * Escolhe a manchete pelo fato mais incomum do IDEB, nesta ordem: posição entre as 3
+ * primeiras ou as 3 últimas UFs; variação entre as 3 maiores ou menores; distância de 0,5
+ * ponto ou mais para o Brasil. Sem nada disso, a variação comparada à do Brasil.
  */
 export function escolherManchete(f: FatosDoRecorte): string {
   const nome = f.nome;
@@ -153,15 +133,6 @@ export function escolherManchete(f: FatosDoRecorte): string {
     return `${sujeito(nome)} está ${numero(diferenca, 1)} ponto ${f.ideb > f.brasil ? "acima" : "abaixo"} do Brasil ${etapa}.`;
   }
 
-  if (f.posicao && f.internet && Math.abs(f.internet.recorte - f.internet.brasil) >= 10) {
-    const { recorte, brasil } = f.internet;
-    return `${maiuscula(em(nome))}, ${numero(recorte)}% dos alunos da rede pública estudam em escolas sem internet para os alunos, contra ${numero(brasil)}% no país.`;
-  }
-
-  if (f.desigualdade && (f.desigualdade.tipo === "mais" || f.desigualdade.tipo === "menos")) {
-    return `${maiuscula(em(nome))}, a distância entre os municípios ${f.desigualdade.tipo === "mais" ? "cresceu mais que o IDEB" : "diminuiu"} desde ${f.desigualdade.inicial.ano}.`;
-  }
-
   if (f.variacao === null) return `O IDEB ${de(nome)} em números.`;
   const verbo = f.variacao > 0 ? "subiu" : f.variacao < 0 ? "caiu" : "ficou estável";
   const quanto = f.variacao === 0 ? "" : ` ${numero(Math.abs(f.variacao), 1)} ponto`;
@@ -175,19 +146,8 @@ const posicaoEntre = (valores: number[], v: number) => ({
   deBaixo: valores.filter((x) => x < v).length + 1,
 });
 
-/**
- * Fatos do recorte a partir do IDEB oficial (edição escolhida e a anterior) e das faixas de
- * desigualdade com municípios suficientes. `uf` nulo é o Brasil.
- */
-export function montarFatos(p: {
-  nome: string;
-  etapa: string;
-  ano: number;
-  uf: string | null;
-  oficial: IdebOficial[];
-  faixas: Faixa[];
-  internet: { recorte: number; brasil: number } | null;
-}): FatosDoRecorte {
+/** Fatos do recorte a partir do IDEB oficial (edição escolhida e a anterior). `uf` nulo é o Brasil. */
+export function montarFatos(p: { nome: string; etapa: string; ano: number; uf: string | null; oficial: IdebOficial[] }): FatosDoRecorte {
   const de = (abrangencia: string, ano: number, uf?: string | null) =>
     p.oficial.find((l) => l.abrangencia === abrangencia && l.ano === ano && (uf ? l.uf === uf : true))?.ideb ?? null;
   const ideb = p.uf ? de("UF", p.ano, p.uf) : de("BRASIL", p.ano);
@@ -207,8 +167,6 @@ export function montarFatos(p: {
     })
     .filter((v): v is number => v !== null);
 
-  const primeira = p.faixas[0];
-  const ultima = p.faixas[p.faixas.length - 1];
   return {
     nome: p.nome,
     etapa: p.etapa,
@@ -219,7 +177,10 @@ export function montarFatos(p: {
     variacaoBrasil,
     posicao: naUf
       ? {
-          lugar: posicaoEntre(ufs.map((u) => u.ideb!), ideb!).deCima,
+          lugar: posicaoEntre(
+            ufs.map((u) => u.ideb!),
+            ideb!,
+          ).deCima,
           total: ufs.length,
           empatadas: ufs.filter((u) => u.uf !== p.uf && u.ideb === ideb).map((u) => u.uf!),
         }
@@ -228,7 +189,5 @@ export function montarFatos(p: {
       naUf && variacao !== null && variacoes.length > 3
         ? { ...posicaoEntre(variacoes, variacao), empatadas: variacoes.filter((v) => v === variacao).length - 1 }
         : null,
-    internet: p.internet,
-    desigualdade: primeira && ultima && primeira !== ultima && ultima.ano === p.ano ? leituraDaDesigualdade(primeira, ultima) : null,
   };
 }

@@ -1,7 +1,7 @@
 /** Frases da ficha do município, montadas a partir dos números. */
 
 import { numero } from "../../util/formato";
-import { de, naEtapa } from "../panorama/textos";
+import { de, naEtapa } from "../visao-geral/textos";
 
 /** Diferença menor que isso é "igual": o IDEB é publicado com uma casa decimal. */
 const IGUAL = 0.05;

@@ -66,6 +66,11 @@ class ParametrosTabela(serializers.Serializer):
         choices=[Rede.PUBLICA, Rede.MUNICIPAL, Rede.ESTADUAL, Rede.FEDERAL], default=Rede.PUBLICA
     )
     uf = serializers.RegexField(r"^[A-Za-z]{2}$", required=False, help_text="Sigla da UF (vazio = Brasil)")
+    municipio = serializers.IntegerField(required=False, help_text="Código IBGE: só a linha desse município")
+    detalhes = serializers.BooleanField(
+        default=True,
+        help_text="false: sem os campos pares e percentual_escolas_com, para visões de conjunto",
+    )
 
     def validate_ano(self, ano):
         if ano % 2 == 0:

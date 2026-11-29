@@ -15,8 +15,9 @@ manual. As fontes também só eram atualizadas quando alguém rodava o `ingerir`
 - `docker compose up -d --wait` sobe banco, API, dashboard e agendador, com
   healthchecks e ordem de subida (o agendador espera a API, para as migrations
   não rodarem em paralelo).
-- Arquivos baixados e logs em volumes do Docker; código montado nos
-  containers, com recarga ao editar.
+- Arquivos baixados e logs em volumes do Docker; código do backend montado
+  no container, com recarga ao editar. O dashboard passou depois a rodar o
+  build de produção ([ADR 014](014-desempenho-e-abas-do-dashboard.md)).
 - Atualização mensal (dia 1, às 3h, configurável) com
   `ingerir --todas --atualizar-arquivos`. Um comando Django espera o próximo
   horário e chama o `ingerir`; uma falha fica no log e no histórico de
