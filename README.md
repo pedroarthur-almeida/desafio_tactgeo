@@ -169,7 +169,24 @@ Escolar, população e PIB se ligam a ele. As regras de integridade (unicidade,
 escalas e categorias válidas) ficam no próprio PostgreSQL, e cada uma tem um
 teste.
 
-O diagrama e a explicação de cada tabela estão em
+```mermaid
+erDiagram
+    REGIAO ||--|{ UF : "tem"
+    UF ||--|{ MUNICIPIO : "tem"
+    MUNICIPIO ||--o| CONTORNO_MUNICIPIO : "contorno"
+    MUNICIPIO ||--o{ IDEB_MUNICIPAL : "IDEB por edição, etapa e rede"
+    REGIAO ||--o{ IDEB_OFICIAL : "IDEB oficial"
+    UF ||--o{ IDEB_OFICIAL : "IDEB oficial"
+    MUNICIPIO ||--o{ ESCOLA : "tem"
+    ESCOLA ||--o{ CENSO_ESCOLA : "dados por ano"
+    MUNICIPIO ||--o{ RESUMO_CENSO_MUNICIPIO : "totais por ano e rede"
+    MUNICIPIO ||--o{ POPULACAO_MUNICIPIO : "população por ano"
+    MUNICIPIO ||--o{ PIB_MUNICIPIO : "PIB por ano"
+```
+
+Visão geral das tabelas de dados; a tabela `EXECUCAO_INGESTAO` registra cada
+carga do ETL e não se liga às demais. O diagrama completo, com colunas, chaves
+e restrições, e a explicação de cada tabela estão em
 [docs/modelagem.md](docs/modelagem.md); as decisões, no
 [ADR 009](docs/decisoes/009-modelagem-do-banco.md).
 
