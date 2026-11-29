@@ -25,8 +25,8 @@ export function tituloDaCascata(r: ResumoMatriculas): string {
   if (eja.delta < 0 && Math.abs(r.variacaoRegular ?? 0) < ESTAVEL) {
     const { queda, alta } = extremos(r.degraus.filter((d) => d.regular));
     return alta.delta > 0 && queda.delta < 0
-      ? `Sem a EJA, as matrículas ficam estáveis: ${alta.rotulo} cresce e ${queda.rotulo} encolhe`
-      : "Sem a EJA, as matrículas do ensino regular ficam estáveis";
+      ? `Sem a EJA, as matrículas ficam estáveis (${percentualComSinal(r.variacaoRegular)}): ${alta.rotulo} cresce ${pct(alta.percentual)} e ${queda.rotulo} encolhe ${pct(queda.percentual)}`
+      : `Sem a EJA, as matrículas do ensino regular ficam estáveis (${percentualComSinal(r.variacaoRegular)})`;
   }
   if (r.deltaRegular >= 0 && eja.delta < 0) return `Sem a EJA, não há queda: o ensino regular ganhou ${qtd(r.deltaRegular)} matrículas`;
   if (r.deltaRegular < 0) return `O ensino regular também encolheu: são ${qtd(r.deltaRegular)} matrículas a menos`;

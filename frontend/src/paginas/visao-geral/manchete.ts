@@ -45,20 +45,30 @@ export function leituraDaDesigualdade(inicial: Faixa, final: Faixa): LeituraDaDe
   return { tipo, inicial, final, proporcao };
 }
 
+/** "0,9 ponto", "2,1 pontos". */
+const emPontos = (v: number) => `${numero(v, 1)} ${Math.abs(v) < 2 ? "ponto" : "pontos"}`;
+
 export function tituloDaDesigualdade(l: LeituraDaDesigualdade): string {
-  const ano = l.inicial.ano;
-  if (l.tipo === "mais") return `A distância entre os municípios cresceu mais que o IDEB desde ${ano}`;
-  if (l.tipo === "menos") return `A distância entre os melhores e os piores municípios diminuiu desde ${ano}`;
-  if (l.tipo === "acompanhou") return "A distância entre os municípios cresceu em pontos, mas os municípios subiram juntos";
-  return `A distância entre os melhores e os piores municípios ficou estável desde ${ano}`;
+  // "de 1,5 para 1,2 ponto": a unidade uma vez só, no fim.
+  const [a, b] = [numero(l.inicial.amplitude, 1), emPontos(l.final.amplitude)];
+  if (l.tipo === "mais") return `A distância entre os melhores e os piores municípios foi de ${a} para ${b}, e cresceu mais que o IDEB`;
+  if (l.tipo === "menos") return `A distância entre os melhores e os piores municípios caiu de ${a} para ${b} desde ${l.inicial.ano}`;
+  if (l.tipo === "acompanhou") return `A distância entre os melhores e os piores municípios foi de ${a} para ${b}, mas o IDEB subiu junto`;
+  return `A distância entre os melhores e os piores municípios ficou em torno de ${b} desde ${l.inicial.ano}`;
 }
 
-/** O que fazer com a leitura: aponta o grupo de baixo e quanto ele está longe da mediana. */
-export function acaoDaDesigualdade(l: LeituraDaDesigualdade): string {
-  const distancia = numero(l.final.mediana - l.final.p10, 1);
+/**
+ * O que fazer com a leitura: o grupo de baixo, quanto ele está longe da mediana e quem são
+ * os municípios dele (IDEB no 10º percentil ou abaixo, do menor para o maior).
+ */
+export function acaoDaDesigualdade(l: LeituraDaDesigualdade, grupoDeBaixo: string[]): string {
+  const distancia = emPontos(l.final.mediana - l.final.p10);
+  const quem = grupoDeBaixo.length
+    ? ` Com IDEB de ${numero(l.final.p10, 1)} ou menos, são ${grupoDeBaixo.length === 1 ? "um município" : `${grupoDeBaixo.length} municípios`}, como ${lista(grupoDeBaixo.slice(0, 3))}.`
+    : "";
   if (l.tipo === "mais")
-    return `O grupo de baixo ficou para trás: os 10% piores estão ${distancia} ponto abaixo da mediana. Política igual para todos tende a manter essa distância.`;
-  return `Os municípios avançaram juntos, mas os 10% piores ainda estão ${distancia} ponto abaixo da mediana: é esse grupo que precisa de apoio específico.`;
+    return `O grupo de baixo ficou para trás: os 10% piores estão ${distancia} abaixo da mediana.${quem} Política igual para todos tende a manter essa distância.`;
+  return `Os 10% piores ainda estão ${distancia} abaixo da mediana: é esse grupo que precisa de apoio específico.${quem}`;
 }
 
 export interface FatosDoRecorte {

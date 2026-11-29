@@ -215,8 +215,12 @@ export function Ficha() {
       <section className="secao">
         <div className="secao-cabeca">
           <h2>
-            Escola e matrículas
-            <span>Censo Escolar, todas as redes. A comparação começa em {ANO_BASE_MATRICULAS}, o primeiro ano com aulas presenciais.</span>
+            Alunos e escolas
+            <span>
+              Matrículas de todas as redes, pública e privada, por etapa, no Censo Escolar de {ANO_BASE_MATRICULAS} (o primeiro com aulas presenciais) e no da
+              edição escolhida. Mostra se cada etapa cresce ou encolhe no município; ao lado, quantos alunos da rede pública estudam em escolas sem internet
+              para eles.
+            </span>
           </h2>
         </div>
         <div className="ficha-escola">

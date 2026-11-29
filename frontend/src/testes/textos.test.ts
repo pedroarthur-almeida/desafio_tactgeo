@@ -146,7 +146,7 @@ describe("evolução comparada ao Brasil", async () => {
       ]),
       brasil,
     );
-    expect(l.titulo).toBe("Pernambuco ficou abaixo do Brasil em todas as edições desde 2019, mas a distância caiu de 0,7 ponto para 0,4 ponto");
+    expect(l.titulo).toBe("Pernambuco ficou abaixo do Brasil em todas as edições desde 2019, mas a distância caiu de 0,7 para 0,4 ponto");
     expect(l.texto).toBe("De 2019 a 2023, o IDEB de Pernambuco foi de 5,0 para 5,6 (+0,6); o do Brasil, de 5,7 para 6,0 (+0,3).");
   });
 
@@ -161,6 +161,31 @@ describe("evolução comparada ao Brasil", async () => {
       brasil,
     );
     expect(l.titulo).toBe("O Ceará está acima do Brasil desde 2021");
+  });
+
+  it("troca de lado na própria edição: pela primeira vez, ou de novo", () => {
+    expect(
+      leituraDaEvolucao(
+        "Distrito Federal",
+        serie([
+          [2019, 5.5],
+          [2021, 5.7],
+          [2023, 6.2],
+        ]),
+        brasil,
+      ).titulo,
+    ).toBe("O Distrito Federal ficou acima do Brasil em 2023, pela primeira vez desde 2019");
+    expect(
+      leituraDaEvolucao(
+        "Distrito Federal",
+        serie([
+          [2019, 5.9],
+          [2021, 5.7],
+          [2023, 6.2],
+        ]),
+        brasil,
+      ).titulo,
+    ).toBe("O Distrito Federal voltou a ficar acima do Brasil em 2023");
   });
 
   it("no Brasil, descreve a série e as quedas", () => {
@@ -224,14 +249,16 @@ describe("comparação entre as UFs", async () => {
   it("diz a distância até a primeira, sem repetir a posição da manchete", () => {
     const l = leituraDasUfs("Pernambuco", "PE", ufs, 6.1, 2023);
     expect(l.titulo).toBe("Pernambuco está a 1,4 ponto do Ceará, a UF com maior IDEB");
-    expect(l.texto).toBe(
-      "Desde 2023, 3 das 4 UFs subiram o IDEB e 1 caiu. 2 das 4 estão acima do Brasil (6,1). Entre a primeira e a última UF, a distância é de 2,4 pontos.",
-    );
+    expect(l.texto).toBe("Desde 2023, Pernambuco subiu 0,5 ponto: mais que todas as outras UFs. Logo acima está São Paulo (6,9); logo abaixo, o Amapá (4,8).");
   });
 
   it("quando todas sobem, diz todas", () => {
     const todas = ufs.map((u) => ({ ...u, anterior: u.ideb - 0.2 }));
-    expect(leituraDasUfs("Pernambuco", "PE", todas, 6.1, 2023).texto).toMatch(/^Desde 2023, todas as 4 UFs subiram o IDEB\./);
+    expect(leituraDasUfs("Brasil", null, todas, 6.1, 2023).texto).toMatch(/^Desde 2023, todas as 4 UFs subiram o IDEB\./);
+  });
+
+  it("não repete a variação quando a manchete já a deu", () => {
+    expect(leituraDasUfs("Pernambuco", "PE", ufs, 6.1, 2023, true).texto).toBe("Logo acima está São Paulo (6,9); logo abaixo, o Amapá (4,8).");
   });
 
   it("para a primeira, a distância até a última", () => {

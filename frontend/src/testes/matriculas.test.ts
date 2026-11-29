@@ -51,14 +51,14 @@ describe("cascata das matrículas", () => {
     const r = resumirMatriculas(dados);
     expect(r.deltaRegular).toBe(18838);
     expect(r.variacaoRegular).toBeCloseTo(1.0, 1);
-    expect(tituloDaCascata(r)).toBe("Sem a EJA, as matrículas ficam estáveis: a educação infantil cresce e o ensino fundamental encolhe");
+    expect(tituloDaCascata(r)).toBe("Sem a EJA, as matrículas ficam estáveis (+1,0%): a educação infantil cresce 22% e o ensino fundamental encolhe 3,6%");
     expect(textoDaCascata(r)).toContain("A EJA perdeu 49,5 mil, 30% do que tinha em 2021.");
   });
 
   it("chama de estável uma variação do ensino regular abaixo de 1%", () => {
     const fim = { ...pe2025, infantil: pe2021.infantil, fundamental: pe2021.fundamental - 5000 };
     const r = resumirMatriculas({ ...dados, serie: [pe2021, fim] });
-    expect(tituloDaCascata(r)).toBe("Sem a EJA, as matrículas do ensino regular ficam estáveis");
+    expect(tituloDaCascata(r)).toMatch(/^Sem a EJA, as matrículas do ensino regular ficam estáveis \(/);
   });
 });
 

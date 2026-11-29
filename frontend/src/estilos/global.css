@@ -346,20 +346,27 @@ main {
 .navegacao a.active .nav-texto small {
   color: var(--noite-texto-2);
 }
-.como-ler {
-  display: block;
-  padding: 8px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 9px;
-  color: var(--noite-texto);
-  font-size: 13px;
-  font-weight: 500;
+.grupo-rotulo:has(.ajuda-filtros) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ajuda-filtros {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 50%;
+  color: var(--noite-texto-2);
+  font-size: 11px;
+  font-weight: 600;
   text-decoration: none;
 }
-.como-ler:hover,
-.como-ler.active {
-  border-color: rgba(255, 255, 255, 0.24);
-  background: rgba(255, 255, 255, 0.05);
+.ajuda-filtros:hover,
+.ajuda-filtros:focus-visible {
+  border-color: var(--alvor);
+  color: #fff;
 }
 /* Lista aberta dos filtros: a ajuda no topo e a descrição sob cada opção. */
 .campo-ajuda {
@@ -816,6 +823,40 @@ main {
   height: 12px;
   border-radius: 3px;
 }
+/* Onde agir: os seis alertas explicados antes da tabela. */
+.alertas-explicados {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.alertas-explicados li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  background: var(--superficie);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--texto-2);
+}
+.alertas-explicados b {
+  color: var(--texto);
+  font-size: 14.5px;
+}
+.alertas-explicados .criterio {
+  color: var(--texto);
+}
+.alertas-explicados small {
+  margin-top: auto;
+  color: var(--alvor-texto);
+  font-weight: 600;
+}
+
 /* Boas-vindas da primeira visita. */
 .boas-vindas {
   display: flex;
@@ -920,7 +961,6 @@ main {
   fill: none;
   stroke: var(--texto-3);
   stroke-width: 1.5;
-  stroke-dasharray: 5 4;
 }
 .serie-referencia circle {
   fill: var(--texto-3);

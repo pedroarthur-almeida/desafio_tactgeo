@@ -74,6 +74,11 @@ export function pontos(valor: number): string {
   return `${numero(v, 1)} ${v < 2 ? "ponto" : "pontos"}`;
 }
 
+/** "de 0,8 para 0,3 ponto": a unidade uma vez só, concordando com o segundo número. */
+export function deAte(inicial: number, final: number): string {
+  return `de ${numero(Math.abs(inicial), 1)} para ${pontos(final)}`;
+}
+
 /**
  * Título e texto do gráfico de evolução: o recorte comparado ao Brasil em todas as edições
  * que os dois têm. Sem `brasil` (o recorte é o próprio Brasil), descreve a série e as quedas.
@@ -107,17 +112,25 @@ export function leituraDaEvolucao(nome: string, recorte: PontoDaSerie[], brasil:
     const mudanca = Math.abs(d1) - Math.abs(d0);
     titulo =
       mudanca <= -0.1
-        ? `${quem} ficou ${lado} do Brasil em todas as edições desde ${inicio}, mas a distância caiu de ${pontos(d0)} para ${pontos(d1)}`
+        ? `${quem} ficou ${lado} do Brasil em todas as edições desde ${inicio}, mas a distância caiu ${deAte(d0, d1)}`
         : mudanca >= 0.1
-          ? `${quem} ficou ${lado} do Brasil em todas as edições desde ${inicio}, e a distância cresceu de ${pontos(d0)} para ${pontos(d1)}`
+          ? `${quem} ficou ${lado} do Brasil em todas as edições desde ${inicio}, e a distância cresceu ${deAte(d0, d1)}`
           : `${quem} ficou ${lado} do Brasil em todas as edições desde ${inicio}, a cerca de ${pontos(d1)} de distância`;
   } else {
     // Última edição em que a posição em relação ao Brasil mudou.
     let k = diferencas.length - 1;
     while (k > 0 && Math.sign(diferencas[k - 1]!) === Math.sign(diferencas[k]!)) k--;
     const ano = comuns[k]!.ano;
-    titulo =
-      d1 > 0 ? `${quem} está acima do Brasil desde ${ano}` : d1 < 0 ? `${quem} está abaixo do Brasil desde ${ano}` : `${quem} empatou com o Brasil em ${ano}`;
+    const lado = d1 > 0 ? "acima" : "abaixo";
+    if (d1 === 0) titulo = `${quem} empatou com o Brasil em ${ano}`;
+    else if (k < diferencas.length - 1) titulo = `${quem} está ${lado} do Brasil desde ${ano}`;
+    else {
+      // A troca de lado aconteceu na própria edição: "desde 2025" não diria nada.
+      const sempreDoOutroLado = diferencas.slice(0, -1).every((d) => Math.sign(d) === -Math.sign(d1));
+      titulo = sempreDoOutroLado
+        ? `${quem} ficou ${lado} do Brasil em ${ano}, pela primeira vez desde ${inicio}`
+        : `${quem} voltou a ficar ${lado} do Brasil em ${ano}`;
+    }
   }
   const brasilComum = brasil.filter((p) => p.ano >= inicio);
   return {
@@ -144,6 +157,7 @@ export function leituraDasUfs(
   ufs: UfComparada[],
   brasil: number | null,
   anoAnterior: number,
+  variacaoJaDita = false,
 ): { titulo: string; texto: string } {
   const ordenadas = [...ufs].sort((a, b) => b.ideb - a.ideb);
   const primeira = ordenadas[0]!;
@@ -163,21 +177,49 @@ export function leituraDasUfs(
 
   const partes: string[] = [];
   const comAnterior = ordenadas.filter((u) => u.anterior !== null);
-  if (comAnterior.length) {
-    const subiram = comAnterior.filter((u) => u.ideb > u.anterior!).length;
-    const cairam = comAnterior.filter((u) => u.ideb < u.anterior!).length;
-    const total = comAnterior.length;
-    partes.push(
-      subiram === total
-        ? `Desde ${anoAnterior}, todas as ${total} UFs subiram o IDEB.`
-        : `Desde ${anoAnterior}, ${subiram} das ${total} UFs subiram o IDEB${cairam ? ` e ${cairam} ${cairam === 1 ? "caiu" : "caíram"}` : ""}.`,
-    );
+  if (recorte) {
+    // O que só a comparação mostra sobre o recorte: quanto ele andou perto das outras e quem está ao lado.
+    if (recorte.anterior !== null && !variacaoJaDita) {
+      const v = Math.round((recorte.ideb - recorte.anterior) * 10) / 10;
+      const outras = comAnterior.filter((u) => u.sigla !== recorte.sigla);
+      const menos = outras.filter((u) => Math.round((u.ideb - u.anterior!) * 10) / 10 < v).length;
+      const comparacao =
+        menos === outras.length
+          ? "mais que todas as outras UFs"
+          : menos === 0
+            ? "menos que todas as outras UFs"
+            : `mais que ${menos} das ${outras.length} outras UFs`;
+      const movimento = v > 0 ? `subiu ${pontos(v)}` : v < 0 ? `caiu ${pontos(v)}` : "ficou estável";
+      partes.push(`Desde ${anoAnterior}, ${noMeio(nome)} ${movimento}: ${comparacao}.`);
+    }
+    const i = ordenadas.indexOf(recorte);
+    const acima = ordenadas
+      .slice(0, i)
+      .reverse()
+      .find((u) => u.ideb > recorte.ideb);
+    const abaixo = ordenadas.slice(i + 1).find((u) => u.ideb < recorte.ideb);
+    if (acima && abaixo)
+      partes.push(
+        `Logo acima está ${noMeio(acima.nome)} (${numero(acima.ideb, 1)}); logo abaixo, ${noMeio(abaixo.nome)} (${numero(abaixo.ideb, 1)}).`.replace(
+          /^./,
+          (c) => c.toUpperCase(),
+        ),
+      );
+    else if (abaixo) partes.push(`Logo abaixo está ${noMeio(abaixo.nome)} (${numero(abaixo.ideb, 1)}).`);
+    else if (acima) partes.push(`Logo acima está ${noMeio(acima.nome)} (${numero(acima.ideb, 1)}).`);
+  } else {
+    if (comAnterior.length) {
+      const subiram = comAnterior.filter((u) => u.ideb > u.anterior!).length;
+      const cairam = comAnterior.filter((u) => u.ideb < u.anterior!).length;
+      const total = comAnterior.length;
+      partes.push(
+        subiram === total
+          ? `Desde ${anoAnterior}, todas as ${total} UFs subiram o IDEB.`
+          : `Desde ${anoAnterior}, ${subiram} das ${total} UFs subiram o IDEB${cairam ? ` e ${cairam} ${cairam === 1 ? "caiu" : "caíram"}` : ""}.`,
+      );
+    }
+    if (brasil !== null) partes.push(`${ordenadas.filter((u) => u.ideb > brasil).length} das ${n} estão acima do Brasil (${numero(brasil, 1)}).`);
   }
-  if (brasil !== null) {
-    const acima = ordenadas.filter((u) => u.ideb > brasil).length;
-    partes.push(`${acima} das ${n} estão acima do Brasil (${numero(brasil, 1)}).`);
-  }
-  if (recorte) partes.push(`Entre a primeira e a última UF, a distância é de ${pontos(amplitude)}.`);
   return { titulo, texto: partes.join(" ") };
 }
 

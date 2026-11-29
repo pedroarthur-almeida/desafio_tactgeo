@@ -392,7 +392,7 @@ limite) a 1:
 | Sem internet | 50% dos alunos | 100% |
 | Matrículas em queda | −10% desde 2022 (ensino regular) | −30% |
 | Variação atípica | 2 pontos entre edições | 4 pontos |
-| Anos finais | 20 posições perdidas em 3 das 4 últimas edições | não há |
+| Anos finais | 20 posições perdidas em 3 das 4 últimas edições até a escolhida | não há |
 
 A ordem é pelo número de alertas e, no empate, pela soma de 0,5 + 0,5 ×
 gravidade de cada um.
@@ -415,6 +415,31 @@ entre as 3 primeiras ou últimas; maior ou menor variação (sem empate com mais
 de uma UF); 0,5 ponto ou mais de distância para o Brasil. Sem nada disso, a
 variação comparada à do Brasil. Quando o INEP não publica o IDEB oficial da
 rede (a municipal, por UF), a manchete diz isso.
+
+### Título da Aprendizagem
+
+O fato mais incomum do recorte, nesta ordem: parcela de municípios que aprova
+sem aprender entre as 3 maiores das UFs; nota explicando menos de 70% das
+diferenças de IDEB (reprovação e abandono pesando); desigualdade que cresceu
+mais que o IDEB; perda recorrente nos anos finais em 5% dos municípios ou mais;
+nenhum município aprovando sem aprender. Sem nada disso, a parcela comparada à
+do Brasil. "O que separa os municípios é a aprendizagem" não serve de título:
+nos anos iniciais, a nota explica mais de 70% das diferenças em todas as UFs,
+e a frase seria a mesma para todas. A análise cujo fato foi para o título da
+aba ganha um título pelos números, para não repetir.
+
+A perda recorrente nos anos finais é contada nas 4 últimas edições até a
+escolhida, não só até a mais recente. Com menos de 10 municípios no recorte,
+a aba não calcula título nem análises.
+
+### Recomendações
+
+Cada "Para quem decide" aponta municípios do recorte: os três de nota mais
+baixa entre os que aprovam sem aprender (ou, se a aprovação pesa, os de
+aprovação mais baixa); os de IDEB no 10º percentil ou abaixo; os que perdem
+posição nos anos finais em mais edições; os três com mais alunos sem internet,
+com quantos alunos isso alcança; e o município rico com IDEB abaixo do
+esperado.
 
 ### Entre as UFs
 

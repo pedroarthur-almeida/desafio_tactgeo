@@ -8,6 +8,7 @@ import { useCallback, useMemo, useState } from "react";
 
 import { ErroApi } from "../api/cliente";
 import { useResumo, useTabela } from "../api/consultas";
+import { AvisoCobertura } from "../componentes/AvisoCobertura";
 import { CabecalhoAnalise } from "../componentes/CabecalhoAnalise";
 import { BarrasMunicipios } from "../componentes/graficos/BarrasMunicipios";
 import { concentracao, relacaoRendaIdeb } from "../componentes/graficos/calculos";
@@ -16,8 +17,9 @@ import { VariacaoEtapas } from "../componentes/graficos/VariacaoEtapas";
 import { Insight } from "../componentes/Insight";
 import { PainelMunicipio } from "../componentes/PainelMunicipio";
 import { ETAPAS, REDES, useFiltros } from "../filtros";
+import { MINIMO_MUNICIPIOS } from "../hooks/useCobertura";
 import { useMatriculasDoRecorte } from "../hooks/useMatriculasDoRecorte";
-import { comSinal, numero } from "../util/formato";
+import { comSinal, lista, numero } from "../util/formato";
 import { textoDaCascata, textoDasRedes, tituloDaCascata } from "./condicoes/textos";
 import { de, em, leituraDaRenda, naEtapa } from "./visao-geral/textos";
 
@@ -64,6 +66,17 @@ export function Condicoes() {
   const r = matriculas.resumo;
   const linhaSelecionada = selecionado !== null ? (linhas.find((l) => l.municipio === selecionado) ?? null) : null;
   const proporcao = (l: { alunos: number | null; alunos_sem_internet: number | null }) => (l.alunos ? (100 * (l.alunos_sem_internet ?? 0)) / l.alunos : 0);
+
+  // Análises que aparecem neste recorte, para o cabeçalho da seção e a numeração.
+  const temInternet = linhas.length >= MINIMO_MUNICIPIOS && internet.metade > 0;
+  const temRenda = linhas.length >= MINIMO_MUNICIPIOS && renda.modelo !== null;
+  const analises = [
+    ...(temInternet ? ["onde estão os alunos em escolas sem internet"] : []),
+    ...(temRenda ? ["quanto a riqueza do município acompanha o IDEB"] : []),
+    ...(r ? [`como as matrículas mudaram desde ${r.inicio.ano}`] : []),
+  ];
+  const ordemDe = (qual: "internet" | "renda" | "matriculas") =>
+    1 + (qual === "internet" ? 0 : Number(temInternet)) + (qual === "matriculas" ? Number(temRenda) : 0);
 
   const numeros = [
     ...(semInternet.percentual !== null
@@ -117,8 +130,25 @@ export function Condicoes() {
         numeros={numeros}
       />
 
+      <AvisoCobertura doRecorte={de(nome)} />
+
       <section className="secao">
-        {internet.metade > 0 && (
+        {analises.length > 0 && (
+          <div className="secao-cabeca">
+            <h2>
+              O contexto das escolas
+              <span>
+                {analises
+                  .join(", ")
+                  .replace(/, ([^,]*)$/, " e $1")
+                  .replace(/^./, (c) => c.toUpperCase())}
+                . Clique numa barra ou num ponto para abrir o município.
+              </span>
+            </h2>
+          </div>
+        )}
+        {/* Concentração e correlação são análises entre municípios: precisam de pelo menos 10. */}
+        {temInternet && (
           <Insight
             ordem={1}
             id="internet"
@@ -140,7 +170,11 @@ export function Condicoes() {
                 )}
               </>
             }
-            acao="Conectar primeiro as escolas desses municípios alcança mais alunos por município atendido."
+            acao={(() => {
+              const primeiros = internet.ordenadas.slice(0, 3);
+              const soma = primeiros.reduce((s, l) => s + (l.alunos_sem_internet ?? 0), 0);
+              return `Conectar as escolas de ${lista(primeiros.map((l) => l.municipio_nome))} alcança ${milhares(soma)} alunos, ${numero((100 * soma) / internet.total)}% dos que estão sem internet ${em(nome)}.`;
+            })()}
             grafico={() => ({
               titulo: `Municípios com mais alunos em escolas sem internet para os alunos, ${anoCenso}`,
               sub: `Rede ${rede}: os ${Math.min(BARRAS, internet.ordenadas.length)} maiores e, ao lado, a proporção dos alunos do município. Censo Escolar, variável IN_INTERNET_ALUNOS.`,
@@ -160,9 +194,9 @@ export function Condicoes() {
           />
         )}
 
-        {renda.modelo && (
+        {temRenda && renda.modelo && (
           <Insight
-            ordem={2}
+            ordem={ordemDe("renda")}
             id="renda"
             tag="Renda"
             titulo={leituraDaRenda(nome, renda.modelo.r)}
@@ -178,7 +212,11 @@ export function Condicoes() {
                 <>A correlação entre PIB per capita e IDEB é de {numero(renda.modelo.r, 2)}.</>
               )
             }
-            acao="Renda baixa não explica IDEB baixo. A comparação útil é com municípios de porte e renda parecidos que vão melhor, no painel de cada município."
+            acao={
+              renda.ricosAbaixo[0]
+                ? `Renda alta não garante IDEB alto: ${renda.ricosAbaixo[0].municipio_nome} está entre os mais ricos e abaixo do esperado para a própria riqueza. No painel dele, os municípios parecidos que vão melhor mostram com quem aprender.`
+                : undefined
+            }
             grafico={() => ({
               titulo: `PIB per capita × IDEB ${naEtapa(etapa)}, rede ${rede}`,
               sub: `PIB per capita de ${tabela.data.parametros.ano_pib_per_capita ?? "ano sem dado"} em escala logarítmica; IDEB de ${filtros.ano}. Associação, não causa.`,
@@ -189,7 +227,7 @@ export function Condicoes() {
 
         {r ? (
           <Insight
-            ordem={3}
+            ordem={ordemDe("matriculas")}
             id="matriculas"
             tag="Matrículas"
             titulo={tituloDaCascata(r)}

@@ -51,13 +51,34 @@ novos, com os mesmos filtros.
 
 Orientação:
 
-- Página "Como ler o painel" (`/sobre`): para que o painel serve, o que é o
-  IDEB, o que cada filtro e cada aba mostram e os cuidados de leitura.
+- Página "Como ler o painel" (`/sobre`), último item do menu: para que o
+  painel serve, o que é o IDEB, o que cada filtro e cada aba mostram e os
+  cuidados de leitura. Um "?" ao lado dos filtros leva direto à parte deles.
 - Na primeira visita, uma faixa na Visão geral resume o objetivo e aponta essa
   página; fechada, não volta.
 - No menu, uma linha sob cada aba diz o que ela responde; nos filtros, a lista
   aberta explica o filtro e cada opção ("Anos iniciais: 1º ao 5º ano").
 - No celular, as abas ficam numa linha abaixo dos filtros.
+- Cada aba tem um cabeçalho de seção que apresenta as análises numeradas; a
+  Onde agir explica os seis alertas (critério, por que importam e quantos
+  municípios têm cada um) antes da tabela.
+- Recorte com menos de 10 municípios (o DF é um só): a Aprendizagem diz que
+  compara municípios entre si e leva à ficha do município ou ao Explorar.
+- Recorte sem nenhum município com IDEB: a tela diz o motivo (o ensino médio
+  por município só existe a partir de 2017; a rede não oferece a etapa no
+  estado; o INEP não divulgou) e oferece a escolha que tem dados, sem números
+  zerados.
+
+Textos:
+
+- Os títulos destacam o fato mais incomum do recorte, e as análises não
+  repetem o título da aba nem o próprio texto.
+- As recomendações ("Para quem decide") citam os municípios do recorte por
+  onde começar e quantos alunos isso alcança, em vez de um conselho igual
+  para todos os estados.
+- Uma auditoria abre as cinco abas nos 27 estados e no Brasil e conta as
+  frases de conteúdo idênticas entre recortes. Eram 23 frases repetidas em 10
+  a 28 recortes; ficou nenhuma em mais de 4.
 
 ## Justificativa
 

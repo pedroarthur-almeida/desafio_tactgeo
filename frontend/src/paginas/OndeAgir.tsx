@@ -58,40 +58,71 @@ export function OndeAgir() {
                   doisOuMais.length === 0 ? "nenhum soma dois" : doisOuMais.length === 1 ? "um soma dois" : `${numero(doisOuMais.length)} somam dois`
                 }.`
         }
-        lead="Cada alerta vem de uma das análises do painel. Um alerta sozinho pode ter explicação local; vários ao mesmo tempo indicam onde a rede precisa de apoio primeiro. Clique num município da tabela para abrir o resumo."
-        numeros={[
-          {
-            valor: numero(tresOuMais.length),
-            descricao: (
-              <>
-                <b>municípios com três alertas ou mais</b>, onde estudam {abreviado(alunosTres)} alunos
-              </>
-            ),
-          },
-          {
-            valor: numero(doisOuMais.length),
-            descricao: (
-              <>
-                <b>municípios com dois alertas ou mais</b>
-              </>
-            ),
-          },
-          ...(d.porAlerta[maisComum]
-            ? [
+        lead={
+          d.linhas.length === 0
+            ? "Os alertas comparam o IDEB, a nota e as matrículas de cada município: sem o IDEB por município, não há o que avaliar. O aviso abaixo explica o motivo e o que escolher."
+            : "Esta aba junta, município por município, os sinais de problema que as outras abas mostram um de cada vez. Um alerta sozinho pode ter explicação local; vários ao mesmo tempo mostram por onde começar. A tabela vem nessa ordem: primeiro quem acumula mais."
+        }
+        numeros={
+          d.linhas.length === 0
+            ? []
+            : [
                 {
-                  valor: numero(d.porAlerta[maisComum]),
+                  valor: numero(tresOuMais.length),
                   descricao: (
                     <>
-                      <b>municípios com o alerta mais comum</b>: {ALERTAS[maisComum]!.titulo.toLowerCase()}
+                      <b>municípios com três alertas ou mais</b>, onde estudam {abreviado(alunosTres)} alunos
                     </>
                   ),
                 },
+                {
+                  valor: numero(doisOuMais.length),
+                  descricao: (
+                    <>
+                      <b>municípios com dois alertas ou mais</b>
+                    </>
+                  ),
+                },
+                ...(d.porAlerta[maisComum]
+                  ? [
+                      {
+                        valor: numero(d.porAlerta[maisComum]),
+                        descricao: (
+                          <>
+                            <b>municípios com o alerta mais comum</b>: {ALERTAS[maisComum]!.titulo.toLowerCase()}
+                          </>
+                        ),
+                      },
+                    ]
+                  : []),
               ]
-            : []),
-        ]}
+        }
       />
 
       <AvisoCobertura doRecorte={de(nome)} temDistribuicao={false} />
+
+      {d.alertas.length > 0 && (
+        <section className="secao">
+          <div className="secao-cabeca">
+            <h2>
+              Os seis alertas
+              <span>Cada um vem de uma análise do painel e tem um limite fixo, igual para todos os municípios.</span>
+            </h2>
+          </div>
+          <ul className="alertas-explicados">
+            {ALERTAS.map((a, i) => (
+              <li key={a.chave}>
+                <b>{a.titulo}</b>
+                <span className="criterio">{a.criterio}.</span>
+                <span>{a.porque}</span>
+                <small>
+                  {numero(d.porAlerta[i] ?? 0)} {d.porAlerta[i] === 1 ? "município" : "municípios"} neste recorte
+                </small>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {d.alertas.length > 0 && (
         <section className="secao">
@@ -106,7 +137,9 @@ export function OndeAgir() {
                 <span>no limite</span>
                 <span>muito além do limite</span>
               </div>
-              <p>A cor de cada célula mostra quão longe do limite o município está. Passe o mouse no título da coluna para ver o critério.</p>
+              <p>
+                Cada célula preenchida é um alerta ativo; a cor mostra quão longe do limite o município está. Clique num município para abrir o resumo dele.
+              </p>
             </div>
           </div>
           <TabelaAlertas linhas={d.alertas} porAlerta={d.porAlerta} aoSelecionar={selecionar} />

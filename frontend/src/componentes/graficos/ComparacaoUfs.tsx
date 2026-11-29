@@ -92,9 +92,12 @@ export function ComparacaoUfs({
               {u.anterior !== null && <line className="caminho" x1={x(u.anterior)} x2={x(u.ideb)} y1={y(i)} y2={y(i)} />}
               {u.anterior !== null && <circle className="antes" cx={x(u.anterior)} cy={y(i)} r={3.2} />}
               <circle className="agora" cx={x(u.ideb)} cy={y(i)} r={em ? 5 : 4} />
-              <text x={x(Math.max(u.ideb, u.anterior ?? u.ideb)) + 9} y={y(i) + 4} className="valor">
-                {numero(u.ideb, 1)}
-              </text>
+              {/* Valor escrito só no recorte e nos extremos; os outros, na dica. */}
+              {(em || i === 0 || i === ufs.length - 1) && (
+                <text x={x(Math.max(u.ideb, u.anterior ?? u.ideb)) + 9} y={y(i) + 4} className="valor">
+                  {numero(u.ideb, 1)}
+                </text>
+              )}
             </g>
           );
         })}

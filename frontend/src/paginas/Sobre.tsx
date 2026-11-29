@@ -1,5 +1,6 @@
 /** Como ler o painel: para que serve, o que é o IDEB, o que cada filtro e cada aba mostram. */
 
+import { useEffect } from "react";
 import { Link, useLocation } from "react-router";
 
 import { CabecalhoAnalise } from "../componentes/CabecalhoAnalise";
@@ -40,7 +41,11 @@ const ABAS = [
 ];
 
 export function Sobre() {
-  const { search } = useLocation();
+  const { search, hash } = useLocation();
+  // Vindo do "?" dos filtros (#filtros), rola até a seção.
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" });
+  }, [hash]);
   return (
     <>
       <CabecalhoAnalise
@@ -60,7 +65,7 @@ export function Sobre() {
           </p>
         </div>
 
-        <div>
+        <div id="filtros">
           <h2>Os filtros</h2>
           <p>Ficam na barra lateral e valem para todas as abas. O recorte escolhido fica no endereço da página, que pode ser compartilhado.</p>
           <dl>

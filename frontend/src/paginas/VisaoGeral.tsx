@@ -18,7 +18,7 @@ import { ETAPAS, REDES, useFiltros } from "../filtros";
 import { comSinal, numero } from "../util/formato";
 import { Abertura } from "./visao-geral/Abertura";
 import { escolherManchete, montarFatos } from "./visao-geral/manchete";
-import { comparadoAoBrasil, de, leituraDaEvolucao, leituraDasUfs, naEtapa } from "./visao-geral/textos";
+import { comparadoAoBrasil, de, leituraDaEvolucao, leituraDasUfs, naEtapa, noMeio } from "./visao-geral/textos";
 
 export function VisaoGeral() {
   const [filtros] = useFiltros();
@@ -97,7 +97,9 @@ export function VisaoGeral() {
       : [
           `IDEB ${numero(ideb, 1)} em ${filtros.ano}${variacao !== null && !manchete.includes(`desde ${filtros.ano - 2}`) ? ` (${comSinal(variacao)} desde ${filtros.ano - 2})` : ""}`,
           filtros.uf && brasil !== null ? `, ${comparadoAoBrasil(ideb, brasil)} (${numero(brasil, 1)})` : "",
-          `. O mapa mostra os ${numero(linhas.length)} municípios com IDEB nesta etapa e rede.`,
+          linhas.length
+            ? `. O mapa mostra ${linhas.length === 1 ? "o único município" : `os ${numero(linhas.length)} municípios`} com IDEB nesta etapa e rede.`
+            : ". Não há IDEB por município nesta etapa, rede e edição; o aviso abaixo do mapa explica por quê.",
         ].join("");
 
   // As 27 UFs na edição escolhida e na anterior, para o gráfico de comparação.
@@ -108,7 +110,10 @@ export function VisaoGeral() {
     ideb: u.ideb!,
     anterior: oficial.data.find((l) => l.abrangencia === "UF" && l.uf === u.uf && l.ano === filtros.ano - 2)?.ideb ?? null,
   }));
-  const entreUfs = comparadas.length >= 2 && listaDeUfs.length ? leituraDasUfs(nome, filtros.uf, comparadas, brasil, filtros.ano - 2) : null;
+  const entreUfs =
+    comparadas.length >= 2 && listaDeUfs.length
+      ? leituraDasUfs(nome, filtros.uf, comparadas, brasil, filtros.ano - 2, manchete.includes(`desde ${filtros.ano - 2}`))
+      : null;
 
   const evolucao = serieRecorte.length >= 2 ? leituraDaEvolucao(nome, serieRecorte, filtros.uf ? serieBrasil : null) : null;
   const linhaSelecionada = selecionado !== null ? (linhas.find((l) => l.municipio === selecionado) ?? null) : null;
@@ -136,6 +141,18 @@ export function VisaoGeral() {
 
       {(evolucao || entreUfs) && (
         <section className="secao">
+          <div className="secao-cabeca">
+            <h2>
+              Como {noMeio(nome)} chegou até aqui
+              <span>
+                {evolucao && entreUfs
+                  ? `Duas leituras do IDEB oficial ${naEtapa(etapa)}: a evolução desde ${serieRecorte[0]!.ano}${filtros.uf ? ", comparada à do Brasil," : ""} e a posição entre as 27 UFs em ${filtros.ano - 2} e ${filtros.ano}.`
+                  : evolucao
+                    ? `A evolução do IDEB oficial ${naEtapa(etapa)} desde ${serieRecorte[0]!.ano}.`
+                    : `A posição entre as 27 UFs no IDEB oficial ${naEtapa(etapa)}.`}
+              </span>
+            </h2>
+          </div>
           {evolucao && (
             <Insight
               ordem={1}

@@ -1,4 +1,4 @@
-import { NavLink, useLocation } from "react-router";
+import { Link, NavLink, useLocation } from "react-router";
 
 import { useCobertura, useUfs } from "../api/consultas";
 import { AJUDA_DOS_FILTROS, EDICOES, ETAPAS, REDES, useFiltros } from "../filtros";
@@ -94,7 +94,17 @@ export function BarraLateral({ tema, alternarTema }: { tema: string; alternarTem
     <aside className="lateral">
       <Logo />
       <div>
-        <div className="grupo-rotulo">Recorte</div>
+        <div className="grupo-rotulo">
+          Recorte
+          <Link
+            className="ajuda-filtros"
+            to={{ pathname: "/sobre", search, hash: "#filtros" }}
+            aria-label="O que cada filtro significa"
+            title="O que cada filtro significa"
+          >
+            ?
+          </Link>
+        </div>
         <Filtros />
       </div>
       <nav className="navegacao" aria-label="Análises">
@@ -110,11 +120,17 @@ export function BarraLateral({ tema, alternarTema }: { tema: string; alternarTem
             </span>
           </NavLink>
         ))}
+        <NavLink to={{ pathname: "/sobre", search }} end>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01" />
+          </svg>
+          <span className="nav-texto">
+            Como ler o painel
+            <small>O que é o IDEB, filtros e abas</small>
+          </span>
+        </NavLink>
       </nav>
       <div className="rodape">
-        <NavLink className="como-ler" to={{ pathname: "/sobre", search }}>
-          Como ler o painel
-        </NavLink>
         <BotaoTema tema={tema} alternar={alternarTema} />
         <span>
           Dados do INEP e do IBGE
