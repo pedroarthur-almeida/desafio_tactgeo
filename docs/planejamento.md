@@ -5,15 +5,15 @@ requisito do enunciado está atendido.
 
 ## O desafio
 
-O enunciado pede uma plataforma de indicadores educacionais e demográficos a
-partir de bases públicas, cobrindo o caminho inteiro:
+Uma plataforma de indicadores educacionais e demográficos a partir de bases
+públicas, cobrindo o caminho inteiro:
 
 ```
 fontes públicas ──► ETL ──► PostgreSQL ──► API REST ──► dashboard
 ```
 
-A escolha das tecnologias é livre, mas a vaga pede React, Django e API REST,
-então a stack segue essa direção ([ADR 001](decisoes/001-stack.md)).
+Stack: Django e Django REST Framework no backend, React no frontend
+([ADR 001](decisoes/001-stack.md)).
 
 ## Referências do enunciado
 
@@ -27,8 +27,7 @@ estruturado.
 Também traz dois exemplos de dashboard, um de cadeia de suprimentos (Power BI)
 e um de call center (Plecto). Deles aproveitei a estrutura: cartões de
 indicadores no topo, abas por tema, um filtro global no cabeçalho e gráficos
-com o título em forma de pergunta ("Qual fornecedor gera mais receita?"). O
-visual dos dois é genérico, e a ideia é ir além dele.
+com o título em forma de pergunta ("Qual fornecedor gera mais receita?").
 
 ## Fontes
 
@@ -99,7 +98,7 @@ junto com cada parte, e não no final. O que aconteceu em cada uma está no
 | Consulta aos dados armazenados | [api.md](api.md#endpoints) |
 | Filtros | Filtros, busca, ordenação e paginação em todas as listagens |
 | Informações detalhadas | Detalhe de município e de escola; ficha completa do município |
-| Indicadores e dados agregados | Resumo, ranking, totais do Censo e tabela por município |
+| Indicadores e dados agregados | Resumo, ranking, totais do Censo, tabela por município, desigualdade, trajetória entre etapas, matrículas e cobertura ([api.md](api.md#indicadores)) |
 | Tratamento de erros e validação | [api.md](api.md#erros) |
 
 ### Dashboard
@@ -120,7 +119,7 @@ junto com cada parte, e não no final. O que aconteceu em cada uma está no
 | Docker | Banco, API, dashboard e agendador em containers ([ADR 013](decisoes/013-docker-e-atualizacao-automatica.md)); imagem montada e testada no CI |
 | Testes automatizados | Backend: modelagem, segurança, ETL e API. Dashboard: textos, cálculos e interação da aba Explorar (Vitest e Testing Library) |
 | Documentação da API | Swagger em `/api/docs/`, com o esquema validado no CI |
-| Logs do processo de ingestão | Tabela `ExecucaoIngestao` e `logs/ingestao.log` |
+| Logs do processo de ingestão | Tabela `ExecucaoIngestao` (também em `/api/v1/ingestao/execucoes/`) e `ingestao.log` com rotação |
 | Atualização automática dos dados | Serviço `agendador`: `ingerir --todas --atualizar-arquivos` uma vez por mês; fontes sem mudança são puladas pelo hash |
 
 ### Entrega

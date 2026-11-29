@@ -4,7 +4,7 @@ import { BarraLateral, TopoMovel } from "./componentes/BarraLateral";
 import { ProvedorDica } from "./componentes/Dica";
 import { Demografia } from "./paginas/Demografia";
 import { Diagnostico } from "./paginas/Diagnostico";
-import { EmConstrucao } from "./paginas/EmConstrucao";
+import { NaoEncontrada } from "./paginas/NaoEncontrada";
 import { Explorar } from "./paginas/Explorar";
 import { Ficha } from "./paginas/Ficha";
 import { OndeAgir } from "./paginas/OndeAgir";
@@ -27,7 +27,7 @@ export function App() {
               <Route path="demografia" element={<Demografia />} />
               <Route path="explorar" element={<Explorar />} />
               <Route path="municipio/:codigo" element={<Ficha />} />
-              <Route path="*" element={<EmConstrucao titulo="Página não encontrada" />} />
+              <Route path="*" element={<NaoEncontrada />} />
             </Routes>
           </main>
         </div>

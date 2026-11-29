@@ -11,7 +11,7 @@ Os números são gerados por
 - [Dicionário dos campos usados](#dicionário-dos-campos-usados)
 - [Perguntas que os dados respondem](#perguntas-que-os-dados-respondem)
 - [Cuidados de interpretação](#cuidados-de-interpretação)
-- [O que isso significa para o dashboard](#o-que-isso-significa-para-o-dashboard)
+- [Insights](#insights)
 - [Fora do escopo, por enquanto](#fora-do-escopo-por-enquanto)
 
 ## Visão geral
@@ -275,8 +275,9 @@ Correlações são apresentadas como associação, não como causa.
 
 ## Cuidados de interpretação
 
-- 2021: resultados afetados pela pandemia, segundo o INEP. Sinalizado nos
-  gráficos de evolução.
+- 2021: resultados afetados pela pandemia, segundo o INEP. As séries do IDEB
+  mostram a edição como publicada; as comparações de matrículas começam em
+  2022 (abaixo).
 - Metas: o primeiro ciclo terminou em 2021, sem metas novas. Comparação com
   meta só até 2021.
 - Variações atípicas: entre 2023 e 2025, 53 municípios variaram 2 pontos ou
@@ -384,7 +385,7 @@ limite) a 1:
 | Sem internet | 50% dos alunos | 100% |
 | Matrículas em queda | −10% desde 2022 (ensino regular) | −30% |
 | Variação atípica | 2 pontos entre edições | 4 pontos |
-| Anos finais | 20 posições perdidas em 3 das 4 últimas edições | — |
+| Anos finais | 20 posições perdidas em 3 das 4 últimas edições | não há |
 
 A ordem é pelo número de alertas e, no empate, pela soma de 0,5 + 0,5 ×
 gravidade de cada um.

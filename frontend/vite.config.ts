@@ -1,8 +1,8 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
-// As chamadas a /api vão para o backend Django. Em Docker, API_ALVO aponta para a
-// máquina (host.docker.internal); fora dele, para localhost.
+// As chamadas a /api vão para o backend Django. No Docker, API_ALVO aponta para o
+// serviço backend (docker-compose.yml); fora dele, para localhost.
 const alvo = process.env.API_ALVO ?? "http://localhost:8000";
 
 export default defineConfig({

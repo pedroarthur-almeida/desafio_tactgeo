@@ -117,7 +117,8 @@ GET /api/v1/indicadores/resumo/?uf=PE
   ],
   "censo": {
     "ano": 2025, "escolas": 7968, "matriculas": 2076655, "matriculas_variacao_percentual": -2.1,
-    "escolas_publicas_com_internet_alunos": { "2021": 25.0, "2022": 31.8, "2023": 36.5, "2024": 38.0, "2025": 37.0 }
+    "escolas_publicas_com_internet_alunos": { "2021": 25.0, "2022": 31.8, "2023": 36.5, "2024": 38.0, "2025": 37.0 },
+    "alunos_publica_sem_internet": { "alunos": 1580128, "sem_internet": 757029, "percentual": 47.9, "percentual_sem_conexao": 1.1 }
   },
   "populacao": { "ano": 2026, "valor": 9583176 },
   "pib_per_capita": { "ano": 2022, "valor": 27136.54 }
@@ -162,7 +163,7 @@ PIB per capita. Associação estatística (r = 0,27), não causalidade.
 | `nota_media`, `rendimento` | Componentes do IDEB: nota média padronizada do SAEB (0 a 10) e indicador de rendimento (0 a 1) |
 | `aprova_sem_aprender` | Rendimento de 0,98 ou mais com nota no quartil inferior do país |
 | `alunos`, `alunos_sem_internet` | Matrículas nas escolas da rede e, delas, as que estão em escolas sem internet para os alunos (Censo do ano do IDEB) |
-| `variacao_matriculas_regulares` | Variação percentual das matrículas do ensino regular (infantil, fundamental e médio, todas as redes) entre o primeiro Censo carregado e o do ano do IDEB. A EJA fica de fora porque oscila muito entre anos |
+| `variacao_matriculas_regulares` | Variação percentual das matrículas do ensino regular (infantil, fundamental e médio, todas as redes) de 2022 ao Censo do ano do IDEB. A EJA fica de fora porque oscila muito entre anos, e 2021 porque a educação infantil ainda estava na queda da pandemia |
 | `ideb_esperado`, `diferenca_do_esperado` | Esperado pela reta nacional IDEB × ln(PIB per capita) (`modelo`) |
 | `ideb_esperado_na_uf`, `diferenca_do_esperado_na_uf` | Esperado com intercepto próprio por UF e inclinação comum (`modelo_na_uf`): compara com municípios de mesma riqueza na mesma UF. Nulo em UFs com menos de 10 municípios no recorte (o DF tem um só; a rede estadual dos anos iniciais em PE, dois) |
 | `pares` | Até três municípios da mesma UF com população entre metade e o dobro, PIB per capita até 1,5 vez maior ou menor e IDEB pelo menos 0,5 ponto acima |

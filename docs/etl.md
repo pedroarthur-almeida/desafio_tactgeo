@@ -26,9 +26,9 @@ Fontes disponíveis: `IBGE_LOCALIDADES`, `IBGE_MALHAS`, `IBGE_POPULACAO`,
 `IBGE_PIB`, `INEP_IDEB_MUNICIPIOS`, `INEP_IDEB_OFICIAL` e
 `INEP_CENSO_ESCOLAR`.
 
-A primeira execução baixa cerca de 750 MB para `<DATA_DIR>/raw/`. Com os
-arquivos em disco, a carga completa leva cerca de 7 minutos (a maior parte em
-consultas ao SIDRA e no Censo Escolar).
+A primeira execução baixa cerca de 750 MB para `<DATA_DIR>/raw/`. Num clone
+limpo, no container, a carga completa levou 9 minutos com o download; a maior
+parte é o Censo Escolar.
 
 ## Atualização automática
 
@@ -60,7 +60,9 @@ backend/apps/ingestao/
 ├── carga.py             # upsert e remoção do que saiu da fonte
 ├── pipeline.py          # fluxo comum: registro, hash, qualidade, transação
 ├── models.py            # ExecucaoIngestao
-└── management/commands/ingerir.py
+└── management/commands/
+    ├── ingerir.py            # carga de uma ou de todas as fontes
+    └── agendar_ingestao.py   # atualização mensal (serviço agendador)
 ```
 
 Novas edições do IDEB e novos anos do Censo: `catalogo.py`.
@@ -198,30 +200,35 @@ Reexecuções com os dados reais:
 início, fim, hash da origem, contagens, descartes por motivo, correções na
 origem, arquivo de descartes e, em caso de falha, mensagem com rastro.
 
-Log: console e `<LOG_DIR>/ingestao.log` (padrão `logs/` na raiz), rotação de
-5 arquivos de 5 MB.
+Log: console e `<LOG_DIR>/ingestao.log`, com rotação de 5 arquivos de 5 MB.
+No Docker, `LOG_DIR` é o volume `logs` (`/app/logs`); fora dele, a pasta
+`logs/` da raiz.
 
 ```
 [INFO] apps.ingestao.download: Baixando https://download.inep.gov.br/...
 [WARNING] apps.ingestao.pipeline: [INEP_IDEB_OFICIAL] Correção na origem: ideb_regioes_ufs_2025.zip [UF e Regiões (AI)]: coluna 78: VL_INDICADOR_REND_2023 -> VL_INDICADOR_REND_2025
-[INFO] apps.ingestao.pipeline: [INEP_IDEB_OFICIAL] Sucesso em 2.3s | lidas=366 inseridas=4021 atualizadas=0 removidas=0 descartadas=0
+[INFO] apps.ingestao.pipeline: [INEP_IDEB_OFICIAL] Sucesso em 2.6s | lidas=366 inseridas=4026 atualizadas=0 removidas=0 descartadas=0
 ```
 
 Após uma carga com sucesso, o comando limpa o cache da API.
 
 ## Resultado da carga
 
-Primeira carga completa, em 26/11/2026:
+Carga completa num clone limpo do repositório, no container (tempos com o
+download dos arquivos):
 
 | Fonte | Lidas | Gravadas | Descartadas | Tempo |
 |---|---:|---:|---:|---:|
-| IBGE, Localidades | 5.571 | 5.603 (5 regiões, 27 UFs, 5.571 municípios) | 0 | 0,9 s |
-| IBGE, Malhas | 5.570 | 5.570 | 0 | 1,8 s |
-| IBGE, População | 128.132 | 128.049 | 83 | 112 s |
-| IBGE, PIB | 122.540 | 122.465 | 75 | 79 s |
-| INEP, IDEB municipal | 40.682 linhas de planilha | 356.106 (formato longo) | 0 | 80 s |
-| INEP, IDEB oficial | 366 linhas de planilha | 4.021 | 0 | 2,3 s |
-| INEP, Censo Escolar | 1.093.151 | 1.227.030 (escolas, dados anuais e resumo) | 191.186 | 163 s |
+| IBGE, Localidades | 5.571 | 5.603 (5 regiões, 27 UFs, 5.571 municípios) | 0 | 1 s |
+| IBGE, Malhas | 5.570 | 5.570 | 0 | 1 s |
+| IBGE, População | 128.132 | 128.049 | 83 | 20 s |
+| IBGE, PIB | 122.540 | 122.465 | 75 | 20 s |
+| INEP, IDEB municipal | 40.682 linhas de planilha | 356.106 (formato longo) | 0 | 103 s |
+| INEP, IDEB oficial | 366 linhas de planilha | 4.026 | 0 | 3 s |
+| INEP, Censo Escolar | 1.093.151 | 1.227.030 (escolas, dados anuais e resumo) | 191.186 | 399 s |
+
+Total de 1,85 milhão de linhas em 9 minutos. As contagens de todas as tabelas
+ficaram iguais às do ambiente de desenvolvimento.
 
 Matrículas carregadas iguais às divulgadas pelo INEP nos cinco anos; total
 de escolas de 2025 igual ao oficial (178.766).
@@ -244,9 +251,10 @@ Descartes:
 | Arquivo | O que cobre |
 |---|---|
 | `test_transformacoes_comum.py` | Leitura de `"200,40"`, `"195,00*"`, `"-"`, `"ND"`, `"ND*"`, `"ND***"`; decimais; nulos |
-| `test_transformacoes_ideb.py` | Planilha em miniatura com cabeçalho e rodapé; formato longo; coluna repetida; fórmula do IDEB; nomes abreviados de UF |
+| `test_transformacoes_ideb.py` | Planilha em miniatura com cabeçalho e rodapé; formato longo; coluna repetida; código de coluna vazio; fórmula do IDEB; nomes abreviados de UF |
 | `test_transformacoes_censo.py` | Os dois layouts do Censo com a mesma saída; nulo que não vira zero; critério oficial de escolas no resumo |
 | `test_transformacoes_ibge.py` | Município sem microrregião; cabeçalho do SIDRA; `...` |
 | `test_carga.py` | Reexecução sem duplicar; atualização de valor corrigido; remoção só dentro do escopo |
 | `test_pipeline.py` | Registro da execução; pulo quando nada mudou; `--forcar`; falha sem gravar nada; limite de qualidade |
 | `test_comando.py` | Ordem das fontes; validação dos argumentos |
+| `test_agendador.py` | Próxima data da atualização (virada de mês e de ano); falha na carga sem derrubar o agendador |

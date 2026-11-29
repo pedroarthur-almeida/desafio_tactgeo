@@ -1,7 +1,5 @@
 # ADR 002: PostgreSQL como único banco, em Docker
 
-Status: aceita · 25/11/2026
-
 ## Contexto
 
 A carga precisa ser idempotente, com integridade garantida no banco, e as

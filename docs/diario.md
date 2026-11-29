@@ -222,7 +222,6 @@ Para conferir o layout de celular, as capturas automáticas não serviam: a
 janela do navegador sem interface não fica mais estreita que 492 px. Passei a
 testar a página dentro de um quadro de 390 px.
 
-
 ## Dashboard: Diagnóstico e Onde agir
 
 O Diagnóstico separa o IDEB em nota e aprovação. Em Pernambuco, 93% das
@@ -306,8 +305,8 @@ por que não há posição nem esperado, e os alertas que dependem de um dado
 ausente aparecem como "sem dado para avaliar", não como "dentro do limite".
 
 Os alertas da ficha usam a mesma regra do Onde agir. O painel lateral ainda
-tem critérios próprios (por exemplo, 80% sem internet em vez de 50%) e precisa
-ser alinhado.
+tinha critérios próprios (por exemplo, 80% sem internet em vez de 50%); foi
+alinhado na revisão seguinte.
 
 ## Cobertura do IDEB por rede
 
@@ -334,7 +333,7 @@ num navegador controlado por script, em PE, no Acre e no Brasil.
 
 ## Anos misturados entre as fontes
 
-Na edição de 2005, a abertura mostrava "48% dos alunos sem internet" — dado
+Na edição de 2005, a abertura mostrava "48% dos alunos sem internet", dado
 do Censo Escolar de 2025, porque o resumo sempre usava o Censo mais recente.
 O mesmo acontecia com o PIB: o esperado pela riqueza e a correlação com a
 renda de 2005 usavam o PIB de 2022.
@@ -410,3 +409,13 @@ sai uma vez por ano e o IDEB a cada dois, a atualização é mensal.
 Os logs foram para um volume: montar a pasta `logs/` da máquina funcionava no
 Windows, mas num clone novo no Linux o Docker cria a pasta como root, e o
 usuário do container não consegue escrever nela.
+
+## Teste num clone limpo
+
+Para conferir as instruções do README como alguém de fora as seguiria,
+clonei o repositório numa pasta nova, copiei o `.env.example`, subi com
+`docker compose up -d --wait` e rodei a carga completa no container. Os
+serviços subiram em 28 segundos, e as sete fontes carregaram em 9 minutos,
+incluindo o download de cerca de 750 MB (uma falha de conexão com o servidor
+do INEP foi repetida automaticamente). As contagens de todas as tabelas
+ficaram iguais às do banco de desenvolvimento.

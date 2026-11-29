@@ -42,8 +42,8 @@ Uso:
 ![Paleta de cores do Alvor](marca/paleta.svg)
 
 Interface neutra (grafite e off-white). A cor da marca, âmbar, é restrita a
-destaques: logo, item ativo do menu, botão principal e insight em evidência.
-Nunca em blocos de texto.
+destaques: logo, item ativo do menu, botão principal, rótulos das análises e
+o município em evidência. Nunca em blocos de texto.
 
 ### Marca
 
@@ -58,37 +58,44 @@ Nunca em blocos de texto.
 
 | Papel | Modo claro | Modo escuro |
 |---|---|---|
-| Fundo da página | `#F7F6F3` | `#0F1217` |
-| Superfície (cartões, painéis) | `#FFFFFF` | `#171B22` |
-| Bordas e divisórias | `#E4E2DC` | `#262B35` |
-| Texto principal | `#1C1F26` (15,3:1) | `#ECEEF1` (16,1:1) |
-| Texto secundário | `#5B6270` (5,7:1) | `#9AA1AD` (6,6:1) |
+| Fundo da página | `#F7F6F3` | `#0C0F14` |
+| Superfície (cartões, painéis) | `#FFFFFF` | `#151A22` |
+| Bordas e divisórias | `#E4E2DC` | `#242A35` |
+| Texto principal | `#1C1F26` (15,3:1) | `#ECEEF1` (16,5:1) |
+| Texto secundário | `#5B6270` (5,7:1) | `#9AA1AD` (7,4:1) |
 
 Entre parênteses: contraste com o fundo. Todos acima de 4,5:1 (WCAG AA).
 
 ### Gráficos
 
-Cada escala tem uma função fixa:
+Cada cor tem uma função fixa:
 
-| Função | Cores | Onde |
+| Função | Modo claro | Modo escuro | Onde |
+|---|---|---|---|
+| Série principal | `#2B6CD4` | `#4A8BE8` | Pontos e linhas dos municípios |
+| Redes pública e privada | `#2B6CD4` e `#16A08F` | `#4A8BE8` e `#1FA996` | Demografia e escola |
+| Ganho e perda | `#2B5FB5` e `#B8561C` | `#7EA6E0` e `#E0A476` | Cascata das matrículas, barras da tabela Explorar |
+| Destaque e gravidade | `#E8951F` | `#F2A43A` | Município em evidência; intensidade das células na tabela de alertas |
+| Variação positiva e negativa | `#1F7A3F` e `#B3261E` | `#5CC282` e `#F0776C` | Variação do IDEB no painel do município, sempre com o sinal |
+
+Os mapas ficam no bloco de abertura, que é escuro nos dois temas:
+
+| Escala | Cores | Onde |
 |---|---|---|
-| Identificar (categórica) | Anos iniciais `#2B6CD4`, anos finais `#D9791A`, ensino médio `#16A08F`; no modo escuro, `#4A8BE8`, `#DD8622`, `#1FA996` | Comparações entre etapas de ensino |
-| Intensidade (sequencial) | `#DCE8F8` → `#A9C6EE` → `#6F9FE0` → `#3B74CC` → `#1F4F9C` | Mapa do IDEB e outros mapas de valor |
-| Abaixo ou acima (divergente) | `#B8561C` → `#E0A476` → `#E9E7E2` → `#7EA6E0` → `#2B5FB5` | Diferença entre o IDEB observado e o esperado pela riqueza do município |
-| Situação | Atingiu a meta `#1F7A3F`, abaixo da meta `#B3261E`, variação atípica `#A35A0C`; no modo escuro, `#5CC282`, `#F0776C`, `#F2A43A` | Selos e avisos, sempre com ícone e texto |
+| Sequencial, da noite ao amanhecer | `#22375C` → `#38507E` → `#66708A` → `#A08E6C` → `#D99C43` → `#F6CD78` | IDEB e alunos com internet: mais claro, maior |
+| Divergente | `#D8743A` → `#8A5A3C` → `#2E3443` → `#3D5F93` → `#7EA9EC` | Diferença do IDEB esperado: laranja abaixo, azul acima, o neutro quase some no fundo |
+
+Municípios sem dado no recorte aparecem hachurados, não com a cor mais baixa
+da escala.
 
 Regras:
 
-- Cor fixa por etapa em todos os gráficos; filtros não repintam séries.
-- Sequencial em um só tom, do claro (menor) ao escuro (maior).
-- Divergente com cinza no ponto neutro ("dentro do esperado"), quente abaixo
-  e frio acima.
-- Cor nunca é a única codificação: legenda e rótulos diretos nos gráficos;
-  ícone e texto nos selos de situação.
-
-Cores das etapas validadas para protanopia e deuteranopia (pares
-distinguíveis nos modos claro e escuro) e com contraste mínimo de 3:1 com o
-fundo dos gráficos.
+- A escala sequencial tem luminosidade crescente, então a ordem continua
+  legível em escala de cinza.
+- Cor nunca é a única codificação: legenda, rótulos diretos e sinal (+/−) nos
+  valores.
+- O par azul e verde-azulado das redes foi verificado para protanopia e
+  deuteranopia, com contraste mínimo de 3:1 com o fundo dos gráficos.
 
 ## Tipografia
 

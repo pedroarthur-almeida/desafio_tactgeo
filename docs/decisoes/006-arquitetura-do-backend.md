@@ -1,7 +1,5 @@
 # ADR 006: Arquitetura do backend
 
-Status: aceita · 26/11/2026
-
 ## Contexto
 
 O backend partia do layout do `startproject`: um único `settings.py` e

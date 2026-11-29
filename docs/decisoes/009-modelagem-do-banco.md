@@ -1,7 +1,5 @@
 # ADR 009: Modelagem do banco
 
-Status: aceita · 26/11/2026
-
 ## Contexto
 
 Os dados chegam em granularidades diferentes: município (IDEB, população,

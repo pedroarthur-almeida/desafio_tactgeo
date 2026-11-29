@@ -1,7 +1,5 @@
 # ADR 008: Testes, qualidade de código e CI
 
-Status: aceita · 26/11/2026
-
 ## Contexto
 
 Sem verificação automática, lint, migrations pendentes, configuração
@@ -24,7 +22,9 @@ insegura e regressões só aparecem quando alguém roda tudo manualmente.
      alerta;
   5. testes com cobertura contra PostgreSQL 18;
 
-  e, no frontend, ESLint, checagem de tipos, Vitest e build de produção.
+  no frontend, ESLint, checagem de tipos, Vitest e build de produção; e um
+  job que monta a imagem do backend, sobe banco e API com o `.env.example` e
+  confere se a API responde ([ADR 013](013-docker-e-atualizacao-automatica.md)).
 - `DJANGO_SECRET_KEY` do CI gerada a cada execução; nenhuma chave no
   workflow.
 - Dependências separadas: `requirements.txt` (aplicação) e

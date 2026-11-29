@@ -1,7 +1,5 @@
 # ADR 004: Fontes e recortes dos dados
 
-Status: aceita · 25/11/2026
-
 ## Contexto
 
 A plataforma cruza indicadores educacionais com dados demográficos e
