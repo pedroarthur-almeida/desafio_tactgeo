@@ -941,6 +941,13 @@ main {
 .sobre dd {
   margin: 2px 0 0;
 }
+.sobre .edicoes {
+  margin: 8px 0;
+  padding-left: 18px;
+}
+.sobre .edicoes b {
+  color: var(--texto);
+}
 .sobre a {
   color: var(--alvor-texto);
 }
@@ -1211,6 +1218,27 @@ main {
   font: 800 22px/1.2 var(--fonte-titulo);
   letter-spacing: -0.02em;
   margin-top: 2px;
+}
+.metrica .d {
+  margin-top: 2px;
+  color: var(--texto-3);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.explica-ideb {
+  margin: 8px 0 0;
+  color: var(--texto-3);
+  font-size: 12px;
+}
+.aviso-maximo {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--alvor);
+  border-radius: 8px;
+  background: var(--alvor-suave);
+  color: var(--texto);
+  font-size: 13px;
+  line-height: 1.45;
 }
 .metrica .v small {
   font: 600 11.5px var(--fonte-texto);

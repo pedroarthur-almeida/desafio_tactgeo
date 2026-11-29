@@ -269,3 +269,13 @@ describe("comparação entre as UFs", async () => {
     expect(leituraDasUfs("Brasil", null, ufs, 6.1, 2023).titulo).toBe("2,4 pontos separam a UF com maior IDEB, o Ceará, da com menor, o Amapá");
   });
 });
+
+describe("o que cada edição permite", async () => {
+  const { descricaoDaEdicao } = await import("../filtros");
+  it("diz o que falta nas edições antigas", () => {
+    expect(descricaoDaEdicao(2025)).toBe("A mais recente; todas as análises");
+    expect(descricaoDaEdicao(2021)).toContain("pandemia");
+    expect(descricaoDaEdicao(2019)).toBe("Sem Censo Escolar: sem internet e matrículas");
+    expect(descricaoDaEdicao(2005)).toBe("Sem Censo Escolar; ensino médio só por estado");
+  });
+});

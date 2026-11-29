@@ -1,7 +1,7 @@
 import { Link, NavLink, useLocation } from "react-router";
 
 import { useCobertura, useUfs } from "../api/consultas";
-import { AJUDA_DOS_FILTROS, EDICOES, ETAPAS, REDES, useFiltros } from "../filtros";
+import { AJUDA_DOS_FILTROS, descricaoDaEdicao, EDICOES, ETAPAS, REDES, useFiltros } from "../filtros";
 import { situacao } from "../hooks/useCobertura";
 import { numero } from "../util/formato";
 import { Logo } from "./Logo";
@@ -70,7 +70,7 @@ export function Filtros({ compacto = false }: { compacto?: boolean }) {
         rotulo="Edição do IDEB"
         ajuda={AJUDA_DOS_FILTROS.edicao}
         valor={filtros.ano}
-        opcoes={EDICOES.map((ano) => ({ valor: ano, rotulo: String(ano) }))}
+        opcoes={EDICOES.map((ano) => ({ valor: ano, rotulo: String(ano), descricao: descricaoDaEdicao(ano) }))}
         aoMudar={(v) => mudar({ ano: v })}
       />
     </>

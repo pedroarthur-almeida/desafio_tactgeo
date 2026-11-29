@@ -86,8 +86,23 @@ export function Sobre() {
             </dd>
             <dt>Edição do IDEB</dt>
             <dd>
-              {AJUDA_DOS_FILTROS.edicao}. Os dados de escola (internet e matrículas) começam no Censo Escolar de 2021, e cada edição usa os dados do mesmo ano
-              ou do anterior mais próximo.
+              {AJUDA_DOS_FILTROS.edicao}. O número de municípios com IDEB muda pouco de uma edição para outra; o que muda é o que dá para cruzar com ele. Cada
+              edição usa os dados do mesmo ano ou do anterior mais próximo:
+              <ul className="edicoes">
+                <li>
+                  <b>2023 e 2025:</b> todas as análises, com o Censo Escolar (internet e matrículas desde 2022).
+                </li>
+                <li>
+                  <b>2021:</b> Censo Escolar, mas sem a comparação de matrículas, que começa em 2022; resultados afetados pela pandemia, segundo o INEP.
+                </li>
+                <li>
+                  <b>2017 e 2019:</b> IDEB de todas as etapas por município, sem o Censo Escolar.
+                </li>
+                <li>
+                  <b>2005 a 2015:</b> sem o Censo Escolar, e o ensino médio só por estado.
+                </li>
+              </ul>
+              As edições recentes também têm mais histórico atrás delas, o que dá corpo à evolução e à perda recorrente nos anos finais.
             </dd>
           </dl>
         </div>
