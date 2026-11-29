@@ -2,8 +2,6 @@
 
 from django.db import models
 
-from .choices import Rede
-
 
 class IdebQuerySet(models.QuerySet):
     def da_etapa(self, etapa: str):
@@ -11,9 +9,6 @@ class IdebQuerySet(models.QuerySet):
 
     def da_rede(self, rede: str):
         return self.filter(rede=rede)
-
-    def rede_publica(self):
-        return self.filter(rede=Rede.PUBLICA)
 
     def do_ano(self, ano: int):
         return self.filter(ano=ano)

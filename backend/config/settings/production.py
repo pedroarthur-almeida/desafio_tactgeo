@@ -1,9 +1,9 @@
 """
-Produção (e containers). Padrão do wsgi/asgi.
+Produção. Padrão do wsgi/asgi.
 
 Os valores padrão são os mais seguros. Podem ser relaxados por variável de
-ambiente apenas onde não há HTTPS (por exemplo, para rodar os containers
-localmente). Ver docs/decisoes/007-seguranca.md.
+ambiente apenas onde não há HTTPS (por exemplo, para testar estas
+configurações localmente). Ver docs/decisoes/007-seguranca.md.
 """
 
 from django.core.exceptions import ImproperlyConfigured

@@ -6,7 +6,7 @@ class Usuario(AbstractUser):
     """
     Usuário do sistema (apenas para o admin do Django).
 
-    Idêntico ao usuário padrão por enquanto. Existe desde o início do projeto
+    Igual ao usuário padrão. Existe desde o início do projeto
     porque trocar o modelo de usuário depois que o banco já tem dados é
     trabalhoso; com um modelo próprio, campos novos podem ser adicionados com
     uma migration comum.

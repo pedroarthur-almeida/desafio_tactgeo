@@ -8,7 +8,7 @@
   --borda-forte: #d3d0c8;
   --texto: #1c1f26;
   --texto-2: #5b6270;
-  --texto-3: #8a909b;
+  --texto-3: #676d78;
   --alvor: #e8951f;
   --alvor-texto: #a35a0c;
   --alvor-suave: #fbeedb;
@@ -34,7 +34,7 @@
   --noite-borda: rgba(255, 255, 255, 0.08);
   --noite-texto: #eef1f6;
   --noite-texto-2: #9aa6bb;
-  --noite-texto-3: #6c7890;
+  --noite-texto-3: #78849c;
 
   /* Mapa: da noite ao amanhecer, com luminosidade crescente (legível por daltônicos). */
   --luz-1: #22375c;
@@ -61,7 +61,7 @@
   --borda-forte: #323a47;
   --texto: #eceef1;
   --texto-2: #9aa1ad;
-  --texto-3: #6f7784;
+  --texto-3: #7a828f;
   --alvor: #f2a43a;
   --alvor-texto: #f2a43a;
   --alvor-suave: #2a2116;
@@ -116,14 +116,6 @@ input {
 }
 .num {
   font-variant-numeric: tabular-nums;
-}
-.visualmente-oculto {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
 }
 
 /* ================================================================ estrutura */
@@ -1628,17 +1620,6 @@ main {
   .ficha-escola {
     grid-template-columns: 1fr;
   }
-}
-.link-ficha {
-  display: inline-block;
-  margin-top: 6px;
-  color: var(--alvor-texto);
-  font-weight: 600;
-  font-size: 13.5px;
-  text-decoration: none;
-}
-.link-ficha:hover {
-  text-decoration: underline;
 }
 
 /* ================================================================ cobertura */
