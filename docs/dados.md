@@ -13,7 +13,7 @@ Os números são gerados por
 - [Cuidados de interpretação](#cuidados-de-interpretação)
 - [Insights](#insights)
 - [Análises descartadas](#análises-descartadas)
-- [Fora do escopo, por enquanto](#fora-do-escopo-por-enquanto)
+- [Fora do escopo](#fora-do-escopo)
 
 ## Visão geral
 
@@ -399,12 +399,13 @@ gravidade de cada um.
 
 ### Matrículas
 
-Ensino regular = infantil + fundamental + médio (sem EJA, que oscila muito,
-e sem profissional, que repete o técnico integrado ao médio). Comparações a
+Ensino regular = infantil + fundamental + médio (sem EJA, que oscila muito, e
+sem profissional, que repete o técnico integrado ao médio). Comparações a
 partir de 2022, o primeiro Censo com aulas presenciais. Porte do município
-pela população do Censo 2022. Com a EJA, Custódia (PE) aparecia com queda de
-45% de 2021 a 2025; a queda era toda da EJA (de 9,5 mil para 1,7 mil), e o
-ensino regular estava estável.
+pela população do Censo 2022, em seis faixas: até 10 mil habitantes, 10 a 20
+mil, 20 a 50 mil, 50 a 100 mil, 100 a 500 mil e 500 mil ou mais. Com a EJA,
+Custódia (PE) aparecia com queda de 45% de 2021 a 2025; a queda era toda da
+EJA (de 9,5 mil para 1,7 mil), e o ensino regular estava estável.
 
 ### Manchete do Panorama
 
@@ -438,7 +439,7 @@ Testadas com os dados antes de entrar no painel:
   estimativas pelo Censo 2022 cria um crescimento que não existe (ver
   Cuidados de interpretação).
 
-## Fora do escopo, por enquanto
+## Fora do escopo
 
 Fontes analisadas e não incluídas, compatíveis com a modelagem atual:
 

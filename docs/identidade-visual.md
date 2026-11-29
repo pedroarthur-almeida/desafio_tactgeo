@@ -63,8 +63,14 @@ o município em evidência. Nunca em blocos de texto.
 | Bordas e divisórias | `#E4E2DC` | `#242A35` |
 | Texto principal | `#1C1F26` (15,3:1) | `#ECEEF1` (16,5:1) |
 | Texto secundário | `#5B6270` (5,7:1) | `#9AA1AD` (7,4:1) |
+| Texto terciário (eixos, rótulos pequenos) | `#676D78` (4,8:1) | `#7A828F` (4,5:1) |
 
-Entre parênteses: contraste com o fundo. Todos acima de 4,5:1 (WCAG AA).
+Entre parênteses: o menor contraste com os fundos em que o texto aparece.
+Todos atingem 4,5:1 (WCAG AA).
+
+A barra lateral e a abertura do Panorama são sempre noturnas, nos dois modos:
+degradê de `#0B1220` a `#111A2C`, com texto `#EEF1F6` (15,4:1), `#9AA6BB`
+(7,1:1) e `#78849C` (4,6:1).
 
 ### Gráficos
 

@@ -38,7 +38,7 @@ Camadas de cada app:
 | Arquivo | Papel |
 |---|---|
 | `models.py` | Tabelas, restrições e índices |
-| `querysets.py` | Filtros reutilizáveis (`.rede_publica()`, `.da_uf("PE")`) |
+| `querysets.py` | Filtros reutilizáveis (`.da_rede(Rede.PUBLICA)`, `.da_uf("PE")`) |
 | `selectors.py` | Consultas de leitura e agregações |
 | `serializers.py` | Entrada e saída da API, com validação |
 | `filters.py` | Filtros da API (`django-filter`) |

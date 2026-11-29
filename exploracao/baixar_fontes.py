@@ -1,5 +1,5 @@
 """
-Baixa as fontes de dados brutas para a exploração (etapa 2).
+Baixa as fontes de dados brutas para a exploração.
 
 Destino: <DATA_DIR>/raw/. DATA_DIR vem do .env; sem ela, usa data/ do
 repositório (ver caminhos.py).
@@ -7,8 +7,8 @@ repositório (ver caminhos.py).
 Uso (a partir da raiz do repositório):
     python exploracao/baixar_fontes.py
 
-Arquivos que já existem são mantidos (não são baixados de novo).
-O download definitivo, usado pela ingestão, será implementado no ETL (etapa 4).
+Arquivos que já existem são mantidos (não são baixados de novo). O download
+usado pela plataforma é o do ETL (backend/apps/ingestao/download.py).
 """
 
 import sys

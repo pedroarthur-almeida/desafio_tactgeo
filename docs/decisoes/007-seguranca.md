@@ -46,5 +46,6 @@ Não aplicado:
 ## Consequências
 
 - `check --deploy` roda no CI e bloqueia regressões.
-- Containers locais em modo de produção exigem desligar o redirecionamento
-  HTTPS e os cookies seguros pelas variáveis de ambiente.
+- Rodar as configurações de produção sem HTTPS, num teste local, exige
+  desligar o redirecionamento HTTPS e os cookies seguros pelas variáveis de
+  ambiente. Os containers do `docker-compose.yml` usam as de desenvolvimento.

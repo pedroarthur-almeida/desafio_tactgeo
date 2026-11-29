@@ -73,10 +73,6 @@ def _variacao_percentual(atual, anterior):
 # ---------------------------------------------------------------------------
 
 
-def ultimo_ano_censo() -> int | None:
-    return ResumoCensoMunicipio.objects.aggregate(ano=Max("ano"))["ano"]
-
-
 def ultimo_ano_pib_per_capita(ate: int | None = None) -> int | None:
     """
     Último ano com PIB e população publicados (o per capita precisa dos dois). Com `ate`,
@@ -289,10 +285,11 @@ def tabela_municipios(*, ano: int, etapa: str, rede: str, uf: str | None = None)
     Uma linha por município com IDEB, trajetória entre etapas, meta, contexto
     socioeconômico e infraestrutura, mais o **IDEB esperado pela riqueza**.
 
-    O esperado vem de uma reta ajustada sobre **todos** os municípios do país
-    (IDEB × logaritmo do PIB per capita). O resíduo (observado − esperado)
-    indica quem está acima ou abaixo do que a riqueza do município preveria.
-    É uma associação estatística, não uma relação de causa.
+    O esperado vem de dois ajustes entre o IDEB e o logaritmo do PIB per capita:
+    uma reta sobre todos os municípios do país (`modelo`) e outra com intercepto
+    próprio por UF (`modelo_na_uf`, a usada pelo dashboard). O resíduo
+    (observado − esperado) indica quem está acima ou abaixo do que a riqueza do
+    município preveria. É uma associação estatística, não uma relação de causa.
     """
     chave = f"tabela:{ano}:{etapa}:{rede}"
     if (dados := cache.get(chave)) is None:

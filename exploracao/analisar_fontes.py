@@ -1,11 +1,11 @@
 """
-Análise exploratória das fontes de dados (etapa 2).
+Análise exploratória das fontes de dados.
 
 Lê os arquivos baixados por `baixar_fontes.py` e imprime um relatório com:
   - estrutura de cada fonte (linhas, colunas, anos disponíveis);
   - problemas de qualidade (ausentes, marcadores especiais, duplicatas,
     divergências entre fontes);
-  - testes das perguntas que o dashboard pretende responder.
+  - testes das perguntas que o dashboard responde.
 
 Os números citados em docs/dados.md saem deste script.
 

@@ -251,7 +251,7 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # ---------------------------------------------------------------------------
 # E-mail: a aplicação não envia e-mails. O backend "dummy" descarta qualquer
-# tentativa de envio, em todos os ambientes.
+# tentativa de envio (production.py troca por SMTP, exigido pelo Django).
 # ---------------------------------------------------------------------------
 MAILERS = {
     "default": {
