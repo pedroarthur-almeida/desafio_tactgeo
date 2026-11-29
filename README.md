@@ -151,11 +151,11 @@ Cada escolha está justificada nos [ADRs](docs/decisoes/README.md).
 
 | Fonte | Acesso | Conteúdo | Período |
 |---|---|---|---|
-| IBGE – Localidades | API REST | Regiões, UFs e municípios | atual |
-| IBGE – SIDRA | API REST | População e PIB municipal | 2001–2026 |
-| IBGE – Malhas | API REST (GeoJSON) | Contorno dos municípios | atual |
-| INEP – IDEB | Arquivo .xlsx | IDEB, SAEB, aprovação e metas por município, UF e Brasil | 2005–2025 |
-| INEP – Censo Escolar (microdados) | Arquivo .csv | Escolas, matrículas, docentes e infraestrutura | 2021–2025 |
+| IBGE, Localidades | API REST | Regiões, UFs e municípios | atual |
+| IBGE, SIDRA | API REST | População e PIB municipal | 2001 a 2026 |
+| IBGE, Malhas | API REST (GeoJSON) | Contorno dos municípios | atual |
+| INEP, IDEB | Arquivo .xlsx | IDEB, SAEB, aprovação e metas por município, UF e Brasil | 2005 a 2025 |
+| INEP, Censo Escolar (microdados) | Arquivo .csv | Escolas, matrículas, docentes e infraestrutura | 2021 a 2025 |
 
 A análise de cada fonte, os problemas encontrados, o tratamento de cada um e
 os cuidados de interpretação estão em [docs/dados.md](docs/dados.md).
@@ -376,7 +376,7 @@ Decisões no [ADR 008](docs/decisoes/008-testes-qualidade-e-ci.md).
 │   ├── decisoes/            # Decisões técnicas (ADRs)
 │   ├── imagens/             # Capturas de tela
 │   ├── marca/               # Logo e paleta
-│   └── *.md                 # Dados, modelagem, ETL, API, identidade, diário
+│   └── *.md                 # Dados, modelagem, ETL, API, identidade, requisitos
 ├── exploracao/              # Scripts de análise exploratória das fontes
 ├── frontend/                # Dashboard (React + TypeScript + Vite)
 │   └── src/
@@ -395,11 +395,10 @@ Decisões no [ADR 008](docs/decisoes/008-testes-qualidade-e-ci.md).
 
 | Documento | Conteúdo |
 |---|---|
-| [Planejamento](docs/planejamento.md) | Checklist do enunciado, com onde cada requisito está |
-| [Dados](docs/dados.md) | Fontes, problemas e tratamento, cuidados de interpretação e o cálculo de cada indicador |
+| [Dados](docs/dados.md) | Fontes, problemas e tratamento, cuidados de interpretação, cálculo de cada indicador e análises descartadas |
 | [Modelagem](docs/modelagem.md) | Diagrama e explicação do banco |
 | [ETL](docs/etl.md) | Processo, validações, atualização automática e resultados |
 | [API](docs/api.md) | Endpoints, exemplos, erros e desempenho |
 | [Identidade visual](docs/identidade-visual.md) | Nome, logo, cores e fontes |
 | [Decisões técnicas](docs/decisoes/README.md) | ADRs 001 a 013 |
-| [Diário](docs/diario.md) | Como o projeto foi construído, com o que deu errado e como foi corrigido |
+| [Requisitos](docs/requisitos.md) | ETL, modelagem, API, dashboard e infraestrutura: onde cada requisito está implementado |

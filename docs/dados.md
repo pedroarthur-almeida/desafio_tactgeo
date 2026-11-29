@@ -12,6 +12,7 @@ Os números são gerados por
 - [Perguntas que os dados respondem](#perguntas-que-os-dados-respondem)
 - [Cuidados de interpretação](#cuidados-de-interpretação)
 - [Insights](#insights)
+- [Análises descartadas](#análises-descartadas)
 - [Fora do escopo, por enquanto](#fora-do-escopo-por-enquanto)
 
 ## Visão geral
@@ -98,9 +99,9 @@ vez. A primeira linha de cada resposta é cabeçalho.
 
 | Tabela | Variável | Conteúdo | Anos |
 |---|---|---|---|
-| 6579 | 9324 | População residente estimada | 2001–2006, 2008–2009, 2011–2021, 2024–2026 |
+| 6579 | 9324 | População residente estimada | 2001 a 2006, 2008, 2009, 2011 a 2021, 2024 a 2026 |
 | 4709 | 93 | População residente (Censo 2022) | 2022 |
-| 5938 | 37 | PIB a preços correntes (mil R$) | 2002–2023 |
+| 5938 | 37 | PIB a preços correntes (mil R$) | 2002 a 2023 |
 
 ### IBGE: API de Malhas
 
@@ -156,6 +157,7 @@ nome do IBGE.
 | Regiões e UFs na mesma coluna | "Nordeste", "Maranhão" | Separar o que é região |
 | Chamadas de rodapé no rótulo da rede | "Privada (1)", "Total (3)(4)" | Remover as chamadas |
 | Uma aba por etapa | "UF e Regiões (AI)", "(AF)", "(EM)" | Ler as três abas |
+| Ensino médio sem rede pública por UF | Só estadual, privada e total | Usar a estadual e informar a rede na resposta |
 | Coluna com o nome errado | O rendimento de 2025 publicado como `VL_INDICADOR_REND_2023` na aba dos anos iniciais | Corrigir pelo ano do bloco de colunas, depois de confirmar pela fórmula do IDEB ([etl.md](etl.md#coluna-com-nome-errado-na-planilha-do-inep)) |
 
 Esses arquivos trazem as redes privada e total (inexistentes por município) e
@@ -314,6 +316,11 @@ Correlações são apresentadas como associação, não como causa.
   etapas. Somar as etapas com a profissional conta o mesmo aluno duas vezes
   (64 mil em PE, 2025). As comparações por etapa usam infantil, fundamental,
   médio e EJA.
+- Ano dos dados: cada edição do IDEB usa o Censo Escolar, o PIB e a
+  população do mesmo ano ou do anterior mais próximo. Antes de 2021 não há
+  Censo Escolar carregado, e as edições de 2005 a 2019 ficam sem os
+  indicadores de escola. Em 2005, a correlação entre renda e IDEB em PE é
+  0,18 com o PIB da época; com o de 2022, seria outra.
 - PIB per capita: calculado com a população do mesmo ano. Sem estimativa
   populacional para 2023, o mais recente é o de 2022.
 
@@ -395,7 +402,9 @@ gravidade de cada um.
 Ensino regular = infantil + fundamental + médio (sem EJA, que oscila muito,
 e sem profissional, que repete o técnico integrado ao médio). Comparações a
 partir de 2022, o primeiro Censo com aulas presenciais. Porte do município
-pela população do Censo 2022.
+pela população do Censo 2022. Com a EJA, Custódia (PE) aparecia com queda de
+45% de 2021 a 2025; a queda era toda da EJA (de 9,5 mil para 1,7 mil), e o
+ensino regular estava estável.
 
 ### Manchete do Panorama
 
@@ -409,6 +418,25 @@ Sem nada disso, a variação comparada à do Brasil.
 
 Posição = 1 + número de UFs (ou municípios) com valor maior. Empatados dividem
 a posição.
+
+## Análises descartadas
+
+Testadas com os dados antes de entrar no painel:
+
+- Perfis de nota × aprovação pela mediana: a aprovação mediana é 99%, então
+  "aprovação baixa" seria 98%. Ficou o alerta Aprova sem aprender.
+- Acompanhar a mesma turma do 5º ao 9º ano: dá o mesmo resultado que comparar
+  as duas etapas no mesmo ano (correlação de 0,77 contra 0,76).
+- Perda de posição dos anos iniciais para os finais como análise geral: em
+  PE, 114 de 185 municípios ganham posição, e parte disso é regressão à
+  média. Aparece só quando a perda é recorrente, como em MG.
+- IDEB esperado por uma reta nacional: a UF sozinha explica 42% das
+  diferenças entre municípios, e a reta nacional misturava a política do
+  estado com a do município. Dentro de PE, a relação entre renda e IDEB é
+  praticamente nula (r = −0,10).
+- Variação da população cruzada com a das matrículas: a recalibração das
+  estimativas pelo Censo 2022 cria um crescimento que não existe (ver
+  Cuidados de interpretação).
 
 ## Fora do escopo, por enquanto
 

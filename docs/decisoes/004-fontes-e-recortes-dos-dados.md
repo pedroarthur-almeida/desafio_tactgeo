@@ -14,8 +14,8 @@ econômicos por município. A análise das fontes está em
 - Unidade de análise: município, com agregação por UF, região e Brasil.
 - Chave entre fontes: código IBGE. Nome oficial: o do IBGE.
 - Abrangência: Brasil. Recorte inicial do dashboard: Pernambuco.
-- Períodos: IDEB, edição 2025 (série 2005–2025); Censo Escolar, 2021–2025;
-  população, todas as estimativas e o Censo 2022; PIB, 2002–2023.
+- Períodos: IDEB, edição 2025 (série 2005 a 2025); Censo Escolar, 2021 a 2025;
+  população, todas as estimativas e o Censo 2022; PIB, 2002 a 2023.
 - Sem interpolação: anos sem estimativa populacional (2007, 2010, 2023) ficam
   sem valor, assim como o PIB per capita desses anos.
 - IDEB de UF, região e Brasil: valores oficiais, não a média dos municípios.

@@ -151,7 +151,7 @@ Linhas inválidas são descartadas com motivo. Contagem por motivo em
 |---|---|---|
 | Município existe no IBGE | `municipio_inexistente` | todas, menos localidades |
 | Chave única dentro do lote | `chave_duplicada_na_fonte` | todas |
-| Valor dentro da escala (IDEB 0–10, aprovação 0–100...) | `valor_fora_da_escala` | IDEB |
+| Valor dentro da escala (IDEB 0 a 10, aprovação 0 a 100...) | `valor_fora_da_escala` | IDEB |
 | IDEB = nota média × rendimento, com tolerância de 0,1 | `ideb_diferente_de_nota_media_vezes_rendimento` | IDEB |
 | Rede reconhecida | `rede_desconhecida` | IDEB |
 | Sem redes privada e total por município | `rede_nao_publicada_por_municipio` | IDEB municipal |
