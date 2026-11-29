@@ -20,7 +20,8 @@ API REST e um dashboard interativo.
 
 ## Início rápido
 
-Com o [Docker](https://www.docker.com/products/docker-desktop/) instalado:
+Com o [Docker](https://www.docker.com/products/docker-desktop/) instalado e
+aberto:
 
 ```bash
 cp .env.example .env        # defina DJANGO_SECRET_KEY e POSTGRES_PASSWORD
@@ -31,7 +32,8 @@ docker compose exec backend python manage.py ingerir --todas
 A carga baixa cerca de 750 MB e leva uns 10 minutos na primeira vez. Depois:
 dashboard em http://localhost:5173, API em http://localhost:8000/api/v1/ e
 documentação da API em http://localhost:8000/api/docs/. Detalhes em
-[Como executar](#como-executar).
+[Como executar](#como-executar); se algo der errado, veja
+[Problemas comuns](#problemas-comuns).
 
 ---
 
@@ -231,9 +233,14 @@ Logo, cores e regras de uso em [docs/identidade-visual.md](docs/identidade-visua
 
 ### Pré-requisitos
 
-[Docker Desktop](https://www.docker.com/products/docker-desktop/) (ou Docker
-Engine com Compose). Banco, API, dashboard e agendador rodam em containers;
-não é preciso instalar Python nem Node.
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (ou
+  Docker Engine com o Compose v2), aberto antes dos comandos;
+- cerca de 4 GB livres em disco (banco, arquivos baixados e imagens);
+- as portas 5432, 8000 e 5173 livres;
+- internet para a primeira carga.
+
+Banco, API, dashboard e agendador rodam em containers; não é preciso instalar
+Python nem Node.
 
 ### 1. Configurar as variáveis de ambiente
 
@@ -264,8 +271,10 @@ segundos; na primeira vez, o dashboard ainda instala as dependências).
 docker compose exec backend python manage.py ingerir --todas
 ```
 
-Baixa cerca de 750 MB na primeira vez. Os arquivos ficam num volume do Docker
-e não são baixados de novo.
+Baixa cerca de 750 MB na primeira vez e leva uns 10 minutos, a maior parte
+no Censo Escolar. Ao terminar, mostra "7 fonte(s) processada(s)". Os arquivos
+ficam num volume do Docker e não são baixados de novo. O dashboard só mostra
+dados depois dessa etapa.
 
 | Endereço | O quê |
 |---|---|
@@ -293,9 +302,25 @@ O histórico de cada execução também está em `/api/v1/ingestao/execucoes/`.
 
 ```bash
 docker compose stop                 # para os serviços, sem apagar nada
-docker compose down                 # remove os containers (os volumes ficam)
+docker compose down                 # remove os containers (banco e arquivos ficam)
 docker compose logs -f backend      # acompanha a API
 ```
+
+### Problemas comuns
+
+| Sintoma | Causa e solução |
+|---|---|
+| `failed to connect to the docker API` ou `Cannot connect to the Docker daemon` | O Docker não está aberto. Abra o Docker Desktop, espere ele iniciar e rode o comando de novo |
+| `env file ... .env not found` | Falta o `.env`. Rode `cp .env.example .env` (no PowerShell, `Copy-Item .env.example .env`) na raiz do projeto |
+| `port is already allocated` ou `address already in use` na porta 5432 | Já há um PostgreSQL na máquina. Troque `POSTGRES_PORT` no `.env` (por exemplo, `5433`) e suba de novo |
+| O mesmo erro nas portas 8000 ou 5173 | Outro programa usa a porta. Feche-o e suba de novo |
+| `unknown flag: --wait` | Compose antigo. Atualize o Docker ou rode `docker compose up -d` e espere cerca de um minuto |
+| O dashboard abre, mas sem dados | A carga ainda não foi feita ou não terminou. Rode o comando do passo 3 e espere "7 fonte(s) processada(s)" |
+| A carga parou por falha de rede ou de conexão com o INEP | Rode o mesmo comando de novo. As fontes já carregadas são puladas, e os arquivos já baixados são reaproveitados |
+| Na primeira vez, o `up --wait` demora alguns minutos | O dashboard instala as dependências do Node na primeira subida; nas seguintes, leva uns 30 segundos |
+
+Para começar do zero, apagando banco e arquivos baixados:
+`docker compose down -v`.
 
 ### Sem Docker para o backend
 
