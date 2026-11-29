@@ -1,7 +1,5 @@
 # ADR 012: Frontend do dashboard
 
-Status: aceita · 27/11/2026
-
 ## Contexto
 
 O dashboard mostra indicadores, um mapa dos municípios e análises que cruzam as
@@ -70,8 +68,9 @@ frases a partir das respostas. Identidade visual em
 
 - Gráficos novos exigem escrever o SVG; em troca, todos seguem a identidade
   sem exceções.
-- O backend em desenvolvimento precisa escutar em `0.0.0.0` para o container
-  alcançá-lo, até ir também para um container.
+- Enquanto o backend rodava na máquina, ele precisava escutar em `0.0.0.0` para
+  o container do dashboard alcançá-lo. Resolvido no
+  [ADR 013](013-docker-e-atualizacao-automatica.md), com os dois no Docker.
 - Cada frase gerada precisa de teste para os casos-limite (empates, recorte
   sem dados, etapa no singular); a revisão das 27 UFs nas três etapas mostrou
   erros que um recorte só não mostrava.

@@ -11,15 +11,34 @@
   <a href="https://github.com/pedroarthur-almeida/desafio_tactgeo/actions/workflows/ci.yml"><img src="https://github.com/pedroarthur-almeida/desafio_tactgeo/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
 </p>
 
-O **Alvor** é uma plataforma que coleta dados públicos do **INEP** e do **IBGE**, trata e relaciona
-essas informações por município, armazena o resultado em **PostgreSQL** e os
-disponibiliza por uma **API REST** e um **dashboard interativo**.
+O Alvor coleta dados públicos do INEP (IDEB e Censo Escolar) e do
+IBGE (municípios, população e PIB), trata e relaciona as fontes por
+município, guarda o resultado em PostgreSQL e o disponibiliza por uma
+API REST e um dashboard interativo.
+
+![Panorama de Pernambuco: manchete, números principais, mapa do IDEB por município e as análises da aba](docs/imagens/dashboard-panorama.png)
+
+## Início rápido
+
+Com o [Docker](https://www.docker.com/products/docker-desktop/) instalado:
+
+```bash
+cp .env.example .env        # defina DJANGO_SECRET_KEY e POSTGRES_PASSWORD
+docker compose up -d --wait
+docker compose exec backend python manage.py ingerir --todas
+```
+
+A carga baixa cerca de 750 MB e leva uns 10 minutos na primeira vez. Depois:
+dashboard em http://localhost:5173, API em http://localhost:8000/api/v1/ e
+documentação da API em http://localhost:8000/api/docs/. Detalhes em
+[Como executar](#como-executar).
 
 ---
 
 ## Sumário
 
 - [Visão geral](#visão-geral)
+- [O dashboard](#o-dashboard)
 - [Arquitetura](#arquitetura)
 - [Stack e decisões técnicas](#stack-e-decisões-técnicas)
 - [Fontes de dados](#fontes-de-dados)
@@ -36,37 +55,70 @@ disponibiliza por uma **API REST** e um **dashboard interativo**.
 
 ## Visão geral
 
-O fluxo da aplicação:
-
 ```
 INEP (arquivos) ─┐
                  ├─► ETL ─► PostgreSQL ─► API REST (Django) ─► Dashboard (React)
 IBGE (APIs)    ──┘
 ```
 
-1. **ETL:** baixa os dados das fontes, trata inconsistências, duplicidades e
-   valores ausentes, padroniza e relaciona as fontes pelo código IBGE do
-   município e grava no banco. Pode ser executado várias vezes sem duplicar
-   dados.
+1. **ETL:** baixa as fontes, trata inconsistências, duplicidades e valores
+   ausentes, relaciona tudo pelo código IBGE do município e grava no banco.
+   Pode ser executado várias vezes sem duplicar dados, e roda sozinho uma vez
+   por mês.
 2. **API REST:** consulta, filtros, detalhes e indicadores agregados, somente
    leitura.
-3. **Dashboard:** indicadores, gráficos, mapa, filtros e insights que apontam
-   onde agir (ver [Insights](docs/dados.md#insights)).
+3. **Dashboard:** indicadores, gráficos, mapa e filtros, com análises que
+   apontam onde agir. Como cada indicador é calculado está em
+   [docs/dados.md](docs/dados.md#insights).
+
+## O dashboard
+
+Filtros por UF (ou Brasil), etapa, rede e edição do IDEB, guardados no
+endereço. Cada aba responde a uma pergunta, e os textos são gerados a partir
+dos dados do recorte escolhido.
+
+| Aba | Pergunta |
+|---|---|
+| Panorama | Como o recorte está entre as UFs, quão desiguais são os municípios, onde estão os alunos sem internet e quanto a renda explica o IDEB? |
+| Diagnóstico | O que separa os municípios: a nota ou a aprovação? Quem aprova sem aprender? |
+| Onde agir | Que municípios acumulam mais alertas ao mesmo tempo? |
+| Demografia e escola | Como as matrículas mudaram por etapa, rede e porte do município? |
+| Explorar | Como cada município está em todos os indicadores? Tabela com busca, filtros, ordenação e CSV |
+| Ficha do município | Como um município evoluiu, com quem ele pode aprender e que alertas tem? |
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/imagens/dashboard-diagnostico.png" alt="Diagnóstico: nota no SAEB e aprovação por município"></td>
+    <td width="50%"><img src="docs/imagens/dashboard-onde-agir.png" alt="Onde agir: alertas por município"></td>
+  </tr>
+  <tr>
+    <td><sub><b>Diagnóstico:</b> em PE, 93% das diferenças de IDEB vêm da nota, não da aprovação.</sub></td>
+    <td><sub><b>Onde agir:</b> cada coluna é um alerta; a cor mostra quão longe do limite o município está.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/imagens/dashboard-demografia.png" alt="Demografia e escola: variação das matrículas por etapa"></td>
+    <td><img src="docs/imagens/dashboard-ficha.png" alt="Ficha de Manari: evolução do IDEB, municípios parecidos e alertas"></td>
+  </tr>
+  <tr>
+    <td><sub><b>Demografia e escola:</b> de onde vem a variação das matrículas desde 2022.</sub></td>
+    <td><sub><b>Ficha do município:</b> evolução das três etapas, com quem aprender e alertas.</sub></td>
+  </tr>
+</table>
+
+Também há tema escuro e layout para celular.
 
 ## Arquitetura
 
-| Componente | Pasta | Situação |
+| Componente | Pasta | O que faz |
 |---|---|---|
-| Banco de dados (PostgreSQL 18 em Docker) | `docker-compose.yml` | ✅ |
-| Backend (Django + DRF) | `backend/` | ✅ |
-| ETL (comandos Django) | `backend/apps/ingestao/` | ✅ |
-| API REST (DRF) | `backend/apps/*/views.py` | ✅ |
-| Frontend (React + TypeScript) | `frontend/` | ✅ |
+| Banco de dados | `docker-compose.yml` (serviço `db`) | PostgreSQL 18 com as restrições de integridade |
+| Backend | `backend/` | Django + DRF: modelos, API e ETL |
+| ETL | `backend/apps/ingestao/` | Comando `ingerir`, um pipeline por fonte |
+| Agendador | `docker-compose.yml` (serviço `agendador`) | Roda o ETL uma vez por mês |
+| Frontend | `frontend/` | React + TypeScript; gráficos e mapa em SVG próprio |
 
-### Backend
-
-O backend é organizado em **um app por domínio** e em **camadas** com papéis
-fixos ([ADR 006](docs/decisoes/006-arquitetura-do-backend.md)):
+O backend tem um app por domínio e camadas com papéis fixos
+([ADR 006](docs/decisoes/006-arquitetura-do-backend.md)):
 
 | App | Responsabilidade |
 |---|---|
@@ -75,7 +127,7 @@ fixos ([ADR 006](docs/decisoes/006-arquitetura-do-backend.md)):
 | `educacao` | IDEB e Censo Escolar (INEP) |
 | `socioeconomico` | População e PIB (IBGE) |
 | `ingestao` | ETL: leitura, tratamento, carga e registro das execuções |
-| `indicadores` | Consultas que cruzam domínios: resumo, tabela analítica (insights) e ficha do município |
+| `indicadores` | Consultas que cruzam domínios: resumo, tabela analítica, desigualdade, matrículas e ficha do município |
 
 As configurações são separadas por ambiente em `backend/config/settings/`
 (`development`, `test`, `production`). Em produção, a aplicação exige HTTPS,
@@ -86,91 +138,79 @@ usa cookies seguros, HSTS e Content Security Policy, e passa no
 
 | Camada | Tecnologia |
 |---|---|
-| Banco de dados | PostgreSQL 18 (Docker) |
-| Backend / API | Python, Django 6.1, Django REST Framework |
-| ETL | Comandos de gerenciamento do Django + pandas |
-| Frontend | React 19, TypeScript, Vite, React Router, TanStack Query; gráficos e mapa em SVG próprio |
-| Testes e qualidade | pytest, pytest-django, pytest-cov, Ruff, GitHub Actions |
+| Banco de dados | PostgreSQL 18 |
+| Backend e API | Python 3.14, Django 6.1, Django REST Framework, drf-spectacular |
+| ETL | Comandos do Django + pandas |
+| Frontend | React 19, TypeScript, Vite, React Router, TanStack Query |
+| Execução | Docker Compose (banco, API, dashboard e agendador) |
+| Testes e qualidade | pytest, Vitest, Testing Library, Ruff, ESLint, GitHub Actions |
 
-Cada escolha está justificada em [docs/decisoes/](docs/decisoes/README.md).
+Cada escolha está justificada nos [ADRs](docs/decisoes/README.md).
 
 ## Fontes de dados
 
 | Fonte | Acesso | Conteúdo | Período |
 |---|---|---|---|
-| IBGE – Localidades | API REST | Regiões, UFs e municípios | atual |
-| IBGE – SIDRA | API REST | População e PIB municipal | 2001–2026 |
-| IBGE – Malhas | API REST (GeoJSON) | Contorno dos municípios | atual |
-| INEP – IDEB | Arquivo .xlsx | IDEB, SAEB, taxa de aprovação e metas por município, UF e Brasil | 2005–2025 |
-| INEP – Censo Escolar (microdados) | Arquivo .csv | Escolas, matrículas, turmas, docentes e infraestrutura | 2021–2025 |
+| IBGE, Localidades | API REST | Regiões, UFs e municípios | atual |
+| IBGE, SIDRA | API REST | População e PIB municipal | 2001 a 2026 |
+| IBGE, Malhas | API REST (GeoJSON) | Contorno dos municípios | atual |
+| INEP, IDEB | Arquivo .xlsx | IDEB, SAEB, aprovação e metas por município, UF e Brasil | 2005 a 2025 |
+| INEP, Censo Escolar (microdados) | Arquivo .csv | Escolas, matrículas, docentes e infraestrutura | 2021 a 2025 |
 
-A análise de cada fonte, os problemas de qualidade encontrados, o tratamento
-de cada um e as principais conclusões estão em [docs/dados.md](docs/dados.md).
-
-Alguns achados da análise:
-
-- o IDEB dos anos iniciais (rede pública, mediana dos municípios) subiu de 3,6
-  em 2005 para 6,2 em 2025, com queda em 2021 (pandemia);
-- a qualidade cai ao longo da trajetória escolar: 6,2 (anos iniciais) → 5,1
-  (anos finais) → 4,5 (ensino médio);
-- só 42,5% das escolas públicas têm internet para os alunos (eram 31,5% em 2021).
+A análise de cada fonte, os problemas encontrados, o tratamento de cada um e
+os cuidados de interpretação estão em [docs/dados.md](docs/dados.md).
 
 ## Modelagem do banco
 
 O município (código IBGE) é o centro do modelo: territórios, IDEB, Censo
 Escolar, população e PIB se ligam a ele. As regras de integridade (unicidade,
-escalas válidas, categorias válidas) ficam no próprio PostgreSQL e cada uma
-tem um teste automatizado.
+escalas e categorias válidas) ficam no próprio PostgreSQL, e cada uma tem um
+teste.
 
-O **diagrama** e a explicação de cada tabela estão em
+O diagrama e a explicação de cada tabela estão em
 [docs/modelagem.md](docs/modelagem.md); as decisões, no
 [ADR 009](docs/decisoes/009-modelagem-do-banco.md).
 
 ## ETL
 
-Um comando carrega todas as fontes, na ordem certa:
-
 ```bash
-cd backend
-python manage.py ingerir --todas
+docker compose exec backend python manage.py ingerir --todas
 ```
 
 Cada fonte passa por extração (com novas tentativas), transformação
 (limpeza, padronização e validação), checagem de qualidade e carga numa
-transação. O processo é **idempotente**: rodar de novo não duplica dados, e
-uma fonte que não mudou é pulada. Cada execução fica registrada (tabela
-`ExecucaoIngestao`, visível no admin, e `logs/ingestao.log`), e as linhas
-descartadas são salvas com o motivo.
+transação. O processo é idempotente: rodar de novo não duplica dados, e
+uma fonte cujo hash não mudou é pulada. Cada execução fica registrada (tabela
+`ExecucaoIngestao` e `ingestao.log`), e as linhas descartadas são salvas com o
+motivo.
 
-Resultado da primeira carga: cerca de **1,85 milhão de linhas**. As
-matrículas carregadas batem **exatamente** com os números oficiais do INEP
-de 2021 a 2025.
+A carga completa grava cerca de 1,85 milhão de linhas, e as matrículas
+batem com os números oficiais do INEP de 2021 a 2025. Num clone limpo, as
+contagens de todas as tabelas ficam iguais às do ambiente de desenvolvimento.
 
-Na primeira carga apareceu um defeito numa planilha oficial do INEP: o
-rendimento de 2025 publicado com o nome da coluna de 2023. O ETL corrige o
-nome depois de confirmar o valor pela fórmula do IDEB. Detalhes, opções do
-comando, validações e resultados em
-[docs/etl.md](docs/etl.md); decisões no
-[ADR 010](docs/decisoes/010-arquitetura-do-etl.md).
+Duas planilhas oficiais do INEP vieram com defeito (uma coluna com o nome
+errado e um código de coluna vazio); o ETL corrige e registra as duas.
+Detalhes em [docs/etl.md](docs/etl.md); decisões nos ADRs
+[010](docs/decisoes/010-arquitetura-do-etl.md) e
+[013](docs/decisoes/013-docker-e-atualizacao-automatica.md).
 
 ## API
 
-API REST pública e **somente leitura** em `/api/v1/`, com documentação
-interativa em **`/api/docs/`** (Swagger, gerada do código).
+API REST somente leitura em `/api/v1/`, com documentação interativa em
+`/api/docs/` (Swagger, gerada do código).
 
 | Grupo | Exemplos de endpoints |
 |---|---|
 | Territórios | `/ufs/`, `/municipios/?uf=PE&busca=rec`, `/municipios/contornos/?uf=PE` (GeoJSON) |
 | Educação | `/ideb/municipios/`, `/ideb/oficial/`, `/ideb/ranking/?uf=PE`, `/censo/totais/?uf=PE`, `/escolas/{codigo}/` |
 | Socioeconômico | `/populacao/`, `/pib/` (com PIB per capita) |
-| Indicadores | `/indicadores/resumo/?uf=PE`, `/indicadores/municipios/` (tabela analítica com o IDEB esperado pela riqueza), `/indicadores/municipios/{codigo}/` (ficha) |
+| Indicadores | `/indicadores/resumo/`, `/indicadores/municipios/` (tabela analítica), `/indicadores/municipios/{codigo}/` (ficha), `/indicadores/desigualdade/`, `/indicadores/trajetoria/`, `/indicadores/matriculas/`, `/indicadores/cobertura/` |
 | Transparência | `/ingestao/execucoes/`, `/status/` |
 
-Filtros e paginação em todas as listagens, validação de todos os parâmetros,
-formato único de erro, limite de requisições, CORS restrito ao dashboard e
-cache das respostas pesadas. Detalhes, exemplos reais e medições de
-desempenho em [docs/api.md](docs/api.md); decisões no
-[ADR 011](docs/decisoes/011-api.md).
+Filtros e paginação nas listagens, validação de todos os parâmetros, formato
+único de erro, limite de requisições, CORS restrito ao dashboard e cache das
+consultas pesadas. Exemplos reais e medições de desempenho em
+[docs/api.md](docs/api.md); decisões no [ADR 011](docs/decisoes/011-api.md).
 
 ## Identidade visual
 
@@ -178,26 +218,22 @@ desempenho em [docs/api.md](docs/api.md); decisões no
 horizonte, com arcos desenhados como as curvas de nível de um mapa, já que
 todos os dados são organizados por território.
 
-A interface é neutra, em grafite e off-white, e a cor da marca (um âmbar de
-"primeira luz") só aparece nos destaques. Nos gráficos, cada cor tem uma
-função fixa: identificar as etapas de ensino, mostrar intensidade no mapa ou
-indicar se um município está abaixo ou acima do esperado. As cores de texto
-passam no contraste mínimo de leitura (WCAG AA) e as dos gráficos foram
+A interface é neutra, e a cor da marca (um âmbar de "primeira luz") só aparece
+nos destaques. Nos gráficos, cada cor tem uma função fixa. As cores de texto
+passam no contraste mínimo de leitura (WCAG AA), e as dos gráficos foram
 verificadas para daltonismo. Títulos em Manrope; texto e números em Inter.
 
 ![Paleta de cores do Alvor](docs/marca/paleta.svg)
 
-Logo em todas as versões, códigos das cores e regras de uso em
-[docs/identidade-visual.md](docs/identidade-visual.md).
+Logo, cores e regras de uso em [docs/identidade-visual.md](docs/identidade-visual.md).
 
 ## Como executar
 
 ### Pré-requisitos
 
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (ou Docker Engine com Compose)
-
-Banco, API, dashboard e o agendador da atualização dos dados rodam em
-containers; não é preciso instalar Python nem Node.
+[Docker Desktop](https://www.docker.com/products/docker-desktop/) (ou Docker
+Engine com Compose). Banco, API, dashboard e agendador rodam em containers;
+não é preciso instalar Python nem Node.
 
 ### 1. Configurar as variáveis de ambiente
 
@@ -205,10 +241,8 @@ containers; não é preciso instalar Python nem Node.
 cp .env.example .env
 ```
 
-No PowerShell: `Copy-Item .env.example .env`.
-
-Edite o `.env` e defina ao menos `DJANGO_SECRET_KEY` e `POSTGRES_PASSWORD`.
-Para gerar uma chave:
+No PowerShell: `Copy-Item .env.example .env`. Defina ao menos
+`DJANGO_SECRET_KEY` e `POSTGRES_PASSWORD`. Para gerar uma chave:
 
 ```bash
 python -c "import secrets; print(secrets.token_urlsafe(50))"
@@ -221,8 +255,8 @@ docker compose up -d --wait
 ```
 
 Monta a imagem do backend, sobe o PostgreSQL, aplica as migrations, cria a
-tabela de cache e inicia a API, o dashboard e o agendador. Na primeira vez, o
-container do dashboard instala as dependências (cerca de 1 minuto).
+tabela de cache e inicia a API, o dashboard e o agendador (cerca de 30
+segundos; na primeira vez, o dashboard ainda instala as dependências).
 
 ### 3. Carregar os dados
 
@@ -230,8 +264,8 @@ container do dashboard instala as dependências (cerca de 1 minuto).
 docker compose exec backend python manage.py ingerir --todas
 ```
 
-Baixa cerca de 750 MB na primeira vez e leva alguns minutos (ver [ETL](#etl)).
-Os arquivos ficam num volume do Docker e não são baixados de novo.
+Baixa cerca de 750 MB na primeira vez. Os arquivos ficam num volume do Docker
+e não são baixados de novo.
 
 | Endereço | O quê |
 |---|---|
@@ -245,8 +279,8 @@ arquivo, o servidor recarrega.
 ### Atualização automática dos dados
 
 O serviço `agendador` roda `ingerir --todas --atualizar-arquivos` uma vez por
-mês (padrão: dia 1, às 3h; `INGESTAO_DIA` e `INGESTAO_HORA` no `.env`). O ETL
-compara o hash de cada fonte e pula as que não mudaram. Para acompanhar:
+mês (padrão: dia 1, às 3h; `INGESTAO_DIA` e `INGESTAO_HORA` no `.env`). Fontes
+que não mudaram são puladas. Para acompanhar:
 
 ```bash
 docker compose logs agendador
@@ -254,7 +288,6 @@ docker compose exec backend tail -n 50 /app/logs/ingestao.log
 ```
 
 O histórico de cada execução também está em `/api/v1/ingestao/execucoes/`.
-Decisão em [ADR 013](docs/decisoes/013-docker-e-atualizacao-automatica.md).
 
 ### Comandos úteis
 
@@ -280,39 +313,27 @@ python manage.py createcachetable
 python manage.py runserver
 ```
 
-Nesse caso, `POSTGRES_HOST=localhost` no `.env`, e `DATA_DIR` pode apontar
-para outra pasta dos arquivos baixados (vazio: `data/` do repositório).
+Nesse caso, use `POSTGRES_HOST=localhost` no `.env`; `DATA_DIR` define a pasta
+dos arquivos baixados (vazio: `data/` do repositório).
 
 ### Análise exploratória
 
-Os scripts usados para analisar as fontes antes do ETL continuam no
-repositório e reproduzem os números de [docs/dados.md](docs/dados.md). Não
-são necessários para executar a plataforma. Detalhes em
-[exploracao/README.md](exploracao/README.md).
-
-```bash
-python exploracao/baixar_fontes.py
-python exploracao/analisar_fontes.py
-```
+Os scripts usados para analisar as fontes antes do ETL reproduzem os números
+de [docs/dados.md](docs/dados.md) e não são necessários para executar a
+plataforma ([exploracao/README.md](exploracao/README.md)).
 
 ## Testes e qualidade
 
-Os testes rodam no PostgreSQL (o banco precisa estar no ar). A partir de `backend/`:
+Backend (no PostgreSQL, com o banco no ar), a partir de `backend/`:
 
 ```bash
 pytest                 # testes
-pytest --cov           # testes com relatório de cobertura
-pytest --create-db     # recria o banco de testes (após mudar migrations)
+pytest --cov           # com relatório de cobertura
 ```
 
-Lint e formatação, a partir da raiz:
+Lint e formatação do backend, a partir da raiz: `ruff check .` e `ruff format .`.
 
-```bash
-ruff check .
-ruff format .
-```
-
-No dashboard, dentro do container:
+Dashboard, dentro do container:
 
 ```bash
 docker compose exec frontend npm run lint        # ESLint
@@ -321,11 +342,16 @@ docker compose exec frontend npm test            # Vitest
 docker compose exec frontend npm run build       # build de produção
 ```
 
-O **CI** (GitHub Actions, [`.github/workflows/ci.yml`](.github/workflows/ci.yml))
-roda a cada push na `main` e a cada Pull Request, com dois jobs: no backend,
-lint, verificação das migrations, esquema OpenAPI, checagem de segurança de
-produção e testes com cobertura; no frontend, lint, tipos, testes e build
-([ADR 008](docs/decisoes/008-testes-qualidade-e-ci.md)).
+O CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) roda a cada
+push na `main` e a cada pull request, com três jobs:
+
+- **Backend:** lint, migrations em dia, esquema OpenAPI, checagem de segurança
+  de produção e testes com cobertura;
+- **Frontend:** lint, tipos, testes e build;
+- **Docker:** monta a imagem, sobe banco e API com o `.env.example` e confere
+  se a API responde.
+
+Decisões no [ADR 008](docs/decisoes/008-testes-qualidade-e-ci.md).
 
 ## Estrutura do repositório
 
@@ -338,54 +364,41 @@ produção e testes com cobertura; no frontend, lint, tipos, testes e build
 │   │   ├── territorios/     # Regiões, UFs e municípios
 │   │   ├── educacao/        # IDEB e Censo Escolar
 │   │   ├── socioeconomico/  # População e PIB
-│   │   ├── ingestao/        # ETL
+│   │   ├── ingestao/        # ETL e agendador
 │   │   └── indicadores/     # Consultas que cruzam domínios (sem tabelas)
-│   ├── certs/               # Certificado intermediário do INEP (ver README da pasta)
-│   ├── config/
-│   │   ├── settings/        # Configurações por ambiente
-│   │   └── urls.py
+│   ├── certs/               # Certificado intermediário do INEP
+│   ├── config/settings/     # Configurações por ambiente
 │   ├── Dockerfile           # Imagem da API e do agendador
-│   ├── manage.py
-│   ├── conftest.py          # Dados de apoio compartilhados pelos testes
-│   ├── pyproject.toml       # Configuração do pytest e da cobertura
 │   ├── requirements.txt     # Dependências da aplicação
 │   └── requirements-dev.txt # + testes e qualidade
-├── docker-compose.yml       # Banco, API, dashboard e agendador
-├── data/                    # Pasta de dados padrão fora do Docker (DATA_DIR)
-│   ├── raw/                 # Arquivos baixados das fontes (não versionados)
-│   └── processed/           # Arquivos intermediários (não versionados)
+├── data/                    # Arquivos baixados, fora do Docker (não versionados)
 ├── docs/
-│   ├── decisoes/            # Registro das decisões técnicas (ADRs)
-│   ├── dados.md             # Fontes, qualidade dos dados, tratamentos e conclusões
-│   ├── diario.md            # Diário de desenvolvimento, etapa por etapa
-│   ├── api.md               # Endpoints, exemplos, erros e desempenho da API
-│   ├── etl.md               # Processo de ingestão, validações e resultados
-│   ├── identidade-visual.md # Nome, logo, cores e fontes da plataforma
-│   ├── imagens/             # Capturas de tela usadas na documentação
-│   ├── marca/               # Arquivos do logo (SVG) e imagem da paleta
-│   ├── modelagem.md         # Diagrama e explicação do banco de dados
-│   └── planejamento.md      # Etapas e checklist do enunciado
+│   ├── decisoes/            # Decisões técnicas (ADRs)
+│   ├── imagens/             # Capturas de tela
+│   ├── marca/               # Logo e paleta
+│   └── *.md                 # Dados, modelagem, ETL, API, identidade, requisitos
 ├── exploracao/              # Scripts de análise exploratória das fontes
 ├── frontend/                # Dashboard (React + TypeScript + Vite)
-│   ├── public/              # Logo e favicon
 │   └── src/
 │       ├── api/             # Cliente da API, tipos e consultas
-│       ├── componentes/     # Barra lateral, mapa, painel do município, gráficos
-│       ├── paginas/         # abas do dashboard e ficha do município
+│       ├── componentes/     # Barra lateral, mapa, painel, gráficos
+│       ├── hooks/           # Lógica de cada aba
+│       ├── paginas/         # Abas, ficha do município e textos gerados
 │       ├── estilos/         # Identidade visual em variáveis CSS
 │       └── testes/
+├── docker-compose.yml       # Banco, API, dashboard e agendador
 ├── .env.example             # Modelo das variáveis de ambiente
-├── docker-compose.yml
 └── ruff.toml                # Configuração do linter
 ```
 
 ## Documentação
 
-- [Planejamento e checklist do enunciado](docs/planejamento.md)
-- [Dados: fontes, qualidade, conclusões e insights](docs/dados.md)
-- [Modelagem do banco (diagrama)](docs/modelagem.md)
-- [ETL: processo, validações e resultados](docs/etl.md)
-- [API: endpoints, exemplos, erros e desempenho](docs/api.md)
-- [Identidade visual: nome, logo, cores e fontes](docs/identidade-visual.md)
-- [Diário de desenvolvimento](docs/diario.md)
-- [Decisões técnicas (ADRs)](docs/decisoes/README.md)
+| Documento | Conteúdo |
+|---|---|
+| [Dados](docs/dados.md) | Fontes, problemas e tratamento, cuidados de interpretação, cálculo de cada indicador e análises descartadas |
+| [Modelagem](docs/modelagem.md) | Diagrama e explicação do banco |
+| [ETL](docs/etl.md) | Processo, validações, atualização automática e resultados |
+| [API](docs/api.md) | Endpoints, exemplos, erros e desempenho |
+| [Identidade visual](docs/identidade-visual.md) | Nome, logo, cores e fontes |
+| [Decisões técnicas](docs/decisoes/README.md) | ADRs 001 a 013 |
+| [Requisitos](docs/requisitos.md) | ETL, modelagem, API, dashboard e infraestrutura: onde cada requisito está implementado |

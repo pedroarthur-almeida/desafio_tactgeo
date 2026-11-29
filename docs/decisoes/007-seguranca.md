@@ -1,7 +1,5 @@
 # ADR 007: Segurança
 
-Status: aceita · 26/11/2026
-
 ## Contexto
 
 A aplicação expõe dados públicos, somente leitura, sem cadastro de usuários,

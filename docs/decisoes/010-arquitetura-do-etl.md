@@ -1,7 +1,5 @@
 # ADR 010: Arquitetura do ETL
 
-Status: aceita · 26/11/2026
-
 ## Contexto
 
 Sete fontes com formatos diferentes: APIs JSON e GeoJSON, planilhas com
@@ -54,6 +52,7 @@ problemas pontuais da fonte. Problemas conhecidos de cada fonte em
 ## Consequências
 
 - Fonte nova: pipeline em `fontes/`, funções em `transformacoes/` e testes.
-- Censo Escolar (~1,2 milhão de linhas) carrega em menos de 3 minutos.
+- Censo Escolar (~1,2 milhão de linhas) carrega em cerca de 3 minutos na
+  máquina e 7 no container.
 - Arquivos de descarte se acumulam em `<DATA_DIR>/processed/descartes/`.
 - Mudança de escala exige ajustar ETL e restrições do banco juntos.

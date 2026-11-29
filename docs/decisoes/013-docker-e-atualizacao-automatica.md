@@ -1,7 +1,5 @@
 # ADR 013: Docker completo e atualização automática dos dados
 
-Status: aceita · 28/11/2026
-
 ## Contexto
 
 Até aqui, o banco e o dashboard rodavam em containers, e o backend na máquina,

@@ -1,7 +1,5 @@
 # ADR 003: Configuração por variáveis de ambiente
 
-Status: aceita · 25/11/2026
-
 ## Contexto
 
 O `settings.py` gerado pelo `startproject` tem a chave secreta no código,

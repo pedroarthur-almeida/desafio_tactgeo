@@ -1,7 +1,5 @@
 # ADR 001: Stack
 
-Status: aceita · 25/11/2026
-
 ## Contexto
 
 A aplicação tem quatro partes: ingestão de arquivos e APIs públicas, banco

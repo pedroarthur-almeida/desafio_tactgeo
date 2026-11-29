@@ -1,7 +1,5 @@
 # ADR 005: Certificado intermediário do INEP
 
-Status: aceita · 25/11/2026
-
 ## Contexto
 
 O download de `download.inep.gov.br` pelo Python falha com
