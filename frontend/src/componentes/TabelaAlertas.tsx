@@ -13,11 +13,28 @@ export interface TabelaAlertasProps {
   linhas: LinhaDeAlertas[];
   porAlerta: number[];
   aoSelecionar: (codigo: number) => void;
+  /** Alerta escolhido num cartão: a tabela mostra só quem o tem, e a coluna dele fica em destaque. */
+  filtro?: number | null;
+  aoLimparFiltro?: () => void;
+}
+
+/** Filtro ativo, no topo e no rodapé da tabela: não some de vista ao rolar ou trocar de página. */
+function AvisoDoFiltro({ filtro, total, aoLimpar }: Readonly<{ filtro: number; total: number; aoLimpar?: () => void }>) {
+  return (
+    <p className="filtro-alerta">
+      Filtro: só os {numero(total)} {total === 1 ? "município" : "municípios"} com o alerta <b>{ALERTAS[filtro]!.titulo.toLowerCase()}</b>.{" "}
+      {aoLimpar && (
+        <button className="link-botao" onClick={aoLimpar}>
+          Ver todos os alertas
+        </button>
+      )}
+    </p>
+  );
 }
 
 const POR_PAGINA = 25;
 
-export function TabelaAlertas({ linhas, porAlerta, aoSelecionar }: Readonly<TabelaAlertasProps>) {
+export function TabelaAlertas({ linhas, porAlerta, aoSelecionar, filtro = null, aoLimparFiltro }: Readonly<TabelaAlertasProps>) {
   const [pagina, setPagina] = useState(1);
   const topo = useRef<HTMLDivElement>(null);
   const colunas = ALERTAS.map((a, i) => ({ a, i })).filter(({ i }) => porAlerta[i]! > 0);
@@ -34,6 +51,7 @@ export function TabelaAlertas({ linhas, porAlerta, aoSelecionar }: Readonly<Tabe
 
   return (
     <div className="tabela-alertas" ref={topo}>
+      {filtro !== null && <AvisoDoFiltro filtro={filtro} total={comAlerta.length} aoLimpar={aoLimparFiltro} />}
       <div className="rolagem">
         <table>
           <thead>
@@ -45,7 +63,7 @@ export function TabelaAlertas({ linhas, porAlerta, aoSelecionar }: Readonly<Tabe
                 Alunos
               </th>
               {colunas.map(({ a, i }) => (
-                <th key={a.chave} scope="col" title={a.criterio}>
+                <th key={a.chave} scope="col" title={a.criterio} className={i === filtro ? "filtrada" : undefined}>
                   <span>{a.titulo}</span>
                   <small>{a.unidade}</small>
                   <small className="contagem">
@@ -86,7 +104,7 @@ export function TabelaAlertas({ linhas, porAlerta, aoSelecionar }: Readonly<Tabe
                         return c ? (
                           <td
                             key={a.chave}
-                            className="ativo"
+                            className={i === filtro ? "ativo filtrada" : "ativo"}
                             title={`${a.titulo}: ${c.texto}`}
                             // Texto escuro sobre o âmbar forte; nas células fracas, a cor do tema
                             // (no escuro, o âmbar fraco é quase marrom e o texto escuro sumia).
@@ -98,7 +116,7 @@ export function TabelaAlertas({ linhas, porAlerta, aoSelecionar }: Readonly<Tabe
                             {c.texto}
                           </td>
                         ) : (
-                          <td key={a.chave} className="vazio" />
+                          <td key={a.chave} className="vazio" title={`Sem o alerta ${a.titulo.toLowerCase()}`} />
                         );
                       })}
                     </tr>
@@ -109,6 +127,7 @@ export function TabelaAlertas({ linhas, porAlerta, aoSelecionar }: Readonly<Tabe
         </table>
       </div>
       <Paginacao pagina={atual} total={comAlerta.length} porPagina={POR_PAGINA} aoMudar={mudarPagina} rotulo="municípios com alerta" />
+      {filtro !== null && comAlerta.length > POR_PAGINA && <AvisoDoFiltro filtro={filtro} total={comAlerta.length} aoLimpar={aoLimparFiltro} />}
       {omitidas.length > 0 && (
         <div className="rodape-tabela">
           <span>Sem ocorrências neste recorte: {omitidas.join(", ")}.</span>

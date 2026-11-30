@@ -3,7 +3,7 @@ from unittest import mock
 
 import pytest
 
-from apps.ingestao.management.commands.agendar_ingestao import Command, proxima_execucao
+from apps.ingestao.management.commands.agendar_ingestao import Command, proxima_execucao, rodar_ingerir
 from apps.ingestao.models import ExecucaoIngestao, Fonte, SituacaoExecucao
 
 
@@ -22,11 +22,11 @@ def test_proxima_execucao_e_no_dia_e_hora_do_mes(agora, esperado):
 
 def test_falha_na_ingestao_nao_derruba_o_agendador():
     with mock.patch(
-        "apps.ingestao.management.commands.agendar_ingestao.call_command",
+        "apps.ingestao.management.commands.agendar_ingestao.rodar_ingerir",
         side_effect=RuntimeError("fonte fora do ar"),
     ) as chamada:
         Command().executar()  # não propaga a exceção
-    chamada.assert_called_once_with("ingerir", "--todas", "--atualizar-arquivos")
+    chamada.assert_called_once_with("--todas", "--atualizar-arquivos")
 
 
 class _Pronto(Exception):
@@ -37,7 +37,7 @@ def _rodar_ate_esperar(**opcoes):
     """Roda o agendador até ele começar a esperar a atualização mensal."""
     caminho = "apps.ingestao.management.commands.agendar_ingestao"
     with (
-        mock.patch(f"{caminho}.call_command") as chamada,
+        mock.patch(f"{caminho}.rodar_ingerir") as chamada,
         mock.patch.object(Command, "esperar_ate", side_effect=_Pronto),
         pytest.raises(_Pronto),
     ):
@@ -59,7 +59,7 @@ def test_carga_inicial_carrega_quando_falta_alguma_fonte():
     chamada = _rodar_ate_esperar(carga_inicial=True)
 
     # Sem --atualizar-arquivos: reaproveita o que já foi baixado; o hash pula o que já foi carregado.
-    chamada.assert_called_once_with("ingerir", "--todas")
+    chamada.assert_called_once_with("--todas")
 
 
 @pytest.mark.django_db
@@ -68,3 +68,12 @@ def test_carga_inicial_nao_roda_com_os_dados_completos_ou_desligada():
     for fonte in Fonte.values:
         _carregada(fonte)
     assert _rodar_ate_esperar(carga_inicial=True).call_count == 0  # reiniciar não baixa nada
+
+
+def test_carga_roda_em_processo_separado():
+    """O processo da carga termina e devolve a memória; o agendador não fica com ela."""
+    with mock.patch("apps.ingestao.management.commands.agendar_ingestao.subprocess.run") as rodar:
+        rodar_ingerir("--todas")
+    comando = rodar.call_args.args[0]
+    assert comando[1:] == ["manage.py", "ingerir", "--todas"]
+    assert rodar.call_args.kwargs["check"] is True
