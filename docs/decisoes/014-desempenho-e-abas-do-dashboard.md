@@ -60,8 +60,12 @@ Orientação:
   aberta explica o filtro e cada opção ("Anos iniciais: 1º ao 5º ano").
 - No celular, as abas ficam numa linha abaixo dos filtros.
 - Cada aba tem um cabeçalho de seção que apresenta as análises numeradas; a
-  Onde agir explica os seis alertas (critério, por que importam e quantos
-  municípios têm cada um) antes da tabela.
+  Onde agir explica os seis alertas (critério e por que importam) antes da
+  tabela, e cada cartão filtra a tabela para os municípios com aquele alerta.
+- A ficha do município acompanha a UF dele: o filtro de território passa a
+  mostrar essa UF, e trocá-lo leva à Visão geral da UF escolhida.
+- Termos técnicos saem da tela: em vez de "IDEB esperado", "municípios de
+  mesma riqueza"; no painel do município, cada número diz o que mede.
 - Recorte com menos de 10 municípios (o DF é um só): a Aprendizagem diz que
   compara municípios entre si e leva à ficha do município ou ao Explorar.
 - Recorte sem nenhum município com IDEB: a tela diz o motivo (o ensino médio
@@ -73,6 +77,8 @@ Textos:
 
 - Os títulos destacam o fato mais incomum do recorte, e as análises não
   repetem o título da aba nem o próprio texto.
+- Na abertura, cada número aparece uma vez: o que a manchete já diz não se
+  repete nos números ao lado.
 - As recomendações ("Para quem decide") citam os municípios do recorte por
   onde começar e quantos alunos isso alcança, em vez de um conselho igual
   para todos os estados.

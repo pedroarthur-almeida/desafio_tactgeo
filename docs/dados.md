@@ -457,8 +457,8 @@ Cada "Para quem decide" aponta municípios do recorte: os três de nota mais
 baixa entre os que aprovam sem aprender (ou, se a aprovação pesa, os de
 aprovação mais baixa); os de IDEB no 10º percentil ou abaixo; os que perdem
 posição nos anos finais em mais edições; os três com mais alunos sem internet,
-com quantos alunos isso alcança; e o município rico com IDEB abaixo do
-esperado.
+com quantos alunos isso alcança; e o município rico com IDEB abaixo do que
+municípios de mesma riqueza costumam ter.
 
 ### Entre as UFs
 
@@ -466,6 +466,15 @@ IDEB oficial das 27 UFs na edição escolhida e na anterior. O título diz a
 distância até a UF com maior IDEB (ou, se o recorte for ela, até a de menor);
 o texto, quantas UFs subiram e quantas estão acima do Brasil. A posição e a
 variação do recorte ficam na manchete e nos números da abertura.
+
+### Abertura da Visão geral
+
+Cada número aparece uma vez. O texto abaixo da manchete só diz o que o mapa
+mostra. O primeiro número é o IDEB da edição, com a posição entre as UFs e o
+valor do Brasil; o segundo, a variação desde a edição anterior; o terceiro, a
+parcela de municípios que subiram. Quando a manchete já fala da variação, o
+segundo número some; quando fala da posição ("o 2º maior IDEB do país"), o
+primeiro fica só com o IDEB, o Brasil e a régua das UFs.
 
 ### Evolução comparada ao Brasil
 

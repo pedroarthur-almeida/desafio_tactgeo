@@ -116,11 +116,11 @@ export function Condicoes() {
   return (
     <>
       <CabecalhoAnalise
-        sobrelinha={`Condições ${em(nome)} · ${anoCenso ? `Censo Escolar ${anoCenso}` : "sem Censo Escolar"} · ${filtros.ano}`}
+        sobrelinha={`Condições ${em(nome)} · ${etapa} · rede ${rede} · ${filtros.ano}${!anoCenso ? " · sem Censo Escolar" : anoCenso !== filtros.ano ? ` · Censo Escolar ${anoCenso}` : ""}`}
         titulo={
           semInternet.percentual !== null
-            ? `${maiuscula(em(nome))}, ${numero(semInternet.percentual)}% dos alunos da rede pública estudam em escolas sem internet para os alunos`
-            : `Condições das escolas ${de(nome)}`
+            ? `${maiuscula(em(nome))}, ${numero(semInternet.percentual)}% dos alunos da rede pública estudam em escolas sem internet para os alunos.`
+            : `Condições das escolas ${de(nome)}.`
         }
         lead={
           semInternet.percentual !== null
@@ -142,7 +142,13 @@ export function Condicoes() {
                   .join(", ")
                   .replace(/, ([^,]*)$/, " e $1")
                   .replace(/^./, (c) => c.toUpperCase())}
-                . Clique numa barra ou num ponto para abrir o município.
+                {temInternet && temRenda
+                  ? ". Clique numa barra ou num ponto para abrir o município."
+                  : temInternet
+                    ? ". Clique numa barra para abrir o município."
+                    : temRenda
+                      ? ". Clique num ponto para abrir o município."
+                      : "."}
               </span>
             </h2>
           </div>
