@@ -26,12 +26,13 @@ aberto:
 ```bash
 cp .env.example .env        # defina DJANGO_SECRET_KEY e POSTGRES_PASSWORD
 docker compose up -d --wait
-docker compose exec backend python manage.py ingerir --todas
 ```
 
-A carga baixa cerca de 750 MB e leva uns 10 minutos na primeira vez. Depois:
-dashboard em http://localhost:5173, API em http://localhost:8000/api/v1/ e
-documentação da API em http://localhost:8000/api/docs/. Detalhes em
+Ao subir, os dados são carregados sozinhos: na primeira vez, cerca de 750 MB
+e uns 10 minutos. O dashboard, em http://localhost:5173, já abre mostrando o
+progresso de cada fonte e passa para as análises quando a carga termina. API
+em http://localhost:8000/api/v1/ e documentação da API em
+http://localhost:8000/api/docs/. Detalhes em
 [Como executar](#como-executar); se algo der errado, veja
 [Problemas comuns](#problemas-comuns).
 
@@ -197,6 +198,10 @@ e restrições, e a explicação de cada tabela estão em
 docker compose exec backend python manage.py ingerir --todas
 ```
 
+No Docker, o agendador roda essa carga sozinho ao subir, quando falta alguma
+fonte; o comando serve para rodar à mão. Uma trava no PostgreSQL impede duas
+cargas ao mesmo tempo.
+
 Cada fonte passa por extração (com novas tentativas), transformação
 (limpeza, padronização e validação), checagem de qualidade e carga numa
 transação. O processo é idempotente: rodar de novo não duplica dados, e
@@ -284,17 +289,25 @@ migrations, cria a tabela de cache e inicia a API, o dashboard (build de
 produção, servido pelo nginx) e o agendador. Na primeira vez, montar as
 imagens leva alguns minutos; depois, uns 30 segundos.
 
-### 3. Carregar os dados
+### 3. Carga dos dados
+
+Começa sozinha assim que os serviços sobem: o agendador vê que o banco está
+vazio e carrega as fontes. Na primeira vez, baixa cerca de 750 MB e leva uns
+10 minutos, a maior parte no Censo Escolar. O dashboard mostra o progresso de
+cada fonte no lugar das abas e abre sozinho quando os dados estão completos.
+Para acompanhar pelo terminal:
+
+```bash
+docker compose logs -f agendador
+```
+
+Os arquivos ficam num volume do Docker e não são baixados de novo. Reiniciar
+os containers não repete a carga. Para carregar só com o comando, ponha
+`CARGA_AUTOMATICA=0` no `.env` e rode:
 
 ```bash
 docker compose exec backend python manage.py ingerir --todas
 ```
-
-Baixa cerca de 750 MB na primeira vez e leva uns 10 minutos, a maior parte
-no Censo Escolar. Ao terminar, mostra "7 fonte(s) processada(s)". Os arquivos
-ficam num volume do Docker e não são baixados de novo. Aberto antes do fim da
-primeira carga, o dashboard mostra o progresso de cada fonte no lugar das abas
-e abre sozinho quando os dados estão completos.
 
 | Endereço | O quê |
 |---|---|
@@ -315,9 +328,11 @@ servido na porta 5173.
 
 ### Atualização automática dos dados
 
-O serviço `agendador` roda `ingerir --todas --atualizar-arquivos` uma vez por
-mês (padrão: dia 1, às 3h; `INGESTAO_DIA` e `INGESTAO_HORA` no `.env`). Fontes
-que não mudaram são puladas. Para acompanhar:
+Além da carga inicial, o serviço `agendador` roda
+`ingerir --todas --atualizar-arquivos` uma vez por mês (padrão: dia 1, às 3h;
+`INGESTAO_DIA` e `INGESTAO_HORA` no `.env`). Fontes que não mudaram são
+puladas, e o dashboard segue no ar com os dados anteriores até os novos
+entrarem. Para acompanhar:
 
 ```bash
 docker compose logs agendador
@@ -343,8 +358,9 @@ docker compose logs -f backend      # acompanha a API
 | `port is already allocated` ou `address already in use` na porta 5432 | Já há um PostgreSQL na máquina. Troque `POSTGRES_PORT` no `.env` (por exemplo, `5433`) e suba de novo |
 | O mesmo erro nas portas 8000 ou 5173 | Outro programa usa a porta. Feche-o e suba de novo |
 | `unknown flag: --wait` | Compose antigo. Atualize o Docker ou rode `docker compose up -d` e espere cerca de um minuto |
-| O dashboard abre, mas sem dados | A carga ainda não foi feita ou não terminou. Rode o comando do passo 3 e espere "7 fonte(s) processada(s)" |
-| A carga parou por falha de rede ou de conexão com o INEP | Rode o mesmo comando de novo. As fontes já carregadas são puladas, e os arquivos já baixados são reaproveitados |
+| O dashboard mostra "Os dados estão sendo carregados" | É a primeira carga, que leva uns 10 minutos. O painel abre sozinho no fim; o andamento está em `docker compose logs -f agendador` |
+| O dashboard mostra "A carga dos dados não terminou" por mais de um minuto | A carga parou (falha de rede ou do INEP, ou container derrubado no meio). Rode `docker compose exec backend python manage.py ingerir --todas`: as fontes já carregadas são puladas, e os arquivos já baixados, reaproveitados |
+| `Já há uma carga dos dados em andamento` | O agendador já está carregando. Espere terminar; o andamento está em `docker compose logs -f agendador` |
 | Na primeira vez, o `up --wait` demora alguns minutos | O Docker monta as imagens do backend e do dashboard; nas seguintes, leva uns 30 segundos |
 
 Para começar do zero, apagando banco e arquivos baixados:

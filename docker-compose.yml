@@ -103,15 +103,19 @@ services:
       backend:
         condition: service_healthy
 
-  # Atualização dos dados uma vez por mês (dia e hora em INGESTAO_DIA e INGESTAO_HORA).
-  # Mesma imagem do backend; espera a API subir para não aplicar migrations ao mesmo tempo.
+  # Carga dos dados: ao subir, carrega as fontes que ainda não têm dados (a primeira
+  # carga leva uns 10 minutos; o dashboard mostra o progresso), e depois atualiza uma
+  # vez por mês (INGESTAO_DIA e INGESTAO_HORA). CARGA_AUTOMATICA=0 no .env desliga a
+  # carga ao subir. Mesma imagem do backend; espera a API subir para não aplicar
+  # migrations ao mesmo tempo.
   agendador:
     image: indicadores-backend
     container_name: indicadores-agendador
     restart: unless-stopped
     command: >
       sh -c "exec python manage.py agendar_ingestao
-      --dia $${INGESTAO_DIA:-1} --hora $${INGESTAO_HORA:-3}"
+      --dia $${INGESTAO_DIA:-1} --hora $${INGESTAO_HORA:-3}
+      $$([ \"$${CARGA_AUTOMATICA:-1}\" = 1 ] && echo --carga-inicial)"
     env_file: .env
     environment: *ambiente-do-backend
     volumes:

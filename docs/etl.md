@@ -6,11 +6,16 @@ Ingestão das fontes no PostgreSQL. Decisões de arquitetura no
 
 ## Como executar
 
-No Docker:
+No Docker, a primeira carga começa sozinha no `docker compose up` (ver
+[Atualização automática](#atualização-automática)). Para rodar à mão:
 
 ```bash
 docker compose exec backend python manage.py ingerir --todas
 ```
+
+Uma carga de cada vez: se outra estiver em andamento, o comando recusa com
+"Já há uma carga dos dados em andamento" (trava no PostgreSQL, em
+`apps/ingestao/trava.py`).
 
 Fora do Docker, a partir de `backend/`: `python manage.py ingerir --todas`.
 
@@ -33,8 +38,11 @@ parte é o Censo Escolar.
 ## Atualização automática
 
 O serviço `agendador` do `docker-compose.yml` roda
-`manage.py agendar_ingestao`, que executa `ingerir --todas --atualizar-arquivos`
-uma vez por mês (padrão: dia 1, às 3h de Recife; `INGESTAO_DIA` e
+`manage.py agendar_ingestao --carga-inicial`. Ao iniciar, se alguma fonte
+nunca foi carregada com sucesso, ele roda `ingerir --todas`, reaproveitando os
+arquivos já baixados; com os dados completos, não faz nada
+(`CARGA_AUTOMATICA=0` no `.env` desliga). Depois, executa
+`ingerir --todas --atualizar-arquivos` uma vez por mês (padrão: dia 1, às 3h de Recife; `INGESTAO_DIA` e
 `INGESTAO_HORA`) e espera a próxima data. Fontes com o mesmo hash da última
 carga bem-sucedida são puladas, então uma execução sem novidades não altera o
 banco. Uma falha fica no log e no histórico (`ExecucaoIngestao`) e não
@@ -263,4 +271,4 @@ Descartes:
 | `test_carga.py` | Reexecução sem duplicar; atualização de valor corrigido; remoção só dentro do escopo |
 | `test_pipeline.py` | Registro da execução; pulo quando nada mudou; `--forcar`; falha sem gravar nada; limite de qualidade |
 | `test_comando.py` | Ordem das fontes; validação dos argumentos |
-| `test_agendador.py` | Próxima data da atualização (virada de mês e de ano); falha na carga sem derrubar o agendador |
+| `test_agendador.py` | Próxima data da atualização (virada de mês e de ano); falha na carga sem derrubar o agendador; carga inicial só quando falta fonte e se ligada |

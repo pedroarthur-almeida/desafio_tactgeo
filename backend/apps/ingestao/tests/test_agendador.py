@@ -4,6 +4,7 @@ from unittest import mock
 import pytest
 
 from apps.ingestao.management.commands.agendar_ingestao import Command, proxima_execucao
+from apps.ingestao.models import ExecucaoIngestao, Fonte, SituacaoExecucao
 
 
 @pytest.mark.parametrize(
@@ -26,3 +27,44 @@ def test_falha_na_ingestao_nao_derruba_o_agendador():
     ) as chamada:
         Command().executar()  # não propaga a exceção
     chamada.assert_called_once_with("ingerir", "--todas", "--atualizar-arquivos")
+
+
+class _Pronto(Exception):
+    """Interrompe o laço do agendador depois da carga inicial."""
+
+
+def _rodar_ate_esperar(**opcoes):
+    """Roda o agendador até ele começar a esperar a atualização mensal."""
+    caminho = "apps.ingestao.management.commands.agendar_ingestao"
+    with (
+        mock.patch(f"{caminho}.call_command") as chamada,
+        mock.patch.object(Command, "esperar_ate", side_effect=_Pronto),
+        pytest.raises(_Pronto),
+    ):
+        Command().handle(dia=1, hora=3, agora=False, **opcoes)
+    return chamada
+
+
+def _carregada(fonte):
+    execucao = ExecucaoIngestao.objects.create(fonte=fonte)
+    execucao.situacao, execucao.finalizada_em = SituacaoExecucao.SUCESSO, execucao.iniciada_em
+    execucao.save()
+
+
+@pytest.mark.django_db
+def test_carga_inicial_carrega_quando_falta_alguma_fonte():
+    for fonte in Fonte.values[:-1]:  # todas menos o Censo, como numa carga interrompida
+        _carregada(fonte)
+
+    chamada = _rodar_ate_esperar(carga_inicial=True)
+
+    # Sem --atualizar-arquivos: reaproveita o que já foi baixado; o hash pula o que já foi carregado.
+    chamada.assert_called_once_with("ingerir", "--todas")
+
+
+@pytest.mark.django_db
+def test_carga_inicial_nao_roda_com_os_dados_completos_ou_desligada():
+    assert _rodar_ate_esperar(carga_inicial=False).call_count == 0  # banco vazio, mas desligada
+    for fonte in Fonte.values:
+        _carregada(fonte)
+    assert _rodar_ate_esperar(carga_inicial=True).call_count == 0  # reiniciar não baixa nada

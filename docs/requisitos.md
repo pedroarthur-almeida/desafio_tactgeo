@@ -50,4 +50,4 @@ Onde cada requisito da plataforma está implementado.
 | Testes automatizados | Backend: modelagem, segurança, ETL e API. Dashboard: textos, cálculos e interação da aba Explorar (Vitest e Testing Library) |
 | Documentação da API | Swagger em `/api/docs/`, com o esquema validado no CI |
 | Logs do processo de ingestão | Tabela `ExecucaoIngestao` (também em `/api/v1/ingestao/execucoes/`) e `ingestao.log` com rotação |
-| Atualização automática dos dados | Serviço `agendador`: `ingerir --todas --atualizar-arquivos` uma vez por mês; fontes sem mudança são puladas pelo hash |
+| Atualização automática dos dados | Serviço `agendador`: a primeira carga no `docker compose up`, quando falta alguma fonte, e `ingerir --todas --atualizar-arquivos` uma vez por mês; fontes sem mudança são puladas pelo hash, e uma trava no banco impede duas cargas ao mesmo tempo |

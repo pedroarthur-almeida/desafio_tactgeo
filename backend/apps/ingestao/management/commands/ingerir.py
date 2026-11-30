@@ -16,6 +16,7 @@ from django.db import DatabaseError
 
 from apps.ingestao.fontes import PIPELINES
 from apps.ingestao.models import Fonte, SituacaoExecucao
+from apps.ingestao.trava import CargaEmAndamento, uma_carga_por_vez
 
 
 class Command(BaseCommand):
@@ -59,6 +60,13 @@ class Command(BaseCommand):
         # as fontes tenham sido informadas em outra ordem.
         selecionadas = [f for f in PIPELINES if todas or f in fontes]
 
+        try:
+            with uma_carga_por_vez():
+                self._carregar(selecionadas, forcar, atualizar_arquivos, anos)
+        except CargaEmAndamento as erro:
+            raise CommandError(str(erro)) from erro
+
+    def _carregar(self, selecionadas, forcar, atualizar_arquivos, anos) -> None:
         resultados = []
         for fonte in selecionadas:
             parametros = {"forcar": forcar, "atualizar_arquivos": atualizar_arquivos}

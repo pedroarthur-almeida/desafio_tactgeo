@@ -22,6 +22,13 @@ manual. As fontes também só eram atualizadas quando alguém rodava o `ingerir`
   `ingerir --todas --atualizar-arquivos`. Um comando Django espera o próximo
   horário e chama o `ingerir`; uma falha fica no log e no histórico de
   execuções e não derruba o agendador.
+- Carga inicial no `up`: ao iniciar, o agendador confere se alguma fonte
+  nunca foi carregada com sucesso e, se faltar, roda `ingerir --todas`,
+  reaproveitando os arquivos já baixados. Com os dados completos, reiniciar
+  não baixa nada. `CARGA_AUTOMATICA=0` no `.env` desliga.
+- Uma carga de cada vez: o `ingerir` toma uma trava no PostgreSQL (advisory
+  lock de sessão) e recusa rodar se outra carga estiver em andamento. Se o
+  processo morrer, a conexão fecha e o banco solta a trava.
 - No CI, um job monta a imagem, sobe banco e API com o `.env.example` e
   confere se a API responde.
 
@@ -34,6 +41,13 @@ manual. As fontes também só eram atualizadas quando alguém rodava o `ingerir`
 - Um comando Django agendador, em vez de `cron` no container: usa as mesmas
   configurações e o mesmo log do resto do backend, é testável e não depende
   de as variáveis de ambiente chegarem ao processo do `cron`.
+- Sem a carga no `up`, o projeto precisava de um terceiro comando, fácil de
+  esquecer: quem abria o dashboard antes dele via telas vazias. Com ela, um
+  `docker compose up` basta, e o dashboard mostra o progresso até os dados
+  ficarem completos.
+- A trava fica no banco, que todos os processos já usam: um arquivo de trava
+  não funcionaria entre containers, e uma trava esquecida por um processo
+  morto exigiria limpeza à mão.
 - Volumes para dados e logs funcionam com qualquer usuário da máquina; uma
   pasta montada criada pelo Docker no Linux pertence ao root, e o usuário do
   container não conseguiria escrever nela.
@@ -50,6 +64,9 @@ manual. As fontes também só eram atualizadas quando alguém rodava o `ingerir`
   dados.
 - Gunicorn com `collectstatic` no compose: faz sentido num ambiente
   publicado, fora do escopo.
+- Carga inicial no container da API, antes do servidor subir: o `up --wait`
+  ficaria preso uns 10 minutos, e o dashboard não abriria para mostrar o
+  progresso.
 
 ## Consequências
 
