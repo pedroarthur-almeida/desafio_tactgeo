@@ -15,10 +15,10 @@ import { SerieIdeb } from "../componentes/graficos/SerieIdeb";
 import { Insight } from "../componentes/Insight";
 import { PainelMunicipio } from "../componentes/PainelMunicipio";
 import { ETAPAS, REDES, useFiltros } from "../filtros";
-import { comSinal, numero } from "../util/formato";
+import { numero } from "../util/formato";
 import { Abertura } from "./visao-geral/Abertura";
 import { escolherManchete, montarFatos } from "./visao-geral/manchete";
-import { comparadoAoBrasil, de, leituraDaEvolucao, leituraDasUfs, naEtapa, noMeio } from "./visao-geral/textos";
+import { de, leituraDaEvolucao, leituraDasUfs, naEtapa, noMeio } from "./visao-geral/textos";
 
 export function VisaoGeral() {
   const [filtros] = useFiltros();
@@ -90,17 +90,15 @@ export function VisaoGeral() {
       : naoPublica
         ? `O INEP não publica o IDEB oficial da rede ${rede} ${filtros.uf ? "por estado" : `${naEtapa(etapa)} para o Brasil`}.`
         : `Sem IDEB oficial ${de(nome)} ${naEtapa(etapa)} na rede ${rede} em ${filtros.ano}.`;
-  // O lead completa a manchete com o que ela não disse.
+  // Cada dado aparece uma vez: o IDEB e a variação ficam nos números ao lado, e a variação
+  // some de lá quando a manchete já fala dela. O lead só explica o mapa.
+  const variacaoNaManchete = manchete.includes(`desde ${filtros.ano - 2}`);
   const lead =
     ideb === null
       ? `O mapa e a parcela de municípios que subiram usam o IDEB de cada município: ${numero(linhas.length)} têm resultado nesta etapa e rede.`
-      : [
-          `IDEB ${numero(ideb, 1)} em ${filtros.ano}${variacao !== null && !manchete.includes(`desde ${filtros.ano - 2}`) ? ` (${comSinal(variacao)} desde ${filtros.ano - 2})` : ""}`,
-          filtros.uf && brasil !== null ? `, ${comparadoAoBrasil(ideb, brasil)} (${numero(brasil, 1)})` : "",
-          linhas.length
-            ? `. O mapa mostra ${linhas.length === 1 ? "o único município" : `os ${numero(linhas.length)} municípios`} com IDEB nesta etapa e rede.`
-            : ". Não há IDEB por município nesta etapa, rede e edição; o aviso abaixo do mapa explica por quê.",
-        ].join("");
+      : linhas.length
+        ? `O mapa mostra ${linhas.length === 1 ? "o único município" : `os ${numero(linhas.length)} municípios`} com IDEB nesta etapa e rede.`
+        : "Não há IDEB por município nesta etapa, rede e edição; o aviso abaixo do mapa explica por quê.";
 
   // As 27 UFs na edição escolhida e na anterior, para o gráfico de comparação.
   const nomeDaUf = new Map(listaDeUfs.map((u) => [u.sigla, u.nome]));
@@ -111,9 +109,7 @@ export function VisaoGeral() {
     anterior: oficial.data.find((l) => l.abrangencia === "UF" && l.uf === u.uf && l.ano === filtros.ano - 2)?.ideb ?? null,
   }));
   const entreUfs =
-    comparadas.length >= 2 && listaDeUfs.length
-      ? leituraDasUfs(nome, filtros.uf, comparadas, brasil, filtros.ano - 2, manchete.includes(`desde ${filtros.ano - 2}`))
-      : null;
+    comparadas.length >= 2 && listaDeUfs.length ? leituraDasUfs(nome, filtros.uf, comparadas, brasil, filtros.ano - 2, variacaoNaManchete) : null;
 
   const evolucao = serieRecorte.length >= 2 ? leituraDaEvolucao(nome, serieRecorte, filtros.uf ? serieBrasil : null) : null;
   const linhaSelecionada = selecionado !== null ? (linhas.find((l) => l.municipio === selecionado) ?? null) : null;
@@ -126,9 +122,11 @@ export function VisaoGeral() {
         manchete={manchete}
         lead={lead}
         ideb={ideb}
+        ano={filtros.ano}
+        posicaoNaManchete={manchete.includes("IDEB do país")}
         posicao={filtros.uf && lugar > 0 ? { lugar, total: ufs.length, ufs, sigla: filtros.uf, empatadas } : null}
         brasil={brasil}
-        variacao={variacao !== null ? { recorte: variacao, brasil: variacaoBrasil, anterior: filtros.ano - 2 } : null}
+        variacao={variacao !== null && !variacaoNaManchete ? { recorte: variacao, brasil: variacaoBrasil, anterior: filtros.ano - 2 } : null}
         subiram={comVariacao.length ? { quantos: comVariacao.filter((l) => l.variacao! > 0).length, total: comVariacao.length } : null}
         linhas={linhas}
         contornos={contornos.data}

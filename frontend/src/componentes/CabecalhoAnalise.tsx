@@ -28,7 +28,7 @@ export function CabecalhoAnalise({ sobrelinha, titulo, lead, numeros, lateral }:
           <p className="lead" style={lateral ? undefined : { maxWidth: "70ch" }}>
             {lead}
           </p>
-          <div className="numeros" style={lateral ? undefined : { flexDirection: "row", flexWrap: "wrap", gap: "0 40px" }}>
+          <div className={`numeros ${lateral ? "" : "em-linha"}`} style={lateral ? undefined : { flexDirection: "row", flexWrap: "wrap", gap: "0 40px" }}>
             {numeros.map((n, i) => (
               <div key={i} className="numero" style={lateral ? undefined : { flex: "1 1 260px" }}>
                 <div className="v num">{n.valor}</div>

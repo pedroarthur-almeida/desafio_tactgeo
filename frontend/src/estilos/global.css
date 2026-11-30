@@ -475,18 +475,35 @@ main {
   margin: 14px 0 0;
   max-width: 46ch;
 }
+/* Em coluna, os números dividem a mesma grade: a coluna do valor tem a largura do maior deles
+   e todas as descrições começam no mesmo ponto, logo depois. */
 .numeros {
   margin-top: 28px;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 20px;
 }
 .numero {
   padding: 16px 0;
   border-top: 1px solid var(--noite-borda);
   display: grid;
-  grid-template-columns: minmax(118px, auto) minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 20px;
   align-items: start;
+}
+.numeros > .numero {
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+.numeros.em-linha {
+  display: flex;
+}
+.numeros.em-linha > .numero {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 18px;
+}
+.numero .d {
+  padding-top: 4px;
 }
 .numero .v {
   font: 800 38px/1 var(--fonte-titulo);
@@ -649,6 +666,18 @@ main {
   letter-spacing: 0;
   color: var(--texto-2);
   max-width: 40ch;
+}
+/* Só o título, sem legenda ao lado: ocupa a largura toda, com o texto em largura de leitura. */
+.secao-cabeca:has(> h2:only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.secao-cabeca:has(> h2:only-child) h2 span {
+  max-width: 75ch;
+}
+/* Descrições das seções justificadas, com hifenização em português contra os buracos entre palavras. */
+.secao-cabeca h2 span {
+  text-align: justify;
+  hyphens: auto;
 }
 .insight {
   display: grid;
@@ -851,10 +880,19 @@ main {
 .alertas-explicados .criterio {
   color: var(--texto);
 }
-.alertas-explicados small {
+.alertas-explicados small,
+.alertas-explicados .link-botao {
   margin-top: auto;
+  align-self: flex-start;
   color: var(--alvor-texto);
   font-weight: 600;
+}
+.alertas-explicados small {
+  color: var(--texto-3);
+}
+.filtro-alerta {
+  margin: 0 0 12px;
+  color: var(--texto-2);
 }
 
 /* Boas-vindas da primeira visita. */
@@ -1474,9 +1512,6 @@ main {
   .abertura-grade {
     padding: 24px 20px 20px;
     gap: 26px;
-  }
-  .numero {
-    grid-template-columns: 96px minmax(0, 1fr);
   }
   .numero .v {
     font-size: 30px;

@@ -22,6 +22,8 @@ export function OndeAgir() {
   const resumo = useResumo(filtros.uf);
   const d = useOndeAgir(filtros);
   const [selecionado, setSelecionado] = useState<number | null>(null);
+  // Alerta escolhido num cartão: a tabela mostra só os municípios com ele.
+  const [soAlerta, setSoAlerta] = useState<number | null>(null);
   const selecionar = useCallback((codigo: number) => setSelecionado(codigo), []);
   const fechar = useCallback(() => setSelecionado(null), []);
 
@@ -115,9 +117,20 @@ export function OndeAgir() {
                 <b>{a.titulo}</b>
                 <span className="criterio">{a.criterio}.</span>
                 <span>{a.porque}</span>
-                <small>
-                  {numero(d.porAlerta[i] ?? 0)} {d.porAlerta[i] === 1 ? "município" : "municípios"} neste recorte
-                </small>
+                {(d.porAlerta[i] ?? 0) > 0 ? (
+                  <button
+                    className="link-botao"
+                    aria-pressed={soAlerta === i}
+                    onClick={() => {
+                      setSoAlerta(soAlerta === i ? null : i);
+                      document.getElementById("tabela-alertas")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }}
+                  >
+                    {soAlerta === i ? "Mostrando na tabela" : `Ver os ${numero(d.porAlerta[i]!)} ${d.porAlerta[i] === 1 ? "município" : "municípios"} →`}
+                  </button>
+                ) : (
+                  <small>Nenhum município neste recorte</small>
+                )}
               </li>
             ))}
           </ul>
@@ -125,7 +138,7 @@ export function OndeAgir() {
       )}
 
       {d.alertas.length > 0 && (
-        <section className="secao">
+        <section className="secao" id="tabela-alertas">
           <div className="secao-cabeca">
             <h2>
               Municípios por número de alertas
@@ -142,7 +155,19 @@ export function OndeAgir() {
               </p>
             </div>
           </div>
-          <TabelaAlertas linhas={d.alertas} porAlerta={d.porAlerta} aoSelecionar={selecionar} />
+          {soAlerta !== null && (
+            <p className="filtro-alerta">
+              Só os {numero(d.porAlerta[soAlerta]!)} municípios com o alerta <b>{ALERTAS[soAlerta]!.titulo.toLowerCase()}</b>.{" "}
+              <button className="link-botao" onClick={() => setSoAlerta(null)}>
+                Ver todos
+              </button>
+            </p>
+          )}
+          <TabelaAlertas
+            linhas={soAlerta === null ? d.alertas : d.alertas.filter((a) => a.celulas[soAlerta])}
+            porAlerta={d.porAlerta}
+            aoSelecionar={selecionar}
+          />
         </section>
       )}
 

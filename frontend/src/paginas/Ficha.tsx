@@ -102,7 +102,7 @@ export function Ficha() {
                 valor: numero(idebsDaUf.length),
                 descricao: (
                   <>
-                    <b>municípios {em(f.municipio.uf_nome)} com IDEB nesta rede e etapa</b>: poucos para uma posição ou um esperado dizerem algo
+                    <b>municípios {em(f.municipio.uf_nome)} com IDEB nesta rede e etapa</b>: poucos para uma posição ou uma comparação por riqueza dizerem algo
                   </>
                 ),
               }
@@ -123,11 +123,11 @@ export function Ficha() {
             descricao:
               l && l.diferenca_do_esperado_na_uf === null ? (
                 <>
-                  <b>sem esperado</b>: a UF tem menos de {MINIMO_NA_UF} municípios com IDEB nesta rede e etapa para comparar
+                  <b>sem comparação por riqueza</b>: a UF tem menos de {MINIMO_NA_UF} municípios com IDEB nesta rede e etapa para comparar
                 </>
               ) : (
                 <>
-                  <b>pontos em relação ao esperado</b> para municípios de mesma riqueza na UF
+                  <b>pontos de IDEB em relação aos municípios de mesma riqueza</b> {em(f.municipio.uf_nome)}
                 </>
               ),
           },

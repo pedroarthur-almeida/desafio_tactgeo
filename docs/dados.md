@@ -387,7 +387,7 @@ limite) a 1:
 
 | Alerta | Limite | Gravidade 1 em |
 |---|---|---|
-| Abaixo do esperado | −0,3 ponto | −1,5 |
+| Abaixo da mesma riqueza | −0,3 ponto | −1,5 |
 | Aprova sem aprender | critério acima | nota 0,8 abaixo do quartil |
 | Sem internet | 50% dos alunos | 100% |
 | Matrículas em queda | −10% desde 2022 (ensino regular) | −30% |

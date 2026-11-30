@@ -214,7 +214,7 @@ export function Condicoes() {
             }
             acao={
               renda.ricosAbaixo[0]
-                ? `Renda alta não garante IDEB alto: ${renda.ricosAbaixo[0].municipio_nome} está entre os mais ricos e abaixo do esperado para a própria riqueza. No painel dele, os municípios parecidos que vão melhor mostram com quem aprender.`
+                ? `Renda alta não garante IDEB alto: ${renda.ricosAbaixo[0].municipio_nome} está entre os mais ricos e abaixo do que municípios de mesma riqueza costumam ter. No painel dele, os municípios parecidos que vão melhor mostram com quem aprender.`
                 : undefined
             }
             grafico={() => ({

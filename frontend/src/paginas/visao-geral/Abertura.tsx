@@ -77,6 +77,9 @@ export interface PropsAbertura {
   manchete: string;
   lead: string;
   ideb: number | null;
+  ano: number;
+  /** A manchete já diz a posição entre as UFs: o número mostra só a régua. */
+  posicaoNaManchete: boolean;
   posicao: { lugar: number; total: number; ufs: IdebOficial[]; sigla: string; empatadas: string[] } | null;
   brasil: number | null;
   /** Variação desde a edição anterior, no recorte e no Brasil. */
@@ -123,15 +126,20 @@ export function Abertura(p: PropsAbertura) {
                 <div className="d">
                   {p.posicao ? (
                     <>
-                      <b>
-                        {p.posicao.lugar}º entre as {p.posicao.total} UFs
-                      </b>{" "}
-                      no IDEB desta etapa
-                      {p.posicao.empatadas.length > 0 && <>, empatado com {lista(p.posicao.empatadas)}</>}
+                      <b>de IDEB em {p.ano}</b>
+                      {!p.posicaoNaManchete && (
+                        <>
+                          , {p.posicao.lugar}º entre as {p.posicao.total} UFs
+                          {p.posicao.empatadas.length > 0 && <>, empatado com {lista(p.posicao.empatadas)}</>}
+                        </>
+                      )}
+                      {p.brasil !== null && <> · Brasil {numero(p.brasil, 1)}</>}
                       <ReguaUfs ufs={p.posicao.ufs} sigla={p.posicao.sigla} brasil={p.brasil} />
                     </>
                   ) : (
-                    <b>IDEB do Brasil nesta etapa e rede</b>
+                    <>
+                      <b>de IDEB do Brasil em {p.ano}</b> nesta etapa e rede
+                    </>
                   )}
                 </div>
               </div>

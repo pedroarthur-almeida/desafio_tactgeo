@@ -30,20 +30,60 @@ export interface Coluna {
 const pct = (parte: number | null, total: number | null) => (parte !== null && total ? (100 * parte) / total : null);
 
 export const COLUNAS: Coluna[] = [
-  { chave: "ideb", rotulo: "IDEB", unidade: "", dica: "IDEB do município na edição escolhida", valor: (l) => l.ideb, formato: (v) => numero(v, 1), barra: null },
-  { chave: "variacao", rotulo: "Variação", unidade: "desde a edição anterior", dica: "Diferença de IDEB para a edição anterior", valor: (l) => l.variacao, formato: (v) => comSinal(v), barra: "divergente" },
-  { chave: "nota", rotulo: "Nota SAEB", unidade: "padronizada", dica: "Nota média padronizada de português e matemática (0 a 10)", valor: (l) => l.nota_media, formato: (v) => numero(v, 2), barra: null },
-  { chave: "aprovacao", rotulo: "Aprovação", unidade: "%", dica: "Indicador de rendimento (taxa de aprovação) do IDEB", valor: (l) => (l.rendimento !== null ? l.rendimento * 100 : null), formato: (v) => numero(v, 1), barra: null },
+  {
+    chave: "ideb",
+    rotulo: "IDEB",
+    unidade: "",
+    dica: "IDEB do município na edição escolhida",
+    valor: (l) => l.ideb,
+    formato: (v) => numero(v, 1),
+    barra: null,
+  },
+  {
+    chave: "variacao",
+    rotulo: "Variação",
+    unidade: "desde a edição anterior",
+    dica: "Diferença de IDEB para a edição anterior",
+    valor: (l) => l.variacao,
+    formato: (v) => comSinal(v),
+    barra: "divergente",
+  },
+  {
+    chave: "nota",
+    rotulo: "Nota SAEB",
+    unidade: "padronizada",
+    dica: "Nota média padronizada de português e matemática (0 a 10)",
+    valor: (l) => l.nota_media,
+    formato: (v) => numero(v, 2),
+    barra: null,
+  },
+  {
+    chave: "aprovacao",
+    rotulo: "Aprovação",
+    unidade: "%",
+    dica: "Indicador de rendimento (taxa de aprovação) do IDEB",
+    valor: (l) => (l.rendimento !== null ? l.rendimento * 100 : null),
+    formato: (v) => numero(v, 1),
+    barra: null,
+  },
   {
     chave: "esperado",
-    rotulo: "Vs. esperado",
+    rotulo: "Vs. mesma riqueza",
     unidade: "pontos de IDEB",
     dica: "Diferença para o IDEB de municípios de mesma riqueza na UF",
     valor: (l) => l.diferenca_do_esperado_na_uf,
     formato: (v) => comSinal(v),
     barra: "divergente",
   },
-  { chave: "alunos", rotulo: "Alunos", unidade: "da rede", dica: "Matrículas da rede escolhida no Censo Escolar", valor: (l) => l.alunos, formato: (v) => numero(v), barra: null },
+  {
+    chave: "alunos",
+    rotulo: "Alunos",
+    unidade: "da rede",
+    dica: "Matrículas da rede escolhida no Censo Escolar",
+    valor: (l) => l.alunos,
+    formato: (v) => numero(v),
+    barra: null,
+  },
   {
     chave: "internet",
     rotulo: "Sem internet",
@@ -62,8 +102,24 @@ export const COLUNAS: Coluna[] = [
     formato: (v) => comSinal(v),
     barra: "divergente",
   },
-  { chave: "pib", rotulo: "PIB per capita", unidade: "R$ mil", dica: "PIB per capita do IBGE, em mil reais", valor: (l) => (l.pib_per_capita !== null ? l.pib_per_capita / 1000 : null), formato: (v) => numero(v, 1), barra: null },
-  { chave: "alertas", rotulo: "Alertas", unidade: "da aba Onde agir", dica: "Quantos alertas da aba Onde agir o município acumula", valor: (l) => l.alertas, formato: (v) => numero(v), barra: null },
+  {
+    chave: "pib",
+    rotulo: "PIB per capita",
+    unidade: "R$ mil",
+    dica: "PIB per capita do IBGE, em mil reais",
+    valor: (l) => (l.pib_per_capita !== null ? l.pib_per_capita / 1000 : null),
+    formato: (v) => numero(v, 1),
+    barra: null,
+  },
+  {
+    chave: "alertas",
+    rotulo: "Alertas",
+    unidade: "da aba Onde agir",
+    dica: "Quantos alertas da aba Onde agir o município acumula",
+    valor: (l) => l.alertas,
+    formato: (v) => numero(v),
+    barra: null,
+  },
 ];
 
 export interface FiltroRapido {
@@ -74,18 +130,14 @@ export interface FiltroRapido {
 
 export const FILTROS_RAPIDOS: FiltroRapido[] = [
   { chave: "alertas", rotulo: "Dois alertas ou mais", teste: (l) => l.alertas >= 2 },
-  { chave: "acima", rotulo: "Acima do esperado", teste: (l) => (l.diferenca_do_esperado_na_uf ?? 0) >= 0.3 },
-  { chave: "abaixo", rotulo: "Abaixo do esperado", teste: (l) => (l.diferenca_do_esperado_na_uf ?? 0) <= -0.3 },
+  { chave: "acima", rotulo: "Acima da mesma riqueza", teste: (l) => (l.diferenca_do_esperado_na_uf ?? 0) >= 0.3 },
+  { chave: "abaixo", rotulo: "Abaixo da mesma riqueza", teste: (l) => (l.diferenca_do_esperado_na_uf ?? 0) <= -0.3 },
   { chave: "aprova", rotulo: "Aprova sem aprender", teste: (l) => l.aprova_sem_aprender === true },
   { chave: "atipica", rotulo: "Variação atípica", teste: (l) => l.variacao_atipica },
 ];
 
 /** Sem acento e em minúsculas, para a busca achar "Sao Jose" em "São José". */
-export const normalizar = (texto: string) =>
-  texto
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase();
+export const normalizar = (texto: string) => texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 export interface Ordem {
   coluna: string;

@@ -101,7 +101,7 @@ export function Explorar() {
                   valor: numero(acima),
                   descricao: (
                     <>
-                      <b>municípios acima do esperado</b> para a riqueza deles, por 0,3 ponto ou mais; {numero(abaixo)} abaixo
+                      <b>municípios acima dos de mesma riqueza</b> na UF, por 0,3 ponto ou mais; {numero(abaixo)} abaixo
                     </>
                   ),
                 },

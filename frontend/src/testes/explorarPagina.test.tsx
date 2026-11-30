@@ -47,7 +47,8 @@ vi.mock("../hooks/useExplorar", async (original) => ({
 }));
 
 vi.mock("../componentes/PainelMunicipio", () => ({
-  PainelMunicipio: ({ municipio }: { municipio: { municipio_nome: string } | null }) => (municipio ? <div role="dialog">{municipio.municipio_nome}</div> : null),
+  PainelMunicipio: ({ municipio }: { municipio: { municipio_nome: string } | null }) =>
+    municipio ? <div role="dialog">{municipio.municipio_nome}</div> : null,
 }));
 
 const { Explorar } = await import("../paginas/Explorar");
@@ -91,9 +92,9 @@ describe("página Explorar", () => {
 
     await usuario.click(screen.getByRole("button", { name: "Dois alertas ou mais" }));
     expect(nomes()).toEqual(["Recife", "Água Preta"]);
-    await usuario.click(screen.getByRole("button", { name: "Abaixo do esperado" }));
+    await usuario.click(screen.getByRole("button", { name: "Abaixo da mesma riqueza" }));
     expect(nomes()).toEqual(["Recife", "Água Preta"]);
-    await usuario.click(screen.getByRole("button", { name: "Acima do esperado" }));
+    await usuario.click(screen.getByRole("button", { name: "Acima da mesma riqueza" }));
     expect(screen.getByText("Nenhum município com esses filtros.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Exportar CSV" })).toBeDisabled();
   });

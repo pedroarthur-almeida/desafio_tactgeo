@@ -38,7 +38,7 @@ const limitar = (v: number) => Math.max(0, Math.min(1, v));
 export const ALERTAS: Alerta[] = [
   {
     chave: "esperado",
-    titulo: "Abaixo do esperado",
+    titulo: "Abaixo da mesma riqueza",
     unidade: "pontos de IDEB",
     criterio: "IDEB 0,3 ponto ou mais abaixo do de municípios de mesma riqueza na UF",
     porque: "O município rende menos do que outros com a mesma realidade econômica conseguem: a renda não explica a diferença.",
