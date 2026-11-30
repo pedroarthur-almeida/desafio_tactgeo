@@ -139,7 +139,7 @@ export function TabelaAlertas({ linhas, porAlerta, aoSelecionar, filtro = null, 
                             {c.texto}
                           </td>
                         ) : (
-                          // Fora do limite: o valor do município em cinza, para não parecer dado ausente.
+                          // Fora do limite: o valor do município, em cinza; "sem dado" quando a fonte não traz.
                           <td
                             key={a.chave}
                             className={valores[i] === null ? "fora sem-dado" : "fora"}

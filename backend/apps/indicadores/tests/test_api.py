@@ -112,7 +112,7 @@ def test_ficha_de_municipio_inexistente(cliente, base_da_api):
 
 
 # ---------------------------------------------------------------------------
-# Dados do Panorama: alunos sem internet, esperado na UF, pares e desigualdade
+# Tabela por município: alunos sem internet, esperado na UF, pares e desigualdade
 # ---------------------------------------------------------------------------
 
 

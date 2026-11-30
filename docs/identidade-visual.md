@@ -98,8 +98,8 @@ Regras:
   legível em escala de cinza.
 - Cor nunca é a única codificação: legenda, rótulos diretos e sinal (+/−) nos
   valores.
-- O par azul e verde-azulado das redes foi verificado para protanopia e
-  deuteranopia, com contraste mínimo de 3:1 com o fundo dos gráficos.
+- Ganho e perda usam azul e laranja, e não verde e vermelho, que se
+  confundem na protanopia e na deuteranopia.
 
 ## Tipografia
 

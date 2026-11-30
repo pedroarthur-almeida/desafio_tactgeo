@@ -430,7 +430,7 @@ Na tabela, toda célula tem o valor do município: colorida quando o alerta
 está ativo, em cinza quando está dentro do limite, e "sem dado" quando a
 fonte não traz o valor (por exemplo, a variação de quem não tinha IDEB na
 edição anterior, ou a passagem para os anos finais de quem não tem os dois
-resultados). Célula vazia parecia dado ausente.
+resultados). Uma célula vazia seria lida como dado ausente.
 
 ### Matrículas
 
@@ -458,10 +458,10 @@ sem aprender entre as 3 maiores das UFs; nota explicando menos de 70% das
 diferenças de IDEB (reprovação e abandono pesando); desigualdade que cresceu
 mais que o IDEB; perda recorrente nos anos finais em 5% dos municípios ou mais;
 nenhum município aprovando sem aprender. Sem nada disso, a parcela comparada à
-do Brasil. "O que separa os municípios é a aprendizagem" não serve de título:
-nos anos iniciais, a nota explica mais de 70% das diferenças em todas as UFs,
-e a frase seria a mesma para todas. A análise cujo fato foi para o título da
-aba ganha um título pelos números, para não repetir.
+do Brasil. O peso da nota só vira título abaixo de 70%: nos anos iniciais, a
+nota explica mais que isso em todas as UFs, e o título seria igual em todas.
+A análise cujo fato foi para o título da aba ganha um título pelos números,
+para não repetir.
 
 A perda recorrente nos anos finais é contada nas 4 últimas edições até a
 escolhida, não só até a mais recente. Com menos de 10 municípios no recorte,

@@ -1,7 +1,7 @@
 # =====================================================================
 # Ambiente e segredos
 # =====================================================================
-# Variáveis de ambiente reais (senhas, chaves). Só o modelo vai pro repo.
+# Variáveis de ambiente reais (senhas, chaves). Só o modelo (.env.example) é versionado.
 .env
 .env.*
 !.env.example
@@ -46,8 +46,8 @@ pnpm-debug.log*
 # =====================================================================
 # Dados
 # =====================================================================
-# Arquivos brutos baixados do INEP/IBGE podem ser grandes: são obtidos
-# pelo script de download, não versionados. As pastas são mantidas
+# Arquivos baixados do INEP e do IBGE (cerca de 750 MB) e descartes do ETL:
+# o ETL baixa e gera de novo, não são versionados. As pastas são mantidas
 # com um .gitkeep.
 data/raw/*
 !data/raw/.gitkeep

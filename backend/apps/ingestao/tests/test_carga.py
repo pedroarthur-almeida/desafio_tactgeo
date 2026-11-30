@@ -1,6 +1,6 @@
 """
-Testes da carga idempotente: é o que garante "a integridade dos dados durante
-novas execuções do processo de ingestão" (requisito 3.1 do enunciado).
+Testes da carga idempotente: rodar a ingestão de novo não duplica dados, atualiza
+o que a fonte corrigiu e remove só o que saiu da fonte, dentro do escopo da carga.
 """
 
 import pytest

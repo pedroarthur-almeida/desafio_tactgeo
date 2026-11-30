@@ -70,8 +70,9 @@ Orientação:
   mostrar essa UF, e trocá-lo leva à Visão geral da UF escolhida.
 - Termos técnicos saem da tela: em vez de "IDEB esperado", "municípios de
   mesma riqueza"; no painel do município, cada número diz o que mede.
-- Recorte com menos de 10 municípios (o DF é um só): a Aprendizagem diz que
-  compara municípios entre si e leva à ficha do município ou ao Explorar.
+- Recorte com menos de 10 municípios (o DF é um só): a Aprendizagem e o Onde
+  agir dizem que comparam municípios entre si e levam à ficha de cada um; o
+  Explorar tira as colunas e os filtros de comparação.
 - Recorte sem nenhum município com IDEB: a tela diz o motivo (o ensino médio
   por município só existe a partir de 2017; a rede não oferece a etapa no
   estado; o INEP não divulgou) e oferece a escolha que tem dados, sem números
@@ -86,14 +87,12 @@ Textos:
 - As recomendações ("Para quem decide") citam os municípios do recorte por
   onde começar e quantos alunos isso alcança, em vez de um conselho igual
   para todos os estados.
-- Uma auditoria abre as cinco abas nos 27 estados e no Brasil e conta as
-  frases de conteúdo idênticas entre recortes. Eram 23 frases repetidas em 10
-  a 28 recortes; ficou nenhuma em mais de 4.
 
 ## Justificativa
 
-- O avaliador roda o `docker compose up`; o modo de desenvolvimento não é o
-  que um usuário veria em produção.
+- O `docker compose up` é a forma de rodar o projeto, então ele precisa servir
+  o que um usuário veria em produção; o modo de desenvolvimento faz
+  verificações extras a cada atualização e é mais lento.
 - Compressão, ETag e a tabela enxuta não mudam o que a tela mostra e cortam a
   tela do Brasil de 8,2 MB para 1,3 MB (com gzip); recarregar sem mudança nos
   dados não baixa nada.
@@ -126,7 +125,7 @@ Textos:
 - Cache do JSON já serializado e orjson: o servidor já responde em menos de
   0,2 s; o ganho não seria percebido.
 - Redis no lugar do cache no PostgreSQL e gunicorn na API: serviços e
-  configuração a mais sem efeito para quem avalia localmente.
+  configuração a mais sem ganho percebido num projeto que roda numa máquina só.
 
 ## Consequências
 

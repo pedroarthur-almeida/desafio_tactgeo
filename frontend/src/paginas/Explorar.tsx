@@ -58,7 +58,7 @@ export function Explorar() {
   const acima = d.linhas.filter((l) => (l.diferenca_do_esperado_na_uf ?? 0) >= 0.3).length;
   const abaixo = d.linhas.filter((l) => (l.diferenca_do_esperado_na_uf ?? 0) <= -0.3).length;
   // A comparação por riqueza só existe em UFs com pelo menos 10 municípios no recorte: sem ela,
-  // o número e os filtros de riqueza dariam zero, como se fosse um resultado.
+  // o número e os filtros de riqueza saem da tela.
   const temRiqueza = d.linhas.some((l) => l.diferenca_do_esperado_na_uf !== null);
   // Os alertas comparam o município com os outros do recorte: com menos de 10, como no Onde agir, saem.
   const temAlertas = d.linhas.length >= MINIMO_MUNICIPIOS;

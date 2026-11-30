@@ -23,7 +23,7 @@
     radial-gradient(110% 60% at 50% 118%, rgba(232, 149, 31, 0.16), rgba(232, 149, 31, 0.05) 45%, transparent 70%),
     linear-gradient(180deg, #f8f5ef 0%, #efe8dc 100%);
   --faixa-alt: #f0ece4;
-  /* Redes e variação (divergente da identidade, sem vermelho e verde). */
+  /* Ganho e perda: azul e laranja, sem vermelho e verde, que se confundem no daltonismo. */
   --ganho: #2b5fb5;
   --perda: #b8561c;
 

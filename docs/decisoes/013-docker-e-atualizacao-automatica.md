@@ -2,8 +2,8 @@
 
 ## Contexto
 
-Até aqui, o banco e o dashboard rodavam em containers, e o backend na máquina,
-com uma venv. Quem clonasse o projeto precisava de Python e de um passo a passo
+O banco e o dashboard rodavam em containers, e o backend na máquina, com uma
+venv. Quem clonasse o projeto precisava de Python e de um passo a passo
 manual. As fontes também só eram atualizadas quando alguém rodava o `ingerir`.
 
 ## Decisão
@@ -56,8 +56,8 @@ manual. As fontes também só eram atualizadas quando alguém rodava o `ingerir`
 - Volumes para dados e logs funcionam com qualquer usuário da máquina; uma
   pasta montada criada pelo Docker no Linux pertence ao root, e o usuário do
   container não conseguiria escrever nela.
-- O servidor de desenvolvimento do Django é suficiente para avaliar o
-  projeto localmente; as configurações de produção existem
+- O servidor de desenvolvimento do Django basta para rodar o projeto numa
+  máquina; as configurações de produção existem
   (`config.settings.production`) e são checadas no CI.
 
 ## Alternativas descartadas

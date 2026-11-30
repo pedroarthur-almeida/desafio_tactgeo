@@ -155,7 +155,7 @@ export function Abertura(p: PropsAbertura) {
               </div>
             )}
             {p.subiram &&
-              // Com poucos municípios, um percentual não informa nada: a contagem diz o mesmo sem exagero.
+              // Com menos de 10 municípios, a contagem ("1 de 2"), e não o percentual.
               (p.subiram.total < MINIMO_MUNICIPIOS ? (
                 <div className="numero">
                   <div className="v">
@@ -182,7 +182,7 @@ export function Abertura(p: PropsAbertura) {
         </div>
 
         {p.linhas.length === 0 ? (
-          // Um mapa inteiro hachurado não diz nada: no lugar dele, o porquê, que o aviso abaixo detalha.
+          // Sem nenhum município com IDEB, uma mensagem ocupa o lugar do mapa; o aviso abaixo dá o motivo.
           <div className="mapa-area mapa-vazio">
             <h2>Sem IDEB por município</h2>
             <p>O mapa pinta cada município pelo IDEB, e nesta etapa, rede e edição nenhum tem resultado. O aviso abaixo explica por quê e o que escolher.</p>

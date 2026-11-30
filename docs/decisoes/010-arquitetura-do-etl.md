@@ -52,7 +52,8 @@ problemas pontuais da fonte. Problemas conhecidos de cada fonte em
 ## Consequências
 
 - Fonte nova: pipeline em `fontes/`, funções em `transformacoes/` e testes.
-- Censo Escolar (~1,2 milhão de linhas) carrega em cerca de 3 minutos na
-  máquina e 7 no container.
+- Censo Escolar (~1,2 milhão de linhas): de 2 a 7 minutos para gravar no
+  banco, no container; ler e transformar os cinco anos leva 11 s
+  ([etl.md](../etl.md#como-executar)).
 - Arquivos de descarte se acumulam em `<DATA_DIR>/processed/descartes/`.
 - Mudança de escala exige ajustar ETL e restrições do banco juntos.
