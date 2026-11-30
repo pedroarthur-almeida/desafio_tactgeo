@@ -28,6 +28,9 @@ export interface IdebOficial {
   rede: Rede;
   ano: number;
   ideb: number | null;
+  /** Componentes do IDEB: nota média padronizada do SAEB (0 a 10) e indicador de rendimento (0 a 1). */
+  nota_media_padronizada?: number | null;
+  indicador_rendimento?: number | null;
 }
 
 /** /status/: quando cada fonte foi carregada (nulo: ainda não foi) e quais estão carregando agora. */

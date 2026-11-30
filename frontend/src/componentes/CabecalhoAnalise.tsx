@@ -14,9 +14,11 @@ export interface CabecalhoAnaliseProps {
   numeros: NumeroDoCabecalho[];
   /** Conteúdo da coluna da direita (um gráfico ou o mapa). */
   lateral?: ReactNode;
+  /** Conteúdo abaixo do texto, no lugar dos números (atalhos, por exemplo). */
+  rodape?: ReactNode;
 }
 
-export function CabecalhoAnalise({ sobrelinha, titulo, lead, numeros, lateral }: Readonly<CabecalhoAnaliseProps>) {
+export function CabecalhoAnalise({ sobrelinha, titulo, lead, numeros, lateral, rodape }: Readonly<CabecalhoAnaliseProps>) {
   return (
     <section className="abertura" aria-labelledby="titulo-analise">
       <div className="abertura-grade" style={lateral ? undefined : { gridTemplateColumns: "minmax(0, 1fr)" }}>
@@ -38,6 +40,7 @@ export function CabecalhoAnalise({ sobrelinha, titulo, lead, numeros, lateral }:
               ))}
             </div>
           )}
+          {rodape}
         </div>
         {lateral && <div className="mapa-area">{lateral}</div>}
       </div>
