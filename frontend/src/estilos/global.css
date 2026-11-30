@@ -1781,6 +1781,38 @@ main {
 .tabela-alertas td.vazio {
   background: color-mix(in srgb, var(--superficie) 55%, transparent);
 }
+/* Fora do limite: o valor do município, apagado, sem fundo. */
+.tabela-alertas td.fora {
+  text-align: center;
+  padding: 7px 6px;
+  color: var(--texto-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tabela-alertas td.fora.sem-dado {
+  font-size: 12px;
+  font-style: italic;
+  opacity: 0.8;
+}
+/* Filtros por alerta, acima da tabela. */
+.filtros-alerta {
+  align-items: center;
+  margin: 0 0 14px;
+}
+.filtros-alerta > span {
+  color: var(--texto-2);
+  font-size: 13px;
+  margin-right: 2px;
+}
+.filtros-alerta .chip small {
+  margin-left: 4px;
+  color: var(--texto-3);
+  font-variant-numeric: tabular-nums;
+}
+.filtros-alerta .chip.ativo small {
+  color: inherit;
+  opacity: 0.8;
+}
 .rodape-tabela {
   display: flex;
   flex-wrap: wrap;

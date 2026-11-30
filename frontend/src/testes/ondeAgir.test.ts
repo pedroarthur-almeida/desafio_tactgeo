@@ -42,4 +42,14 @@ describe("alertas de Onde agir", () => {
     expect(grave.gravidade).toBeGreaterThan(leve.gravidade);
     expect(ALERTAS[i]!.avaliar(m(3, { alunos_sem_internet: 100 }), contexto)).toBeNull();
   });
+  it("fora do limite, a célula traz o valor do município; sem o dado, nulo", () => {
+    const [linha] = reunirAlertas([m(1, { diferenca_do_esperado_na_uf: -0.1, alunos_sem_internet: 320, variacao_matriculas_regulares: null })], {
+      ...contexto,
+      comTrajetoria: new Set([1]),
+    });
+    expect(linha!.total).toBe(0);
+    expect(linha!.valores).toEqual(["−0,1", "6,0", "32%", null, "+0,1", "não"]);
+    // Sem a passagem para os anos finais calculada, "não" seria afirmar o que não se sabe.
+    expect(reunirAlertas([m(2, {})], contexto)[0]!.valores.at(-1)).toBeNull();
+  });
 });

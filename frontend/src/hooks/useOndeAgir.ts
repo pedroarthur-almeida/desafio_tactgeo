@@ -15,6 +15,8 @@ import { trajetoriaNaEdicao } from "./useAprendizagem";
 export interface Contexto {
   recorrentes: Set<number>;
   limiteNota: number | null;
+  /** Municípios com a passagem dos anos iniciais para os finais calculada (os outros: sem dado). */
+  comTrajetoria?: Set<number>;
 }
 
 export interface Avaliacao {
@@ -31,6 +33,8 @@ export interface Alerta {
   /** Por que o alerta importa para quem planeja, em linguagem simples. */
   porque: string;
   avaliar: (l: LinhaMunicipio, c: Contexto) => Avaliacao | null;
+  /** Valor do município quando o alerta não está ativo; nulo se a fonte não traz o dado. */
+  valor: (l: LinhaMunicipio, c: Contexto) => string | null;
 }
 
 const limitar = (v: number) => Math.max(0, Math.min(1, v));
@@ -46,6 +50,7 @@ export const ALERTAS: Alerta[] = [
       const d = l.diferenca_do_esperado_na_uf;
       return d !== null && d <= -0.3 ? { texto: comSinal(d), gravidade: limitar((-d - 0.3) / 1.2) } : null;
     },
+    valor: (l) => (l.diferenca_do_esperado_na_uf !== null ? comSinal(l.diferenca_do_esperado_na_uf) : null),
   },
   {
     chave: "aprova",
@@ -57,6 +62,7 @@ export const ALERTAS: Alerta[] = [
       l.aprova_sem_aprender && l.nota_media !== null
         ? { texto: numero(l.nota_media, 1), gravidade: c.limiteNota ? limitar((c.limiteNota - l.nota_media) / 0.8) : 0.5 }
         : null,
+    valor: (l) => (l.nota_media !== null ? numero(l.nota_media, 1) : null),
   },
   {
     chave: "internet",
@@ -68,6 +74,7 @@ export const ALERTAS: Alerta[] = [
       const p = l.alunos ? (l.alunos_sem_internet ?? 0) / l.alunos : null;
       return p !== null && p >= 0.5 ? { texto: `${numero(p * 100)}%`, gravidade: limitar((p - 0.5) / 0.5) } : null;
     },
+    valor: (l) => (l.alunos ? `${numero((100 * (l.alunos_sem_internet ?? 0)) / l.alunos)}%` : null),
   },
   {
     chave: "matriculas",
@@ -79,6 +86,7 @@ export const ALERTAS: Alerta[] = [
       const v = l.variacao_matriculas_regulares;
       return v !== null && v <= -10 ? { texto: `${comSinal(v, 0)}%`, gravidade: limitar((-v - 10) / 20) } : null;
     },
+    valor: (l) => (l.variacao_matriculas_regulares !== null ? `${comSinal(l.variacao_matriculas_regulares, 0)}%` : null),
   },
   {
     chave: "atipica",
@@ -87,6 +95,7 @@ export const ALERTAS: Alerta[] = [
     criterio: "IDEB mudou 2 pontos ou mais desde a edição anterior; vale conferir antes de concluir",
     porque: "Uma mudança tão grande em dois anos é rara: pode ser avanço real ou problema na aplicação da prova.",
     avaliar: (l) => (l.variacao_atipica && l.variacao !== null ? { texto: comSinal(l.variacao), gravidade: limitar((Math.abs(l.variacao) - 2) / 2) } : null),
+    valor: (l) => (l.variacao !== null ? comSinal(l.variacao) : null),
   },
   {
     chave: "anos-finais",
@@ -95,12 +104,15 @@ export const ALERTAS: Alerta[] = [
     criterio: "Perdeu 20 posições ou mais dos anos iniciais para os finais em 3 das 4 últimas edições",
     porque: "A queda se repete: o problema está na passagem para os anos finais, e não num ano ruim.",
     avaliar: (l, c) => (c.recorrentes.has(l.municipio) ? { texto: "sim", gravidade: 1 } : null),
+    valor: (l, c) => (c.comTrajetoria?.has(l.municipio) ? "não" : null),
   },
 ];
 
 export interface LinhaDeAlertas {
   municipio: LinhaMunicipio;
   celulas: (Avaliacao | null)[];
+  /** Valor de cada alerta fora do limite (nulo: sem dado), para a célula não ficar em branco. */
+  valores: (string | null)[];
   total: number;
   /** Cada alerta ativo vale de 0,5 (no limite) a 1 (muito além dele). */
   pontuacao: number;
@@ -111,7 +123,8 @@ export function reunirAlertas(linhas: LinhaMunicipio[], contexto: Contexto): Lin
     .map((municipio) => {
       const celulas = ALERTAS.map((a) => a.avaliar(municipio, contexto));
       const ativos = celulas.filter((c): c is Avaliacao => c !== null);
-      return { municipio, celulas, total: ativos.length, pontuacao: ativos.reduce((s, c) => s + 0.5 + 0.5 * c.gravidade, 0) };
+      const valores = ALERTAS.map((a) => a.valor(municipio, contexto));
+      return { municipio, celulas, valores, total: ativos.length, pontuacao: ativos.reduce((s, c) => s + 0.5 + 0.5 * c.gravidade, 0) };
     })
     .sort((a, b) => b.total - a.total || b.pontuacao - a.pontuacao || (b.municipio.alunos ?? 0) - (a.municipio.alunos ?? 0));
 }
@@ -119,13 +132,12 @@ export function reunirAlertas(linhas: LinhaMunicipio[], contexto: Contexto): Lin
 export function useOndeAgir(filtros: Filtros, ativo = true) {
   const tabela = useTabela(filtros, ativo);
   const trajetoria = useTrajetoria(filtros, ativo);
-  const recorrentes = useMemo(
-    () => new Set((trajetoria.data ? trajetoriaNaEdicao(trajetoria.data, filtros.ano) : []).filter((l) => l.recorrente).map((l) => l.municipio)),
-    [trajetoria.data, filtros.ano],
-  );
+  const naEdicao = useMemo(() => (trajetoria.data ? trajetoriaNaEdicao(trajetoria.data, filtros.ano) : []), [trajetoria.data, filtros.ano]);
+  const recorrentes = useMemo(() => new Set(naEdicao.filter((l) => l.recorrente).map((l) => l.municipio)), [naEdicao]);
+  const comTrajetoria = useMemo(() => new Set(naEdicao.map((l) => l.municipio)), [naEdicao]);
   const linhas = useMemo(() => tabela.data?.municipios ?? [], [tabela.data]);
   const limiteNota = tabela.data?.parametros.nota_quartil_inferior ?? null;
-  const alertas = useMemo(() => reunirAlertas(linhas, { recorrentes, limiteNota }), [linhas, recorrentes, limiteNota]);
+  const alertas = useMemo(() => reunirAlertas(linhas, { recorrentes, limiteNota, comTrajetoria }), [linhas, recorrentes, limiteNota, comTrajetoria]);
   const porAlerta = useMemo(() => ALERTAS.map((_, i) => alertas.filter((a) => a.celulas[i]).length), [alertas]);
   return { carregando: !tabela.data || !trajetoria.data, erro: tabela.error ?? trajetoria.error, linhas, alertas, porAlerta };
 }
