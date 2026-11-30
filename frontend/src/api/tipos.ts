@@ -30,6 +30,14 @@ export interface IdebOficial {
   ideb: number | null;
 }
 
+/** /status/: quando cada fonte foi carregada (nulo: ainda não foi) e quais estão carregando agora. */
+export interface StatusDaCarga {
+  api: string;
+  banco: string;
+  ultima_atualizacao: Record<string, string | null>;
+  em_andamento: string[];
+}
+
 export interface Resumo {
   recorte: { abrangencia: "BRASIL" | "UF" | "MUNICIPIO"; codigo: number | null; nome: string; uf: string | null };
   censo: {

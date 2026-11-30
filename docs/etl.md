@@ -210,7 +210,13 @@ No Docker, `LOG_DIR` é o volume `logs` (`/app/logs`); fora dele, a pasta
 [INFO] apps.ingestao.pipeline: [INEP_IDEB_OFICIAL] Sucesso em 2.6s | lidas=366 inseridas=4026 atualizadas=0 removidas=0 descartadas=0
 ```
 
-Após uma carga com sucesso, o comando limpa o cache da API.
+Após cada fonte carregada com sucesso, o comando limpa o cache da API, e não
+só no fim: o dashboard mostra os dados que já estão no banco. As chaves do
+cache também mudam com a versão dos dados (ver [api.md](api.md)), o que cobre
+uma carga interrompida antes da limpeza. Enquanto alguma fonte nunca foi
+carregada, o dashboard não abre as abas: mostra o progresso de cada fonte e
+abre sozinho quando a última termina. Nas cargas seguintes, os dados antigos
+ficam no banco até os novos entrarem inteiros, e o painel segue no ar.
 
 ## Resultado da carga
 

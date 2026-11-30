@@ -226,7 +226,8 @@ CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=["http://localho
 CORS_ALLOW_METHODS = ["GET", "OPTIONS"]
 
 # Cache das respostas pesadas (agregados, mapa). Os dados só mudam quando o
-# ETL roda, e o comando ingerir limpa o cache ao final. O cache fica numa
+# ETL roda: a chave leva a versão dos dados (apps/ingestao/versao.py), e o
+# comando ingerir limpa o cache ao fim de cada fonte. O cache fica numa
 # tabela do próprio PostgreSQL: é compartilhado entre os processos (servidor e
 # comando de ingestão), sem exigir outro serviço. Tabela criada com
 # "python manage.py createcachetable".

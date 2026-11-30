@@ -63,7 +63,7 @@ Consultas que cruzam fontes, usadas pelo dashboard.
 | Endpoint | Descrição | Filtros |
 |---|---|---|
 | `ingestao/execucoes/` | Histórico das execuções do ETL, sem detalhes internos | `fonte`, `situacao` |
-| `status/` | Se a API e o banco estão no ar e quando cada fonte foi atualizada | |
+| `status/` | Se a API e o banco estão no ar, quando cada fonte foi atualizada (nulo: ainda não carregada) e quais estão carregando agora (`em_andamento`) | |
 
 ## Parâmetros
 
@@ -225,7 +225,13 @@ Servidor local, dados reais (~1,85 milhão de linhas):
 
 Cache das respostas pesadas na tabela `cache_api` do PostgreSQL (criada ao
 subir o container ou com `python manage.py createcachetable`), compartilhada
-com o comando do ETL, que a limpa após cada carga.
+com o comando do ETL. A chave de cada resposta leva a versão dos dados, o id
+da última execução do ETL concluída com sucesso
+([`apps/ingestao/versao.py`](../backend/apps/ingestao/versao.py)): quando uma
+fonte termina, nada calculado antes dela volta a ser servido. Sem isso, quem
+abrisse o dashboard durante a primeira carga deixaria respostas vazias em cache
+até o fim da carga, ou por 24 horas se ela fosse interrompida. O comando do ETL
+também limpa o cache ao fim de cada fonte, para não acumular respostas antigas.
 
 As respostas saem comprimidas com gzip e com ETag e `Cache-Control: no-cache`:
 o navegador guarda a resposta e, ao repetir a chamada, recebe 304 sem corpo se

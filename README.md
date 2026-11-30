@@ -292,8 +292,9 @@ docker compose exec backend python manage.py ingerir --todas
 
 Baixa cerca de 750 MB na primeira vez e leva uns 10 minutos, a maior parte
 no Censo Escolar. Ao terminar, mostra "7 fonte(s) processada(s)". Os arquivos
-ficam num volume do Docker e não são baixados de novo. O dashboard só mostra
-dados depois dessa etapa.
+ficam num volume do Docker e não são baixados de novo. Aberto antes do fim da
+primeira carga, o dashboard mostra o progresso de cada fonte no lugar das abas
+e abre sozinho quando os dados estão completos.
 
 | Endereço | O quê |
 |---|---|

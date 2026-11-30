@@ -2,6 +2,8 @@
 
 from django.core.cache import cache
 
+from apps.ingestao.versao import chave_versionada
+
 from .models import ContornoMunicipio
 
 
@@ -10,10 +12,10 @@ def contornos_geojson(sigla_uf: str | None = None) -> dict:
     FeatureCollection com o contorno dos municípios (de uma UF ou do Brasil).
 
     Cada feature leva o código e o nome do município; o dashboard liga as
-    cores do mapa aos indicadores pelo código. O resultado fica em cache: os
-    contornos só mudam quando o ETL roda.
+    cores do mapa aos indicadores pelo código. O resultado fica em cache, com a chave presa à versão dos dados
+    (ver apps/ingestao/versao.py).
     """
-    chave = f"contornos:{(sigla_uf or 'BR').upper()}"
+    chave = chave_versionada(f"contornos:{(sigla_uf or 'BR').upper()}")
     if (dados := cache.get(chave)) is not None:
         return dados
 

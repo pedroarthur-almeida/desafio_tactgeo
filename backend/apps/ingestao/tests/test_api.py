@@ -1,8 +1,13 @@
+from datetime import timedelta
+
 import pytest
 from django.core.cache import cache
 from django.core.management import call_command
+from django.utils import timezone
 
 from apps.ingestao.models import ExecucaoIngestao, SituacaoExecucao
+from apps.ingestao.versao import chave_versionada
+from apps.territorios.selectors import contornos_geojson
 
 pytestmark = pytest.mark.django_db
 
@@ -26,6 +31,32 @@ def test_status_informa_banco_e_ultima_atualizacao(cliente, base_da_api):
     assert (dados["api"], dados["banco"]) == ("ok", "ok")
     assert dados["ultima_atualizacao"]["IBGE_PIB"] is not None
     assert dados["ultima_atualizacao"]["INEP_IDEB_OFICIAL"] is None  # só houve falha
+
+
+def test_status_lista_so_cargas_em_andamento_recentes(cliente, db):
+    agora = ExecucaoIngestao.objects.create(fonte="INEP_CENSO_ESCOLAR")
+    interrompida = ExecucaoIngestao.objects.create(fonte="IBGE_PIB")
+    # iniciada_em tem auto_now_add: a data antiga só entra por update.
+    ExecucaoIngestao.objects.filter(pk=interrompida.pk).update(iniciada_em=timezone.now() - timedelta(days=1))
+
+    dados = cliente.get("/api/v1/status/").json()
+
+    assert dados["em_andamento"] == [agora.fonte]
+    assert dados["ultima_atualizacao"]["INEP_CENSO_ESCOLAR"] is None
+
+
+def test_resposta_em_cache_deixa_de_valer_quando_uma_fonte_termina(settings, db):
+    """O que foi guardado durante uma carga (vazio ou incompleto) não volta depois dela."""
+    settings.CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+    cache.set(chave_versionada("contornos:PE"), {"guardado_durante_a_carga": True})
+    assert contornos_geojson("PE") == {"guardado_durante_a_carga": True}
+
+    # A fonte termina sem que ninguém limpe o cache (carga interrompida depois dela).
+    execucao = ExecucaoIngestao.objects.create(fonte="IBGE_MALHAS")
+    execucao.situacao, execucao.finalizada_em = SituacaoExecucao.SUCESSO, execucao.iniciada_em
+    execucao.save()
+
+    assert contornos_geojson("PE") == {"type": "FeatureCollection", "features": []}
 
 
 def test_ingestao_com_dados_novos_limpa_o_cache(settings, monkeypatch, db):
