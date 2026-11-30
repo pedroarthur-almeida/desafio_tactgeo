@@ -18,3 +18,4 @@ consequências.
 | [011](011-api.md) | API REST |
 | [012](012-frontend.md) | Frontend do dashboard |
 | [013](013-docker-e-atualizacao-automatica.md) | Docker completo e atualização automática dos dados |
+| [014](014-desempenho-e-abas-do-dashboard.md) | Desempenho e abas do dashboard |

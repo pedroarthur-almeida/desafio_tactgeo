@@ -68,7 +68,7 @@ o município em evidência. Nunca em blocos de texto.
 Entre parênteses: o menor contraste com os fundos em que o texto aparece.
 Todos atingem 4,5:1 (WCAG AA).
 
-A barra lateral e a abertura do Panorama são sempre noturnas, nos dois modos:
+A barra lateral e a abertura de cada aba são sempre noturnas, nos dois modos:
 degradê de `#0B1220` a `#111A2C`, com texto `#EEF1F6` (15,4:1), `#9AA6BB`
 (7,1:1) e `#78849C` (4,6:1).
 
@@ -78,18 +78,16 @@ Cada cor tem uma função fixa:
 
 | Função | Modo claro | Modo escuro | Onde |
 |---|---|---|---|
-| Série principal | `#2B6CD4` | `#4A8BE8` | Pontos e linhas dos municípios |
-| Redes pública e privada | `#2B6CD4` e `#16A08F` | `#4A8BE8` e `#1FA996` | Demografia e escola |
-| Ganho e perda | `#2B5FB5` e `#B8561C` | `#7EA6E0` e `#E0A476` | Cascata das matrículas, barras da tabela Explorar |
-| Destaque e gravidade | `#E8951F` | `#F2A43A` | Município em evidência; intensidade das células na tabela de alertas |
+| Série principal | `#2B6CD4` | `#4A8BE8` | Pontos dos municípios, barras de municípios |
+| Ganho e perda | `#2B5FB5` e `#B8561C` | `#7EA6E0` e `#E0A476` | Variação das matrículas por etapa, barras da tabela Explorar |
+| Destaque e gravidade | `#E8951F` | `#F2A43A` | Recorte na evolução do IDEB, município em evidência, intensidade das células na tabela de alertas |
 | Variação positiva e negativa | `#1F7A3F` e `#B3261E` | `#5CC282` e `#F0776C` | Variação do IDEB no painel do município, sempre com o sinal |
 
-Os mapas ficam no bloco de abertura, que é escuro nos dois temas:
+O mapa fica no bloco de abertura da Visão geral, que é escuro nos dois temas:
 
 | Escala | Cores | Onde |
 |---|---|---|
-| Sequencial, da noite ao amanhecer | `#22375C` → `#38507E` → `#66708A` → `#A08E6C` → `#D99C43` → `#F6CD78` | IDEB e alunos com internet: mais claro, maior |
-| Divergente | `#D8743A` → `#8A5A3C` → `#2E3443` → `#3D5F93` → `#7EA9EC` | Diferença do IDEB esperado: laranja abaixo, azul acima, o neutro quase some no fundo |
+| Sequencial, da noite ao amanhecer | `#22375C` → `#38507E` → `#66708A` → `#A08E6C` → `#D99C43` → `#F6CD78` | IDEB: mais claro, maior |
 
 Municípios sem dado no recorte aparecem hachurados, não com a cor mais baixa
 da escala.

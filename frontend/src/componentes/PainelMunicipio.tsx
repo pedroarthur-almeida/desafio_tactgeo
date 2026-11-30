@@ -3,10 +3,14 @@
 import { useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router";
 
+import { useParesDoMunicipio } from "../api/consultas";
 import type { Desigualdade, LinhaMunicipio } from "../api/tipos";
+import { ETAPAS, useFiltros } from "../filtros";
 import { ALERTAS } from "../hooks/useOndeAgir";
 import { valorDoAlerta } from "../paginas/ficha/textos";
+import { IDEB_QUASE_MAXIMO } from "./graficos/calculos";
 import { comSinal, numero } from "../util/formato";
+import { pontos } from "../paginas/visao-geral/textos";
 
 const ALERTA = (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
@@ -38,7 +42,10 @@ function Trajetoria({ m, desigualdade }: { m: LinhaMunicipio; desigualdade: Desi
   const x = (i: number) => 8 + (i * 344) / (anos.length - 1);
   const y = (v: number) => 8 + (1 - (v - lo) / Math.max(1, hi - lo)) * 92;
   const linha = (vals: (number | undefined)[]) =>
-    vals.map((v, i) => (v === undefined ? null : `${x(i).toFixed(1)},${y(v).toFixed(1)}`)).filter(Boolean).join(" ");
+    vals
+      .map((v, i) => (v === undefined ? null : `${x(i).toFixed(1)},${y(v).toFixed(1)}`))
+      .filter(Boolean)
+      .join(" ");
   const doMunicipio = anos.map((a) => serie[String(a)]);
   return (
     <div className="bloco">
@@ -79,6 +86,8 @@ export function PainelMunicipio({
 }) {
   const fechar = useRef<HTMLButtonElement>(null);
   const { search } = useLocation();
+  const [filtros] = useFiltros();
+  const pares = useParesDoMunicipio(municipio?.municipio ?? null, filtros);
   useEffect(() => {
     if (!municipio) return;
     fechar.current?.focus({ preventScroll: true });
@@ -91,6 +100,7 @@ export function PainelMunicipio({
   const dif = m?.diferenca_do_esperado_na_uf ?? null;
   const posicao = dif === null ? 50 : Math.max(3, Math.min(97, 50 + (dif / 2.5) * 50));
   const alertas = m ? pontosDeAtencao(m) : [];
+  const etapa = ETAPAS.find((e) => e.valor === filtros.etapa)!.rotulo.toLowerCase();
 
   return (
     <aside className={`painel-mun ${m ? "aberto" : ""}`} aria-hidden={!m} aria-label={m ? `Resumo de ${m.municipio_nome}` : undefined}>
@@ -108,26 +118,43 @@ export function PainelMunicipio({
           </div>
           <div className="metricas">
             <div className="metrica">
-              <div className="r">IDEB</div>
-              <div className="v num">
-                {numero(m.ideb, 1)}{" "}
-                {m.variacao !== null && <small style={{ color: m.variacao >= 0 ? "var(--bom)" : "var(--ruim)" }}>{comSinal(m.variacao)}</small>}
+              <div className="r">IDEB {filtros.ano}</div>
+              <div className="v num">{numero(m.ideb, 1)}</div>
+              <div className="d">
+                {m.variacao !== null ? (
+                  <span style={{ color: m.variacao >= 0 ? "var(--bom)" : "var(--ruim)" }}>
+                    {comSinal(m.variacao)} desde {filtros.ano - 2}
+                  </span>
+                ) : (
+                  etapa
+                )}
               </div>
             </div>
             <div className="metrica">
-              <div className="r">Esperado</div>
-              <div className="v num">{numero(m.ideb_esperado_na_uf, 1)}</div>
+              <div className="r">Nota no SAEB</div>
+              <div className="v num">{numero(m.nota_media, 1)}</div>
+              <div className="d">0 a 10, português e matemática</div>
             </div>
             <div className="metrica">
-              <div className="r">Nota · aprovação</div>
-              <div className="v num">
-                {numero(m.nota_media, 1)} <small style={{ color: "var(--texto-2)" }}>{m.rendimento !== null ? `${numero(m.rendimento * 100)}%` : ""}</small>
-              </div>
+              <div className="r">Aprovação</div>
+              <div className="v num">{m.rendimento !== null ? `${numero(m.rendimento * 100)}%` : "sem dado"}</div>
+              <div className="d">dos alunos passaram de ano</div>
             </div>
           </div>
+          <p className="explica-ideb">O IDEB é a nota multiplicada pela aprovação, numa escala de 0 a 10.</p>
+          {m.ideb >= IDEB_QUASE_MAXIMO && (
+            <p className="aviso-maximo">
+              IDEB de {numero(IDEB_QUASE_MAXIMO, 1)} ou mais está quase no máximo da escala: nota e aprovação perto do teto. Vale conferir antes de tomar como
+              exemplo.
+            </p>
+          )}
           {dif !== null && (
             <div className="bloco">
-              <h3>Em relação ao esperado</h3>
+              <h3>Comparado a municípios de mesma riqueza</h3>
+              <p>
+                Municípios {m.uf ? `de ${m.uf} ` : ""}com PIB per capita parecido costumam ter IDEB{" "}
+                <b style={{ color: "var(--texto)" }}>{numero(m.ideb_esperado_na_uf, 1)}</b>; {m.municipio_nome} tem {numero(m.ideb, 1)}.
+              </p>
               <div className="regua">
                 <div className="linha" />
                 <div className="marca" style={{ left: `${posicao}%` }} />
@@ -135,7 +162,7 @@ export function PainelMunicipio({
                   abaixo
                 </span>
                 <span className="rot" style={{ left: "50%", translate: "-50% 0" }}>
-                  esperado
+                  como os parecidos
                 </span>
                 <span className="rot" style={{ right: 0 }}>
                   acima
@@ -143,11 +170,13 @@ export function PainelMunicipio({
               </div>
               <p>
                 {Math.abs(dif) < 0.3 ? (
-                  "Dentro do esperado para municípios de mesma riqueza na UF."
+                  "Na mesma faixa dos municípios de riqueza parecida: a renda explica o resultado."
                 ) : (
                   <>
-                    <b style={{ color: "var(--texto)" }}>{comSinal(dif)} ponto</b> {dif > 0 ? "acima" : "abaixo"} do que municípios de mesma riqueza na UF
-                    alcançam.
+                    <b style={{ color: "var(--texto)" }}>
+                      {pontos(dif)} {dif > 0 ? "acima" : "abaixo"}
+                    </b>{" "}
+                    deles: {dif > 0 ? "vai além do que a riqueza do município explicaria." : "rende menos do que a riqueza do município permitiria."}
                   </>
                 )}
               </p>
@@ -167,8 +196,10 @@ export function PainelMunicipio({
           )}
           <div className="bloco">
             <h3>Com quem aprender</h3>
-            {m.pares.length ? (
-              m.pares.map((p) => (
+            {!pares.data ? (
+              <p>{pares.error ? "Não foi possível carregar a comparação." : "Carregando…"}</p>
+            ) : pares.data.length ? (
+              pares.data.map((p) => (
                 <button key={p.municipio} className="par" onClick={() => aoSelecionar(p.municipio)}>
                   <span>
                     <b>{p.municipio_nome}</b>

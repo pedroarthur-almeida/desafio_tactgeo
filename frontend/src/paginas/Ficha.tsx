@@ -3,17 +3,20 @@
  * quem pode aprender, que alertas tem e como está a escola (matrículas e internet).
  */
 
-import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { useEffect, useRef } from "react";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 
+import { useParesDoMunicipio, useResumoDoMunicipio } from "../api/consultas";
 import { CabecalhoAnalise } from "../componentes/CabecalhoAnalise";
+import { BarrasPorAno } from "../componentes/graficos/BarrasPorAno";
 import { ComparacaoPares } from "../componentes/graficos/ComparacaoPares";
 import { EvolucaoIdeb } from "../componentes/graficos/EvolucaoIdeb";
 import { ETAPAS, REDES, useFiltros } from "../filtros";
 import { evolucao, posicaoNaUf, useFichaMunicipio } from "../hooks/useFichaMunicipio";
 import { ALERTAS } from "../hooks/useOndeAgir";
 import { comSinal, numero, percentualComSinal } from "../util/formato";
-import { em } from "./panorama/textos";
-import { semDadoParaOAlerta, textoDaPosicao, tituloDaFicha, valorDoAlerta } from "./ficha/textos";
+import { em } from "./visao-geral/textos";
+import { anosAtipicos, leituraDaInternet, semDadoParaOAlerta, textoDaPosicao, tituloDaFicha, valorDoAlerta } from "./ficha/textos";
 
 const ANO_BASE_MATRICULAS = 2022;
 /** Abaixo disso, posição e esperado na UF dizem pouco (mesmo limite da API). */
@@ -26,6 +29,33 @@ export function Ficha() {
   const { search } = useLocation();
   const navegar = useNavigate();
   const d = useFichaMunicipio(codigo, filtros);
+  const pares = useParesDoMunicipio(Number.isInteger(codigo) ? codigo : null, filtros);
+  // População, PIB e Censo do ano da edição escolhida, como no resto do painel.
+  const doAno = useResumoDoMunicipio(Number.isInteger(codigo) ? codigo : null, filtros.ano);
+
+  // O filtro de território acompanha a UF do município. Ao abrir a ficha, ele passa a mostrar
+  // essa UF (sem criar entrada no histórico, para o "Voltar" levar à página de antes). Depois,
+  // trocar o território leva à Visão geral da UF escolhida: a ficha é de um município só.
+  const [, setBusca] = useSearchParams();
+  const ufDoMunicipio = d.ficha?.municipio.uf ?? null;
+  const sincronizada = useRef<number | null>(null);
+  useEffect(() => {
+    if (!ufDoMunicipio) return;
+    if (sincronizada.current !== codigo) {
+      sincronizada.current = codigo;
+      if (filtros.uf !== ufDoMunicipio)
+        setBusca(
+          (atual) => {
+            const proxima = new URLSearchParams(atual);
+            proxima.set("uf", ufDoMunicipio);
+            return proxima;
+          },
+          { replace: true },
+        );
+      return;
+    }
+    if (filtros.uf !== ufDoMunicipio) navegar({ pathname: "/", search });
+  }, [codigo, ufDoMunicipio, filtros.uf, search, setBusca, navegar]);
 
   if (d.erro) {
     return (
@@ -62,12 +92,19 @@ export function Ficha() {
 
   const censo = f.series.censo;
   const inicio = censo.find((c) => c.ano >= ANO_BASE_MATRICULAS);
-  const fim = censo[censo.length - 1];
-  const populacao = f.resumo.populacao;
+  const fim = censo.filter((c) => c.ano <= filtros.ano).at(-1);
+  const resumoDoAno = doAno.data ?? f.resumo;
+  const populacao = resumoDoAno.populacao;
   const poucosNaUf = !d.carregandoTabela && idebsDaUf.length > 0 && idebsDaUf.length < MINIMO_NA_UF;
-  const pib = f.resumo.pib_per_capita;
-  const internetEscolas = Object.entries(f.resumo.censo.escolas_publicas_com_internet_alunos ?? {}).filter(([, v]) => v !== null);
-  const semInternet = f.resumo.censo.alunos_publica_sem_internet;
+  const pib = resumoDoAno.pib_per_capita;
+  // Série das escolas conectadas até o Censo da edição escolhida, não além dele.
+  const anoDoCenso = resumoDoAno.censo.ano ?? Infinity;
+  const internetEscolas = Object.entries(f.resumo.censo.escolas_publicas_com_internet_alunos ?? {})
+    .filter((par): par is [string, number] => par[1] !== null)
+    .map(([ano, valor]) => ({ ano: Number(ano), valor }))
+    .filter((p) => p.ano <= anoDoCenso)
+    .sort((a, b) => a.ano - b.ano);
+  const semInternet = resumoDoAno.censo.alunos_publica_sem_internet;
   const etapasCenso = [
     { chave: "matriculas_infantil", rotulo: "Educação infantil" },
     { chave: "matriculas_fundamental", rotulo: "Ensino fundamental" },
@@ -84,7 +121,7 @@ export function Ficha() {
         sobrelinha={`Ficha do município · ${f.municipio.uf_nome} · ${f.municipio.regiao} · ${etapa.rotulo.toLowerCase()} · rede ${rede.rotulo.toLowerCase()} · ${filtros.ano}`}
         titulo={tituloDaFicha(nome, etapa.rotulo.toLowerCase(), ideb, { nome: f.municipio.uf_nome, ideb: ponto?.uf ?? null }, ponto?.brasil ?? null)}
         lead={[
-          populacao.valor ? `${numero(populacao.valor)} habitantes (estimativa do IBGE, ${populacao.ano})` : null,
+          populacao.valor ? `${numero(populacao.valor)} habitantes (IBGE, ${populacao.ano})` : null,
           pib.valor ? `PIB per capita de R$ ${numero(pib.valor / 1000, 1)} mil (${pib.ano})` : null,
           fim ? `${numero(fim.escolas)} escolas e ${numero(fim.matriculas)} matrículas no Censo Escolar ${fim.ano}, todas as redes` : null,
         ]
@@ -97,7 +134,7 @@ export function Ficha() {
                 valor: numero(idebsDaUf.length),
                 descricao: (
                   <>
-                    <b>municípios {em(f.municipio.uf_nome)} com IDEB nesta rede e etapa</b>: poucos para uma posição ou um esperado dizerem algo
+                    <b>municípios {em(f.municipio.uf_nome)} com IDEB nesta rede e etapa</b>: poucos para uma posição ou uma comparação por riqueza dizerem algo
                   </>
                 ),
               }
@@ -118,11 +155,11 @@ export function Ficha() {
             descricao:
               l && l.diferenca_do_esperado_na_uf === null ? (
                 <>
-                  <b>sem esperado</b>: a UF tem menos de {MINIMO_NA_UF} municípios com IDEB nesta rede e etapa para comparar
+                  <b>sem comparação por riqueza</b>: a UF tem menos de {MINIMO_NA_UF} municípios com IDEB nesta rede e etapa para comparar
                 </>
               ) : (
                 <>
-                  <b>pontos em relação ao esperado</b> para municípios de mesma riqueza na UF
+                  <b>pontos de IDEB em relação aos municípios de mesma riqueza</b> {em(f.municipio.uf_nome)}
                 </>
               ),
           },
@@ -163,12 +200,12 @@ export function Ficha() {
                 nome={nome}
                 ideb={l.ideb}
                 esperado={l.ideb_esperado_na_uf}
-                pares={l.pares}
+                pares={pares.data ?? []}
                 uf={{ sigla: f.municipio.uf, ideb: ponto?.uf ?? null }}
                 brasil={ponto?.brasil ?? null}
                 aoAbrir={(c) => navegar({ pathname: `/municipio/${c}`, search })}
               />
-              {l.pares.length === 0 && <p className="grafico-sub">Nenhum município parecido na UF tem IDEB pelo menos 0,5 ponto maior.</p>}
+              {pares.data?.length === 0 && <p className="grafico-sub">Nenhum município parecido na UF tem IDEB pelo menos 0,5 ponto maior.</p>}
             </div>
           ) : (
             <p className="nota-secao">{d.carregandoTabela ? "Carregando a comparação…" : "Sem IDEB nesta etapa, rede e edição para comparar."}</p>
@@ -210,8 +247,12 @@ export function Ficha() {
       <section className="secao">
         <div className="secao-cabeca">
           <h2>
-            Escola e matrículas
-            <span>Censo Escolar, todas as redes. A comparação começa em {ANO_BASE_MATRICULAS}, o primeiro ano com aulas presenciais.</span>
+            Alunos e escolas
+            <span>
+              Matrículas de todas as redes, pública e privada, por etapa, no Censo Escolar de {ANO_BASE_MATRICULAS} (o primeiro com aulas presenciais) e no da
+              edição escolhida. Mostra se cada etapa cresce ou encolhe no município; ao lado, quantos alunos da rede pública estudam em escolas sem internet
+              para eles.
+            </span>
           </h2>
         </div>
         <div className="ficha-escola">
@@ -254,14 +295,24 @@ export function Ficha() {
             </table>
           )}
           <div className="ficha-internet">
+            <h3>Internet para os alunos</h3>
             <div className="numero">
               <div className="v num">{semInternet.percentual !== null ? `${numero(semInternet.percentual)}%` : "—"}</div>
               <div className="d">
-                <b>dos alunos da rede pública</b> em escolas sem internet para os alunos ({numero(semInternet.sem_internet)} de {numero(semInternet.alunos)})
+                <b>dos alunos da rede pública</b> estudam em escolas sem internet para eles ({numero(semInternet.sem_internet)} de {numero(semInternet.alunos)}
+                {resumoDoAno.censo.ano ? `, Censo Escolar ${resumoDoAno.censo.ano}` : ""})
               </div>
             </div>
             {internetEscolas.length > 1 && (
-              <p>Escolas públicas com internet para os alunos: {internetEscolas.map(([ano, v]) => `${numero(v, 0)}% em ${ano}`).join(", ")}.</p>
+              <figure>
+                <figcaption>Escolas públicas com internet para os alunos</figcaption>
+                <BarrasPorAno
+                  pontos={internetEscolas}
+                  atipicos={anosAtipicos(internetEscolas)}
+                  rotulo={`Escolas públicas com internet para os alunos: ${internetEscolas.map((p) => `${numero(p.valor)}% em ${p.ano}`).join(", ")}`}
+                />
+                <p>Aqui a conta é por escola, e não por aluno: escolas pequenas pesam o mesmo que as grandes. {leituraDaInternet(internetEscolas)}</p>
+              </figure>
             )}
           </div>
         </div>

@@ -353,6 +353,25 @@ mostra também o primeiro número: quase todas as escolas têm internet; o que
 falta é ela chegar aos alunos. A medida não diz se o aluno tem internet em
 casa.
 
+Na ficha, a série de escolas públicas com internet para os alunos (por escola,
+não por aluno) marca como atípico o ano com um pico isolado: 30 pontos ou mais
+acima ou abaixo dos dois anos vizinhos, que entre si ficam a menos de 15 pontos.
+Em Cumaru (PE), por exemplo, a série é 5%, 6%, 77%, 6%, 12%, com 17 a 19 escolas
+públicas por ano. A barra aparece só com contorno, e a frase da
+tendência não usa esse ano.
+
+O padrão não é de um município só. De 2021 a 2025, 102 dos 5.571 municípios
+(1,8%) têm pelo menos um pico assim, 123 no total, espalhados entre 2022 (40),
+2023 (44) e 2024 (39), 74 para cima e 49 para baixo. A série nacional sobe sem
+saltos (31,5%, 35,4%, 39,2%, 40,4%, 42,5%), então não é um ano carregado errado
+pelo ETL. O número de escolas também não muda no ano do pico: muda a resposta
+das escolas à pergunta do Censo. Em 111 dos 123 casos a rede tem até 20 escolas
+públicas, e em 68 tem até 3, onde uma escola sozinha vale 33 pontos ou mais. Por
+isso a ficha diz que o valor "pode ser" erro de declaração, sem afirmar. Em 17
+municípios os picos caem em anos seguidos (Corupá, SC: 45%, 30%, 90%, 30%,
+100%); aí a série oscila, nenhum ano é marcado e a ficha diz que não há
+tendência clara.
+
 ### IDEB esperado na UF
 
 Reta com intercepto próprio por UF e inclinação comum (efeito fixo de UF):
@@ -387,12 +406,12 @@ limite) a 1:
 
 | Alerta | Limite | Gravidade 1 em |
 |---|---|---|
-| Abaixo do esperado | −0,3 ponto | −1,5 |
+| Abaixo da mesma riqueza | −0,3 ponto | −1,5 |
 | Aprova sem aprender | critério acima | nota 0,8 abaixo do quartil |
 | Sem internet | 50% dos alunos | 100% |
 | Matrículas em queda | −10% desde 2022 (ensino regular) | −30% |
 | Variação atípica | 2 pontos entre edições | 4 pontos |
-| Anos finais | 20 posições perdidas em 3 das 4 últimas edições | não há |
+| Anos finais | 20 posições perdidas em 3 das 4 últimas edições até a escolhida | não há |
 
 A ordem é pelo número de alertas e, no empate, pela soma de 0,5 + 0,5 ×
 gravidade de cada um.
@@ -401,19 +420,68 @@ gravidade de cada um.
 
 Ensino regular = infantil + fundamental + médio (sem EJA, que oscila muito, e
 sem profissional, que repete o técnico integrado ao médio). Comparações a
-partir de 2022, o primeiro Censo com aulas presenciais. Porte do município
-pela população do Censo 2022, em seis faixas: até 10 mil habitantes, 10 a 20
-mil, 20 a 50 mil, 50 a 100 mil, 100 a 500 mil e 500 mil ou mais. Com a EJA,
-Custódia (PE) aparecia com queda de 45% de 2021 a 2025; a queda era toda da
-EJA (de 9,5 mil para 1,7 mil), e o ensino regular estava estável.
+partir de 2022, o primeiro Censo com aulas presenciais. A API traz também a
+variação por porte do município (população do Censo 2022, em seis faixas: até
+10 mil habitantes, 10 a 20 mil, 20 a 50 mil, 50 a 100 mil, 100 a 500 mil e 500
+mil ou mais). Com a EJA, Custódia (PE) aparecia com queda de 45% de 2021 a
+2025; a queda era toda da EJA (de 9,5 mil para 1,7 mil), e o ensino regular
+estava estável.
 
-### Manchete do Panorama
+### Manchete da Visão geral
 
-O fato mais incomum do recorte entre as UFs, nesta ordem: posição entre as 3
-primeiras ou últimas; maior ou menor variação (sem empate com mais de uma
-UF); 0,5 ponto ou mais de distância para o Brasil; internet 10 pontos
-percentuais acima ou abaixo do país; desigualdade que mudou nas duas medidas.
-Sem nada disso, a variação comparada à do Brasil.
+O fato mais incomum do IDEB do recorte entre as UFs, nesta ordem: posição
+entre as 3 primeiras ou últimas; maior ou menor variação (sem empate com mais
+de uma UF); 0,5 ponto ou mais de distância para o Brasil. Sem nada disso, a
+variação comparada à do Brasil. Quando o INEP não publica o IDEB oficial da
+rede (a municipal, por UF), a manchete diz isso.
+
+### Título da Aprendizagem
+
+O fato mais incomum do recorte, nesta ordem: parcela de municípios que aprova
+sem aprender entre as 3 maiores das UFs; nota explicando menos de 70% das
+diferenças de IDEB (reprovação e abandono pesando); desigualdade que cresceu
+mais que o IDEB; perda recorrente nos anos finais em 5% dos municípios ou mais;
+nenhum município aprovando sem aprender. Sem nada disso, a parcela comparada à
+do Brasil. "O que separa os municípios é a aprendizagem" não serve de título:
+nos anos iniciais, a nota explica mais de 70% das diferenças em todas as UFs,
+e a frase seria a mesma para todas. A análise cujo fato foi para o título da
+aba ganha um título pelos números, para não repetir.
+
+A perda recorrente nos anos finais é contada nas 4 últimas edições até a
+escolhida, não só até a mais recente. Com menos de 10 municípios no recorte,
+a aba não calcula título nem análises.
+
+### Recomendações
+
+Cada "Para quem decide" aponta municípios do recorte: os três de nota mais
+baixa entre os que aprovam sem aprender (ou, se a aprovação pesa, os de
+aprovação mais baixa); os de IDEB no 10º percentil ou abaixo; os que perdem
+posição nos anos finais em mais edições; os três com mais alunos sem internet,
+com quantos alunos isso alcança; e o município rico com IDEB abaixo do que
+municípios de mesma riqueza costumam ter.
+
+### Entre as UFs
+
+IDEB oficial das 27 UFs na edição escolhida e na anterior. O título diz a
+distância até a UF com maior IDEB (ou, se o recorte for ela, até a de menor);
+o texto, quantas UFs subiram e quantas estão acima do Brasil. A posição e a
+variação do recorte ficam na manchete e nos números da abertura.
+
+### Abertura da Visão geral
+
+Cada número aparece uma vez. O texto abaixo da manchete só diz o que o mapa
+mostra. O primeiro número é o IDEB da edição, com a posição entre as UFs e o
+valor do Brasil; o segundo, a variação desde a edição anterior; o terceiro, a
+parcela de municípios que subiram. Quando a manchete já fala da variação, o
+segundo número some; quando fala da posição ("o 2º maior IDEB do país"), o
+primeiro fica só com o IDEB, o Brasil e a régua das UFs.
+
+### Evolução comparada ao Brasil
+
+Edições com IDEB oficial do recorte e do Brasil. Se o recorte ficou do mesmo
+lado do Brasil em todas, o título diz se a distância caiu, cresceu (0,1 ponto
+ou mais) ou se manteve; se trocou de lado, diz desde quando está acima ou
+abaixo.
 
 ### Posições e empates
 

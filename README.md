@@ -16,7 +16,7 @@ IBGE (municípios, população e PIB), trata e relaciona as fontes por
 município, guarda o resultado em PostgreSQL e o disponibiliza por uma
 API REST e um dashboard interativo.
 
-![Panorama de Pernambuco: manchete, números principais, mapa do IDEB por município e as análises da aba](docs/imagens/dashboard-panorama.png)
+![Visão geral de Pernambuco: manchete, posição entre as UFs, mapa do IDEB por município e a evolução comparada ao Brasil](docs/imagens/dashboard-visao-geral.png)
 
 ## Início rápido
 
@@ -76,33 +76,34 @@ IBGE (APIs)    ──┘
 ## O dashboard
 
 Filtros por UF (ou Brasil), etapa, rede e edição do IDEB, guardados no
-endereço. Cada aba responde a uma pergunta, e os textos são gerados a partir
-dos dados do recorte escolhido.
+endereço; a lista de cada filtro explica as opções. Cada aba responde a uma
+pergunta, e os textos são gerados a partir dos dados do recorte escolhido. A
+página "Como ler o painel" explica o IDEB, os filtros e as abas.
 
 | Aba | Pergunta |
 |---|---|
-| Panorama | Como o recorte está entre as UFs, quão desiguais são os municípios, onde estão os alunos sem internet e quanto a renda explica o IDEB? |
-| Diagnóstico | O que separa os municípios: a nota ou a aprovação? Quem aprova sem aprender? |
+| Visão geral | Como o IDEB do recorte está entre as UFs e em relação ao Brasil? Mapa dos municípios, evolução desde 2005 e as 27 UFs lado a lado |
+| Aprendizagem | O que separa os municípios: a nota ou a aprovação? Quão longe estão os melhores dos piores? |
+| Condições | Que contexto cerca as escolas: internet para os alunos, riqueza do município e matrículas? |
 | Onde agir | Que municípios acumulam mais alertas ao mesmo tempo? |
-| Demografia e escola | Como as matrículas mudaram por etapa, rede e porte do município? |
 | Explorar | Como cada município está em todos os indicadores? Tabela com busca, filtros, ordenação e CSV |
 | Ficha do município | Como um município evoluiu, com quem ele pode aprender e que alertas tem? |
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/imagens/dashboard-diagnostico.png" alt="Diagnóstico: nota no SAEB e aprovação por município"></td>
+    <td width="50%"><img src="docs/imagens/dashboard-aprendizagem.png" alt="Aprendizagem: nota no SAEB e aprovação por município"></td>
     <td width="50%"><img src="docs/imagens/dashboard-onde-agir.png" alt="Onde agir: alertas por município"></td>
   </tr>
   <tr>
-    <td><sub><b>Diagnóstico:</b> em PE, 93% das diferenças de IDEB vêm da nota, não da aprovação.</sub></td>
+    <td><sub><b>Aprendizagem:</b> em PE, 35 municípios aprovam quase todos os alunos com nota entre as 25% mais baixas do país.</sub></td>
     <td><sub><b>Onde agir:</b> cada coluna é um alerta; a cor mostra quão longe do limite o município está.</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/imagens/dashboard-demografia.png" alt="Demografia e escola: variação das matrículas por etapa"></td>
+    <td><img src="docs/imagens/dashboard-condicoes.png" alt="Condições: municípios com mais alunos em escolas sem internet"></td>
     <td><img src="docs/imagens/dashboard-ficha.png" alt="Ficha de Manari: evolução do IDEB, municípios parecidos e alertas"></td>
   </tr>
   <tr>
-    <td><sub><b>Demografia e escola:</b> de onde vem a variação das matrículas desde 2022.</sub></td>
+    <td><sub><b>Condições:</b> 24 dos 185 municípios de PE reúnem metade dos alunos em escolas sem internet.</sub></td>
     <td><sub><b>Ficha do município:</b> evolução das três etapas, com quem aprender e alertas.</sub></td>
   </tr>
 </table>
@@ -117,7 +118,7 @@ Também há tema escuro e layout para celular.
 | Backend | `backend/` | Django + DRF: modelos, API e ETL |
 | ETL | `backend/apps/ingestao/` | Comando `ingerir`, um pipeline por fonte |
 | Agendador | `docker-compose.yml` (serviço `agendador`) | Roda o ETL uma vez por mês |
-| Frontend | `frontend/` | React + TypeScript; gráficos e mapa em SVG próprio |
+| Frontend | `frontend/` | React + TypeScript; gráficos em SVG e mapa em canvas, servido pelo nginx |
 
 O backend tem um app por domínio e camadas com papéis fixos
 ([ADR 006](docs/decisoes/006-arquitetura-do-backend.md)):
@@ -144,7 +145,7 @@ usa cookies seguros, HSTS e Content Security Policy, e passa no
 | Backend e API | Python 3.14, Django 6.1, Django REST Framework, drf-spectacular |
 | ETL | Comandos do Django + pandas |
 | Frontend | React 19, TypeScript, Vite, React Router, TanStack Query |
-| Execução | Docker Compose (banco, API, dashboard e agendador) |
+| Execução | Docker Compose (banco, API, dashboard com nginx e agendador) |
 | Testes e qualidade | pytest, Vitest, Testing Library, Ruff, ESLint, GitHub Actions |
 
 Cada escolha está justificada nos [ADRs](docs/decisoes/README.md).
@@ -278,9 +279,10 @@ python -c "import secrets; print(secrets.token_urlsafe(50))"
 docker compose up -d --wait
 ```
 
-Monta a imagem do backend, sobe o PostgreSQL, aplica as migrations, cria a
-tabela de cache e inicia a API, o dashboard e o agendador (cerca de 30
-segundos; na primeira vez, o dashboard ainda instala as dependências).
+Monta as imagens do backend e do dashboard, sobe o PostgreSQL, aplica as
+migrations, cria a tabela de cache e inicia a API, o dashboard (build de
+produção, servido pelo nginx) e o agendador. Na primeira vez, montar as
+imagens leva alguns minutos; depois, uns 30 segundos.
 
 ### 3. Carregar os dados
 
@@ -299,8 +301,16 @@ dados depois dessa etapa.
 | http://localhost:8000/api/v1/ | API |
 | http://localhost:8000/api/docs/ | Documentação da API (Swagger) |
 
-O código do backend e do frontend fica montado nos containers: ao editar um
-arquivo, o servidor recarrega.
+O código do backend fica montado no container: ao editar um arquivo, a API
+recarrega. Para editar o dashboard com recarga, suba o modo de
+desenvolvimento, em http://localhost:5174:
+
+```bash
+docker compose --profile dev up -d frontend-dev
+```
+
+Depois de editar, `docker compose up -d --build frontend` atualiza o build
+servido na porta 5173.
 
 ### Atualização automática dos dados
 
@@ -334,7 +344,7 @@ docker compose logs -f backend      # acompanha a API
 | `unknown flag: --wait` | Compose antigo. Atualize o Docker ou rode `docker compose up -d` e espere cerca de um minuto |
 | O dashboard abre, mas sem dados | A carga ainda não foi feita ou não terminou. Rode o comando do passo 3 e espere "7 fonte(s) processada(s)" |
 | A carga parou por falha de rede ou de conexão com o INEP | Rode o mesmo comando de novo. As fontes já carregadas são puladas, e os arquivos já baixados são reaproveitados |
-| Na primeira vez, o `up --wait` demora alguns minutos | O dashboard instala as dependências do Node na primeira subida; nas seguintes, leva uns 30 segundos |
+| Na primeira vez, o `up --wait` demora alguns minutos | O Docker monta as imagens do backend e do dashboard; nas seguintes, leva uns 30 segundos |
 
 Para começar do zero, apagando banco e arquivos baixados:
 `docker compose down -v`.
@@ -375,14 +385,17 @@ pytest --cov           # com relatório de cobertura
 
 Lint e formatação do backend, a partir da raiz: `ruff check .` e `ruff format .`.
 
-Dashboard, dentro do container:
+Dashboard, no container de desenvolvimento:
 
 ```bash
-docker compose exec frontend npm run lint        # ESLint
-docker compose exec frontend npm run typecheck   # TypeScript
-docker compose exec frontend npm test            # Vitest
-docker compose exec frontend npm run build       # build de produção
+docker compose --profile dev run --rm frontend-dev sh -c "npm ci && npm run lint"   # ESLint
+docker compose --profile dev run --rm frontend-dev npm run typecheck              # TypeScript
+docker compose --profile dev run --rm frontend-dev npm test                       # Vitest
+docker compose --profile dev run --rm frontend-dev npm run build                  # build de produção
 ```
+
+O primeiro comando instala as dependências num volume; os seguintes as
+reaproveitam.
 
 O CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) roda a cada
 push na `main` e a cada pull request, com três jobs:
@@ -390,8 +403,9 @@ push na `main` e a cada pull request, com três jobs:
 - **Backend:** lint, migrations em dia, esquema OpenAPI, checagem de segurança
   de produção e testes com cobertura;
 - **Frontend:** lint, tipos, testes e build;
-- **Docker:** monta a imagem, sobe banco e API com o `.env.example` e confere
-  se a API responde.
+- **Docker:** monta as imagens do backend e do dashboard, sobe banco, API e
+  dashboard com o `.env.example` e confere se respondem, inclusive pelo proxy
+  do nginx.
 
 Decisões no [ADR 008](docs/decisoes/008-testes-qualidade-e-ci.md).
 
@@ -421,6 +435,8 @@ Decisões no [ADR 008](docs/decisoes/008-testes-qualidade-e-ci.md).
 │   └── *.md                 # Dados, modelagem, ETL, API, identidade, requisitos
 ├── exploracao/              # Scripts de análise exploratória das fontes
 ├── frontend/                # Dashboard (React + TypeScript + Vite)
+│   ├── Dockerfile           # Build de produção servido pelo nginx
+│   ├── nginx.conf           # Arquivos do build e proxy para a API
 │   └── src/
 │       ├── api/             # Cliente da API, tipos e consultas
 │       ├── componentes/     # Barra lateral, mapa, painel, gráficos
@@ -442,5 +458,5 @@ Decisões no [ADR 008](docs/decisoes/008-testes-qualidade-e-ci.md).
 | [ETL](docs/etl.md) | Processo, validações, atualização automática e resultados |
 | [API](docs/api.md) | Endpoints, exemplos, erros e desempenho |
 | [Identidade visual](docs/identidade-visual.md) | Nome, logo, cores e fontes |
-| [Decisões técnicas](docs/decisoes/README.md) | ADRs 001 a 013 |
+| [Decisões técnicas](docs/decisoes/README.md) | ADRs 001 a 014 |
 | [Requisitos](docs/requisitos.md) | ETL, modelagem, API, dashboard e infraestrutura: onde cada requisito está implementado |

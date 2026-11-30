@@ -8,12 +8,13 @@ import { useCallback, useMemo, useState } from "react";
 import { useResumo, useTabela } from "../api/consultas";
 import { AvisoCobertura } from "../componentes/AvisoCobertura";
 import { CabecalhoAnalise } from "../componentes/CabecalhoAnalise";
+import { IDEB_QUASE_MAXIMO } from "../componentes/graficos/calculos";
 import { PainelMunicipio } from "../componentes/PainelMunicipio";
 import { TabelaExplorar } from "../componentes/TabelaExplorar";
 import { ETAPAS, REDES, useFiltros } from "../filtros";
 import { FILTROS_RAPIDOS, filtrarEOrdenar, paraCsv, useExplorar, type Ordem } from "../hooks/useExplorar";
 import { numero, percentil } from "../util/formato";
-import { de } from "./panorama/textos";
+import { de } from "./visao-geral/textos";
 
 function baixar(conteudo: string, nome: string) {
   const url = URL.createObjectURL(new Blob([conteudo], { type: "text/csv;charset=utf-8" }));
@@ -58,7 +59,7 @@ export function Explorar() {
   const { ano_censo: anoCenso, ano_pib_per_capita: anoPib } = tabela.data.parametros;
   const comUf = filtros.uf === null;
   // Nota quase máxima no SAEB numa rede inteira: dado publicado, mas pouco plausível.
-  const quaseMaximos = d.linhas.filter((l) => l.ideb >= 9.5);
+  const quaseMaximos = d.linhas.filter((l) => l.ideb >= IDEB_QUASE_MAXIMO);
   const ufsQuaseMaximos = [...new Set(quaseMaximos.map((l) => l.uf))];
   const alternar = (chave: string) => setAtivos((atual) => (atual.includes(chave) ? atual.filter((c) => c !== chave) : [...atual, chave]));
   const linhaSelecionada = selecionado !== null ? (d.linhas.find((l) => l.municipio === selecionado) ?? null) : null;
@@ -74,90 +75,100 @@ export function Explorar() {
               ? `O único município ${de(nome)} com IDEB nesta etapa e rede, em todos os indicadores.`
               : `Os ${numero(d.linhas.length)} municípios ${de(nome)}, lado a lado em todos os indicadores.`
         }
-        lead="Ordene por qualquer coluna, combine os filtros e exporte o resultado em CSV. As barras comparam cada valor com os dos outros municípios do recorte. Clique num município para abrir o resumo."
-        numeros={[
-          {
-            valor: idebs.length ? numero(percentil(idebs, 0.5), 1) : "—",
-            descricao: (
-              <>
-                <b>IDEB mediano</b>
-                {idebs.length > 1 && (
-                  <>
-                    , de {numero(Math.min(...idebs), 1)} a {numero(Math.max(...idebs), 1)}
-                  </>
-                )}
-              </>
-            ),
-          },
-          {
-            valor: numero(acima),
-            descricao: (
-              <>
-                <b>municípios acima do esperado</b> para a riqueza deles, por 0,3 ponto ou mais; {numero(abaixo)} abaixo
-              </>
-            ),
-          },
-          {
-            valor: anoCenso ?? "—",
-            descricao: (
-              <>
-                <b>Censo Escolar</b> usado nas colunas de alunos e internet; PIB per capita de {anoPib ?? "—"}
-              </>
-            ),
-          },
-        ]}
+        lead={
+          d.linhas.length === 0
+            ? "A tabela lista os municípios com IDEB nesta etapa, rede e edição, e aqui não há nenhum. O aviso abaixo explica o motivo e o que escolher."
+            : "Ordene por qualquer coluna, combine os filtros e exporte o resultado em CSV. As barras comparam cada valor com os dos outros municípios do recorte. Clique num município para abrir o resumo."
+        }
+        numeros={
+          d.linhas.length === 0
+            ? []
+            : [
+                {
+                  valor: idebs.length ? numero(percentil(idebs, 0.5), 1) : "—",
+                  descricao: (
+                    <>
+                      <b>IDEB mediano</b>
+                      {idebs.length > 1 && (
+                        <>
+                          , de {numero(Math.min(...idebs), 1)} a {numero(Math.max(...idebs), 1)}
+                        </>
+                      )}
+                    </>
+                  ),
+                },
+                {
+                  valor: numero(acima),
+                  descricao: (
+                    <>
+                      <b>municípios acima dos de mesma riqueza</b> na UF, por 0,3 ponto ou mais; {numero(abaixo)} abaixo
+                    </>
+                  ),
+                },
+                {
+                  valor: anoCenso ?? "—",
+                  descricao: (
+                    <>
+                      <b>Censo Escolar</b> usado nas colunas de alunos e internet; PIB per capita de {anoPib ?? "—"}
+                    </>
+                  ),
+                },
+              ]
+        }
       />
 
       <AvisoCobertura doRecorte={de(nome)} temDistribuicao={false} />
 
-      <section className="secao">
-        <div className="barra-explorar">
-          <label className="busca">
-            <span className="sr-only">Buscar município</span>
-            <input type="search" placeholder="Buscar município" value={busca} onChange={(e) => setBusca(e.target.value)} />
-          </label>
-          <div className="filtros-rapidos" role="group" aria-label="Filtros rápidos">
-            {FILTROS_RAPIDOS.map((f) => (
+      {d.linhas.length > 0 && (
+        <section className="secao">
+          <div className="barra-explorar">
+            <label className="busca">
+              <span className="sr-only">Buscar município</span>
+              <input type="search" placeholder="Buscar município" value={busca} onChange={(e) => setBusca(e.target.value)} />
+            </label>
+            <div className="filtros-rapidos" role="group" aria-label="Filtros rápidos">
+              {FILTROS_RAPIDOS.map((f) => (
+                <button
+                  key={f.chave}
+                  className={`chip ${ativos.includes(f.chave) ? "ativo" : ""}`}
+                  aria-pressed={ativos.includes(f.chave)}
+                  onClick={() => alternar(f.chave)}
+                >
+                  {f.rotulo}
+                </button>
+              ))}
+            </div>
+            <div className="acoes-explorar">
+              <span>
+                {numero(linhas.length)} de {numero(d.linhas.length)}
+              </span>
               <button
-                key={f.chave}
-                className={`chip ${ativos.includes(f.chave) ? "ativo" : ""}`}
-                aria-pressed={ativos.includes(f.chave)}
-                onClick={() => alternar(f.chave)}
+                className="botao"
+                disabled={linhas.length === 0}
+                onClick={() => baixar(paraCsv(linhas, comUf), `alvor-municipios-${filtros.uf ?? "BR"}-${filtros.etapa}-${filtros.rede}-${filtros.ano}.csv`)}
               >
-                {f.rotulo}
+                Exportar CSV
               </button>
-            ))}
+            </div>
           </div>
-          <div className="acoes-explorar">
-            <span>
-              {numero(linhas.length)} de {numero(d.linhas.length)}
-            </span>
-            <button
-              className="botao"
-              disabled={linhas.length === 0}
-              onClick={() => baixar(paraCsv(linhas, comUf), `alvor-municipios-${filtros.uf ?? "BR"}-${filtros.etapa}-${filtros.rede}-${filtros.ano}.csv`)}
-            >
-              Exportar CSV
-            </button>
-          </div>
-        </div>
-        <TabelaExplorar
-          key={`${busca}|${ativos.join(",")}|${ordem.coluna}|${ordem.crescente}`}
-          linhas={linhas}
-          referencia={d.linhas}
-          ordem={ordem}
-          aoOrdenar={setOrdem}
-          comUf={comUf}
-          aoSelecionar={selecionar}
-        />
-        {quaseMaximos.length > 0 && (
-          <div className="nota-secao">
-            <b>IDEB de 9,5 ou mais.</b> {numero(quaseMaximos.length)} {quaseMaximos.length === 1 ? "município tem" : "municípios têm"} nota quase máxima no SAEB
-            com aprovação quase total ({ufsQuaseMaximos.join(", ")}). O valor é o publicado pelo INEP, mas resultados assim numa rede inteira são raros e
-            cresceram muito nas últimas edições: vale conferir antes de usar esses municípios como referência.
-          </div>
-        )}
-      </section>
+          <TabelaExplorar
+            key={`${busca}|${ativos.join(",")}|${ordem.coluna}|${ordem.crescente}`}
+            linhas={linhas}
+            referencia={d.linhas}
+            ordem={ordem}
+            aoOrdenar={setOrdem}
+            comUf={comUf}
+            aoSelecionar={selecionar}
+          />
+          {quaseMaximos.length > 0 && (
+            <div className="nota-secao">
+              <b>IDEB de 9,5 ou mais.</b> {numero(quaseMaximos.length)} {quaseMaximos.length === 1 ? "município tem" : "municípios têm"} nota quase máxima no
+              SAEB com aprovação quase total ({ufsQuaseMaximos.join(", ")}). O valor é o publicado pelo INEP, mas resultados assim numa rede inteira são raros e
+              cresceram muito nas últimas edições: vale conferir antes de usar esses municípios como referência.
+            </div>
+          )}
+        </section>
+      )}
 
       <PainelMunicipio municipio={linhaSelecionada} desigualdade={undefined} aoFechar={fechar} aoSelecionar={selecionar} />
     </>

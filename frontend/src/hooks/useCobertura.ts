@@ -39,3 +39,15 @@ export function useSituacaoDaCobertura(filtros: Filtros): SituacaoDaCobertura | 
   const c = useConsulta(filtros);
   return c.data ? situacao(c.data, filtros.etapa, filtros.rede) : null;
 }
+
+/** Primeira edição com IDEB do ensino médio por município (antes, o INEP só publica por UF). */
+export const PRIMEIRA_EDICAO_EM_POR_MUNICIPIO = 2017;
+
+export type MotivoSemDados = "ensino-medio-antes-de-2017" | "rede-sem-a-etapa" | "nao-divulgado";
+
+/** Por que o recorte não tem nenhum município com IDEB na etapa, rede e edição escolhidas. */
+export function motivoSemDados(etapa: Etapa, rede: Rede, ano: number, s: SituacaoDaCobertura): MotivoSemDados {
+  if (etapa === "EM" && ano < PRIMEIRA_EDICAO_EM_POR_MUNICIPIO) return "ensino-medio-antes-de-2017";
+  if (rede !== "PUBLICA" && s.publica > 0) return "rede-sem-a-etapa";
+  return "nao-divulgado";
+}

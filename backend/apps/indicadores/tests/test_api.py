@@ -74,6 +74,17 @@ def test_tabela_ajusta_o_modelo_no_pais_mesmo_filtrando_uma_uf(cliente, base_da_
     assert pernambuco["modelo"] == brasil["modelo"]
 
 
+def test_tabela_sem_detalhes_e_de_um_municipio(cliente, base_da_api):
+    url = "/api/v1/indicadores/municipios/"
+    enxuta = cliente.get(url, {"ano": 2025, "detalhes": "false"}).json()["municipios"]
+    so_recife = cliente.get(url, {"ano": 2025, "municipio": 2611606}).json()["municipios"]
+
+    assert len(enxuta) == 3
+    assert all("pares" not in linha and "percentual_escolas_com" not in linha for linha in enxuta)
+    assert [linha["municipio_nome"] for linha in so_recife] == ["Recife"]
+    assert "pares" in so_recife[0]
+
+
 def test_tabela_rejeita_ano_sem_edicao_do_ideb(cliente, base_da_api):
     erro = cliente.get("/api/v1/indicadores/municipios/", {"ano": 2024}).json()["erro"]
 

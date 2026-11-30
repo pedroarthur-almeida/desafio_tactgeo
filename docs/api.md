@@ -51,7 +51,7 @@ Consultas que cruzam fontes, usadas pelo dashboard.
 | Endpoint | Descrição | Parâmetros |
 |---|---|---|
 | `indicadores/resumo/` | Números dos cartões: IDEB mais recente de cada etapa (com variação e meta de 2021), matrículas, escolas, percentual de escolas públicas com internet para os alunos, alunos da rede pública em escolas sem internet, população e PIB per capita | `uf` ou `municipio` (sem nenhum dos dois, o Brasil); `ano`: Censo, população e PIB da edição ou do ano anterior mais próximo |
-| `indicadores/municipios/` | Uma linha por município com IDEB, nota e aprovação, variação, meta de 2021, IDEB das três etapas, população, PIB per capita, infraestrutura, alunos em escolas sem internet, variação das matrículas do ensino regular, municípios parecidos com IDEB maior e o IDEB esperado pela riqueza (no país e na UF) | `ano`, `etapa`, `rede`, `uf` |
+| `indicadores/municipios/` | Uma linha por município com IDEB, nota e aprovação, variação, meta de 2021, IDEB das três etapas, população, PIB per capita, infraestrutura, alunos em escolas sem internet, variação das matrículas do ensino regular, municípios parecidos com IDEB maior e o IDEB esperado pela riqueza (no país e na UF) | `ano`, `etapa`, `rede`, `uf`, `municipio` (só a linha dele), `detalhes=false` (sem `pares` e `percentual_escolas_com`) |
 | `indicadores/desigualdade/` | Por edição do IDEB: 10º percentil, mediana, 90º percentil e amplitude entre os municípios do recorte e do Brasil; com `uf`, a série de cada município | `etapa`, `rede`, `uf` |
 | `indicadores/trajetoria/` | Por edição, a posição (0 a 100) de cada município entre todos do país nos anos iniciais e nos anos finais; `recorrente` marca quem perdeu 20 posições ou mais em 3 das 4 últimas edições | `rede`, `uf` |
 | `indicadores/cobertura/` | Quantos municípios do recorte têm IDEB em cada etapa e rede da edição, e o total de municípios | `ano`, `uf` |
@@ -223,9 +223,20 @@ Servidor local, dados reais (~1,85 milhão de linhas):
 | `indicadores/municipios/`, com cache | 54 ms | |
 | `municipios/contornos/?uf=PE` | 52 ms, 26 ms com cache | 85 KB |
 
-Cache das respostas pesadas na tabela `cache_api` do PostgreSQL (criada com
-`python manage.py createcachetable`), compartilhada com o comando do ETL, que
-a limpa após cada carga.
+Cache das respostas pesadas na tabela `cache_api` do PostgreSQL (criada ao
+subir o container ou com `python manage.py createcachetable`), compartilhada
+com o comando do ETL, que a limpa após cada carga.
+
+As respostas saem comprimidas com gzip e com ETag e `Cache-Control: no-cache`:
+o navegador guarda a resposta e, ao repetir a chamada, recebe 304 sem corpo se
+os dados não mudaram ([ADR 014](decisoes/014-desempenho-e-abas-do-dashboard.md)).
+No recorte do Brasil:
+
+| Endpoint | Sem compressão | Com gzip |
+|---|---:|---:|
+| `indicadores/municipios/` | 4,7 MB | 0,55 MB |
+| `indicadores/municipios/?detalhes=false` | 3,2 MB | 0,43 MB |
+| `municipios/contornos/` | 3,5 MB | 0,90 MB |
 
 ## Testes
 

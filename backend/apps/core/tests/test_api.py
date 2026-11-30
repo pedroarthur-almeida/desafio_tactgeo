@@ -1,6 +1,7 @@
 """
 Testes do comportamento comum da API: somente leitura, formato de erro,
-cabeçalhos de segurança, CORS, documentação e limite de requisições.
+cabeçalhos de segurança, CORS, documentação, compressão, revalidação e limite
+de requisições.
 """
 
 import pytest
@@ -18,6 +19,19 @@ def test_api_e_somente_leitura(cliente, base_da_api, metodo):
 
     assert resposta.status_code == 405
     assert resposta.json()["erro"]["codigo"] == "metodo_nao_permitido"
+
+
+def test_respostas_comprimidas_e_revalidadas_pelo_etag(cliente, base_da_api):
+    # O GZipMiddleware só comprime respostas com mais de 200 bytes: a tabela por
+    # município, com dezenas de campos por linha, passa disso com folga.
+    url = "/api/v1/indicadores/municipios/?ano=2025"
+    primeira = cliente.get(url, HTTP_ACCEPT_ENCODING="gzip")
+    de_novo = cliente.get(url, HTTP_ACCEPT_ENCODING="gzip", HTTP_IF_NONE_MATCH=primeira["ETag"])
+
+    assert primeira["Content-Encoding"] == "gzip"
+    assert "no-cache" in primeira["Cache-Control"]
+    assert de_novo.status_code == 304
+    assert de_novo.content == b""
 
 
 def test_parametro_invalido_responde_400_no_formato_padrao(cliente, base_da_api):

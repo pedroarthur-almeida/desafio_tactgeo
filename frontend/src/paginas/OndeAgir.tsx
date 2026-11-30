@@ -13,7 +13,7 @@ import { TabelaAlertas } from "../componentes/TabelaAlertas";
 import { ETAPAS, REDES, useFiltros } from "../filtros";
 import { ALERTAS, useOndeAgir } from "../hooks/useOndeAgir";
 import { abreviado, numero } from "../util/formato";
-import { de, em } from "./panorama/textos";
+import { de, em } from "./visao-geral/textos";
 
 const maiuscula = (texto: string) => texto.replace(/^./, (c) => c.toUpperCase());
 
@@ -22,6 +22,8 @@ export function OndeAgir() {
   const resumo = useResumo(filtros.uf);
   const d = useOndeAgir(filtros);
   const [selecionado, setSelecionado] = useState<number | null>(null);
+  // Alerta escolhido num cartão: a tabela mostra só os municípios com ele.
+  const [soAlerta, setSoAlerta] = useState<number | null>(null);
   const selecionar = useCallback((codigo: number) => setSelecionado(codigo), []);
   const fechar = useCallback(() => setSelecionado(null), []);
 
@@ -58,43 +60,85 @@ export function OndeAgir() {
                   doisOuMais.length === 0 ? "nenhum soma dois" : doisOuMais.length === 1 ? "um soma dois" : `${numero(doisOuMais.length)} somam dois`
                 }.`
         }
-        lead="Cada alerta vem de uma das análises do painel. Um alerta sozinho pode ter explicação local; vários ao mesmo tempo indicam onde a rede precisa de apoio primeiro. Clique num município da tabela para abrir o resumo."
-        numeros={[
-          {
-            valor: numero(tresOuMais.length),
-            descricao: (
-              <>
-                <b>municípios com três alertas ou mais</b>, onde estudam {abreviado(alunosTres)} alunos
-              </>
-            ),
-          },
-          {
-            valor: numero(doisOuMais.length),
-            descricao: (
-              <>
-                <b>municípios com dois alertas ou mais</b>
-              </>
-            ),
-          },
-          ...(d.porAlerta[maisComum]
-            ? [
+        lead={
+          d.linhas.length === 0
+            ? "Os alertas comparam o IDEB, a nota e as matrículas de cada município: sem o IDEB por município, não há o que avaliar. O aviso abaixo explica o motivo e o que escolher."
+            : "Esta aba junta, município por município, os sinais de problema que as outras abas mostram um de cada vez. Um alerta sozinho pode ter explicação local; vários ao mesmo tempo mostram por onde começar. A tabela vem nessa ordem: primeiro quem acumula mais."
+        }
+        numeros={
+          d.linhas.length === 0
+            ? []
+            : [
                 {
-                  valor: numero(d.porAlerta[maisComum]),
+                  valor: numero(tresOuMais.length),
                   descricao: (
                     <>
-                      <b>municípios com o alerta mais comum</b>: {ALERTAS[maisComum]!.titulo.toLowerCase()}
+                      <b>municípios com três alertas ou mais</b>, onde estudam {abreviado(alunosTres)} alunos
                     </>
                   ),
                 },
+                {
+                  valor: numero(doisOuMais.length),
+                  descricao: (
+                    <>
+                      <b>municípios com dois alertas ou mais</b>
+                    </>
+                  ),
+                },
+                ...(d.porAlerta[maisComum]
+                  ? [
+                      {
+                        valor: numero(d.porAlerta[maisComum]),
+                        descricao: (
+                          <>
+                            <b>municípios com o alerta mais comum</b>: {ALERTAS[maisComum]!.titulo.toLowerCase()}
+                          </>
+                        ),
+                      },
+                    ]
+                  : []),
               ]
-            : []),
-        ]}
+        }
       />
 
       <AvisoCobertura doRecorte={de(nome)} temDistribuicao={false} />
 
       {d.alertas.length > 0 && (
         <section className="secao">
+          <div className="secao-cabeca">
+            <h2>
+              Os seis alertas
+              <span>Cada um vem de uma análise do painel e tem um limite fixo, igual para todos os municípios.</span>
+            </h2>
+          </div>
+          <ul className="alertas-explicados">
+            {ALERTAS.map((a, i) => (
+              <li key={a.chave}>
+                <b>{a.titulo}</b>
+                <span className="criterio">{a.criterio}.</span>
+                <span>{a.porque}</span>
+                {(d.porAlerta[i] ?? 0) > 0 ? (
+                  <button
+                    className="link-botao"
+                    aria-pressed={soAlerta === i}
+                    onClick={() => {
+                      setSoAlerta(soAlerta === i ? null : i);
+                      document.getElementById("tabela-alertas")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }}
+                  >
+                    {soAlerta === i ? "Mostrando na tabela" : `Ver os ${numero(d.porAlerta[i]!)} ${d.porAlerta[i] === 1 ? "município" : "municípios"} →`}
+                  </button>
+                ) : (
+                  <small>Nenhum município neste recorte</small>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {d.alertas.length > 0 && (
+        <section className="secao" id="tabela-alertas">
           <div className="secao-cabeca">
             <h2>
               Municípios por número de alertas
@@ -106,10 +150,24 @@ export function OndeAgir() {
                 <span>no limite</span>
                 <span>muito além do limite</span>
               </div>
-              <p>A cor de cada célula mostra quão longe do limite o município está. Passe o mouse no título da coluna para ver o critério.</p>
+              <p>
+                Cada célula preenchida é um alerta ativo; a cor mostra quão longe do limite o município está. Clique num município para abrir o resumo dele.
+              </p>
             </div>
           </div>
-          <TabelaAlertas linhas={d.alertas} porAlerta={d.porAlerta} aoSelecionar={selecionar} />
+          {soAlerta !== null && (
+            <p className="filtro-alerta">
+              Só os {numero(d.porAlerta[soAlerta]!)} municípios com o alerta <b>{ALERTAS[soAlerta]!.titulo.toLowerCase()}</b>.{" "}
+              <button className="link-botao" onClick={() => setSoAlerta(null)}>
+                Ver todos
+              </button>
+            </p>
+          )}
+          <TabelaAlertas
+            linhas={soAlerta === null ? d.alertas : d.alertas.filter((a) => a.celulas[soAlerta])}
+            porAlerta={d.porAlerta}
+            aoSelecionar={selecionar}
+          />
         </section>
       )}
 

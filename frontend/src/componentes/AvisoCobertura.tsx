@@ -4,9 +4,9 @@
  */
 
 import { ETAPAS, REDES, useFiltros } from "../filtros";
-import { useSituacaoDaCobertura } from "../hooks/useCobertura";
+import { motivoSemDados, PRIMEIRA_EDICAO_EM_POR_MUNICIPIO, useSituacaoDaCobertura } from "../hooks/useCobertura";
 import { numero } from "../util/formato";
-import { naEtapa } from "../paginas/panorama/textos";
+import { naEtapa } from "../paginas/visao-geral/textos";
 
 export interface AvisoCoberturaProps {
   /** Nome do recorte já com a preposição: "do Acre", "do Brasil". */
@@ -22,17 +22,31 @@ export function AvisoCobertura({ doRecorte, temDistribuicao = true }: Readonly<A
 
   const etapa = ETAPAS.find((e) => e.valor === filtros.etapa)!.rotulo.toLowerCase();
   const rede = REDES.find((r) => r.valor === filtros.rede)!.rotulo.toLowerCase();
-  const sugerirPublica = filtros.rede !== "PUBLICA" && s.publica > s.municipios;
+  const motivo = s.municipios === 0 ? motivoSemDados(filtros.etapa, filtros.rede, filtros.ano, s) : null;
+  const sugerirPublica = filtros.rede !== "PUBLICA" && s.publica > s.municipios && motivo !== "ensino-medio-antes-de-2017";
 
   return (
     <div className="aviso-cobertura" role="status">
       <p>
-        {s.municipios === 0 ? (
+        {motivo === "ensino-medio-antes-de-2017" ? (
+          <>
+            <b>O INEP só publica o IDEB do ensino médio por município a partir de {PRIMEIRA_EDICAO_EM_POR_MUNICIPIO}.</b> Até {filtros.ano}, havia apenas o
+            resultado de cada estado, que aparece na Visão geral. Para ver os municípios, escolha a edição de {PRIMEIRA_EDICAO_EM_POR_MUNICIPIO} ou uma
+            posterior.
+          </>
+        ) : motivo === "rede-sem-a-etapa" ? (
           <>
             <b>
               Nenhum município {doRecorte} tem IDEB da rede {rede} {naEtapa(etapa)} em {filtros.ano}.
             </b>{" "}
-            Cada rede oferece etapas diferentes conforme o estado: nesta combinação, a etapa fica com outra rede.
+            Cada rede oferece etapas diferentes conforme o estado: aqui, essa etapa fica com outra rede. A rede pública reúne todas.
+          </>
+        ) : motivo === "nao-divulgado" ? (
+          <>
+            <b>
+              Nenhum município {doRecorte} tem IDEB da rede {rede} {naEtapa(etapa)} em {filtros.ano}.
+            </b>{" "}
+            O INEP não divulgou resultados para esta combinação de etapa, rede e edição. Experimente outra edição ou a rede pública.
           </>
         ) : s.municipios === s.total ? (
           <>
@@ -49,6 +63,11 @@ export function AvisoCobertura({ doRecorte, temDistribuicao = true }: Readonly<A
           </>
         )}
       </p>
+      {motivo === "ensino-medio-antes-de-2017" && (
+        <button className="botao" onClick={() => mudar({ ano: PRIMEIRA_EDICAO_EM_POR_MUNICIPIO })}>
+          Ver a edição de {PRIMEIRA_EDICAO_EM_POR_MUNICIPIO}
+        </button>
+      )}
       {sugerirPublica && (
         <button className="botao" onClick={() => mudar({ rede: "PUBLICA" })}>
           Ver a rede pública ({numero(s.publica)} municípios)

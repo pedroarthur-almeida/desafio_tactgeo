@@ -1,7 +1,10 @@
-/** Cálculos dos gráficos do Panorama, separados dos componentes para serem testados. */
+/** Cálculos dos gráficos por município (internet e renda), separados dos componentes para serem testados. */
 
 import type { LinhaMunicipio } from "../../api/tipos";
 import { regressao } from "../../util/formato";
+
+/** IDEB a partir do qual o resultado está quase no máximo da escala e pede conferência. */
+export const IDEB_QUASE_MAXIMO = 9.5;
 
 /** Quantos municípios, dos maiores para os menores, somam metade do total. */
 function quantosSomamMetade(valores: number[]): number {
@@ -43,8 +46,10 @@ export function relacaoRendaIdeb(linhas: LinhaMunicipio[]) {
     .sort((a, b) => b.pib_per_capita! - a.pib_per_capita!)
     .slice(0, 2);
   const corte = [...validas].sort((a, b) => a.pib_per_capita! - b.pib_per_capita!)[Math.floor(validas.length / 4)]?.pib_per_capita ?? 0;
+  // IDEB de 9,5 ou mais fica fora dos exemplos: são casos quase no máximo da escala, que o
+  // painel manda conferir (ver docs/dados.md), e não um padrão a seguir.
   const pobresAcima = [...validas]
-    .filter((l) => l.pib_per_capita! <= corte)
+    .filter((l) => l.pib_per_capita! <= corte && l.ideb < IDEB_QUASE_MAXIMO)
     .sort((a, b) => b.ideb - a.ideb)
     .slice(0, 2);
   return { validas, modelo, destaques: new Set([...ricosAbaixo, ...pobresAcima].map((l) => l.municipio)), ricosAbaixo, pobresAcima };

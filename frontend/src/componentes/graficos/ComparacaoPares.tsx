@@ -1,5 +1,5 @@
 /**
- * O município ao lado do IDEB esperado para a riqueza dele e dos municípios parecidos que
+ * O município ao lado do IDEB típico de municípios com a mesma riqueza e dos municípios parecidos que
  * chegaram mais longe. Linhas verticais marcam a UF e o Brasil.
  */
 
@@ -21,7 +21,7 @@ export function ComparacaoPares({ nome, ideb, esperado, pares, uf, brasil, aoAbr
   const [ref, largura] = useLargura<HTMLDivElement>();
   const linhas = [
     { chave: "mun", rotulo: nome, valor: ideb, tipo: "municipio" as const },
-    ...(esperado !== null ? [{ chave: "esp", rotulo: "Esperado para a riqueza", valor: esperado, tipo: "esperado" as const }] : []),
+    ...(esperado !== null ? [{ chave: "esp", rotulo: "Típico da mesma riqueza", valor: esperado, tipo: "esperado" as const }] : []),
     ...pares.map((p) => ({ chave: String(p.municipio), rotulo: p.municipio_nome, valor: p.ideb, tipo: "par" as const, codigo: p.municipio })),
   ];
   const W = largura;
@@ -39,7 +39,7 @@ export function ComparacaoPares({ nome, ideb, esperado, pares, uf, brasil, aoAbr
 
   return (
     <div ref={ref}>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`IDEB de ${nome} comparado ao esperado e a municípios parecidos`}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`IDEB de ${nome} comparado ao típico da mesma riqueza e a municípios parecidos`}>
         {linhas.map((l, i) => {
           const cy = topo + i * altura + altura / 2;
           const clicavel = l.tipo === "par";
@@ -50,7 +50,12 @@ export function ComparacaoPares({ nome, ideb, esperado, pares, uf, brasil, aoAbr
               onClick={clicavel ? () => aoAbrir((l as { codigo: number }).codigo) : undefined}
               className={clicavel ? "linha-par" : undefined}
             >
-              <text x={esq - 10} y={cy + 4} textAnchor="end" style={{ fill: l.tipo === "municipio" ? "var(--texto)" : "var(--texto-2)", fontWeight: l.tipo === "municipio" ? 700 : 500, fontSize: 12 }}>
+              <text
+                x={esq - 10}
+                y={cy + 4}
+                textAnchor="end"
+                style={{ fill: l.tipo === "municipio" ? "var(--texto)" : "var(--texto-2)", fontWeight: l.tipo === "municipio" ? 700 : 500, fontSize: 12 }}
+              >
                 {l.rotulo}
                 {clicavel ? " →" : ""}
               </text>

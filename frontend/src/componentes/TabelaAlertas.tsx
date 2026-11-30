@@ -40,7 +40,9 @@ export function TabelaAlertas({ linhas, porAlerta, aoSelecionar }: Readonly<Tabe
                 <th key={a.chave} scope="col" title={a.criterio}>
                   <span>{a.titulo}</span>
                   <small>{a.unidade}</small>
-                  <small className="contagem">{numero(porAlerta[i])} municípios</small>
+                  <small className="contagem">
+                    {numero(porAlerta[i])} {porAlerta[i] === 1 ? "município" : "municípios"}
+                  </small>
                 </th>
               ))}
             </tr>
@@ -51,7 +53,10 @@ export function TabelaAlertas({ linhas, porAlerta, aoSelecionar }: Readonly<Tabe
                 <tr className="grupo">
                   <th colSpan={colunas.length + 2} scope="colgroup">
                     {total} {total === 1 ? "alerta" : "alertas"}
-                    <span>{numero(comAlerta.filter((l) => l.total === total).length)} municípios</span>
+                    <span>
+                      {numero(comAlerta.filter((l) => l.total === total).length)}{" "}
+                      {comAlerta.filter((l) => l.total === total).length === 1 ? "município" : "municípios"}
+                    </span>
                   </th>
                 </tr>
                 {visiveis
@@ -101,9 +106,7 @@ export function TabelaAlertas({ linhas, porAlerta, aoSelecionar }: Readonly<Tabe
             {todas ? "Mostrar menos" : `Ver todos os ${numero(comAlerta.length)} municípios com alerta`}
           </button>
         )}
-        <span>
-          {omitidas.length > 0 && `Sem ocorrências neste recorte: ${omitidas.join(", ")}.`}
-        </span>
+        <span>{omitidas.length > 0 && `Sem ocorrências neste recorte: ${omitidas.join(", ")}.`}</span>
       </div>
     </div>
   );

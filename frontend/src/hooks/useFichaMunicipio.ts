@@ -19,7 +19,7 @@ export interface PontoDaEvolucao {
 
 /**
  * Série de IDEB de uma etapa e rede para o município, a UF e o Brasil. Quando a fonte não
- * publica a rede pública da UF (ensino médio), usa a rede estadual, como o Panorama.
+ * publica a rede pública da UF (ensino médio), usa a rede estadual, como a Visão geral.
  */
 export function evolucao(ficha: FichaMunicipio, etapa: Etapa, rede: Rede): { pontos: PontoDaEvolucao[]; redeUf: Rede } {
   const doMunicipio = new Map(ficha.series.ideb.filter((s) => s.etapa === etapa && s.rede === rede && s.ideb !== null).map((s) => [s.ano, s.ideb]));

@@ -6,6 +6,7 @@
 import type { LinhaTrajetoria } from "../../api/tipos";
 import { comSinal, numero, percentil } from "../../util/formato";
 import { useLargura } from "../../util/ganchos";
+import { diferencaNoAno } from "../../hooks/useAprendizagem";
 import { useDica } from "../Dica";
 
 export interface MudancaDePosicaoProps {
@@ -21,7 +22,7 @@ export function MudancaDePosicao({ linhas, perdaRelevante }: Readonly<MudancaDeP
   const dica = useDica();
   if (linhas.length < 2) return null;
 
-  const mudancas = linhas.map((l) => ({ l, d: l.posicao_anos_finais - l.posicao_anos_iniciais }));
+  const mudancas = linhas.map((l) => ({ l, d: diferencaNoAno(l) }));
   const faixas = Array.from({ length: (2 * LIMITE) / FAIXA }, (_, i) => -LIMITE + i * FAIXA).map((inicio) => {
     const dentro = mudancas.filter(({ d }) => {
       const c = Math.max(-LIMITE, Math.min(LIMITE - 0.001, d));
@@ -30,7 +31,10 @@ export function MudancaDePosicao({ linhas, perdaRelevante }: Readonly<MudancaDeP
     return { inicio, dentro: dentro.sort((a, b) => a.d - b.d) };
   });
   const maximo = Math.max(...faixas.map((f) => f.dentro.length), 1);
-  const mediana = percentil(mudancas.map((m) => m.d), 0.5);
+  const mediana = percentil(
+    mudancas.map((m) => m.d),
+    0.5,
+  );
 
   const W = largura;
   const H = 300;
@@ -110,8 +114,7 @@ export function MudancaDePosicao({ linhas, perdaRelevante }: Readonly<MudancaDeP
         </text>
       </svg>
       <div className="grafico-sub" style={{ marginTop: 4 }}>
-        {numero(mudancas.filter((m) => m.d > 0).length)} de {numero(mudancas.length)} municípios ficam mais bem colocados nos anos finais do que nos
-        iniciais.
+        {numero(mudancas.filter((m) => m.d > 0).length)} de {numero(mudancas.length)} municípios ficam mais bem colocados nos anos finais do que nos iniciais.
       </div>
     </div>
   );

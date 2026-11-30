@@ -8,7 +8,7 @@ export function NaoEncontrada() {
       <h2>Página não encontrada</h2>
       <p>O endereço não corresponde a nenhuma análise do painel.</p>
       <Link to={{ pathname: "/", search }} style={{ color: "var(--alvor-texto)", fontWeight: 600 }}>
-        Voltar ao Panorama
+        Voltar à Visão geral
       </Link>
     </div>
   );
