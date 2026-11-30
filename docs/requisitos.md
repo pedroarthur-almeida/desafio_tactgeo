@@ -47,7 +47,7 @@ Onde cada requisito da plataforma está implementado.
 | Requisito | Onde |
 |---|---|
 | Docker | Banco, API, dashboard e agendador em containers ([ADR 013](decisoes/013-docker-e-atualizacao-automatica.md)); imagem montada e testada no CI |
-| Testes automatizados | Backend: modelagem, segurança, ETL e API. Dashboard: textos, cálculos e interação da aba Explorar (Vitest e Testing Library) |
+| Testes automatizados | Backend: modelagem, segurança, ETL e API. Dashboard: textos, cálculos, alertas, ficha do município e interação dos filtros, da paginação e da aba Explorar (Vitest e Testing Library) |
 | Documentação da API | Swagger em `/api/docs/`, com o esquema validado no CI |
 | Logs do processo de ingestão | Tabela `ExecucaoIngestao` (também em `/api/v1/ingestao/execucoes/`) e `ingestao.log` com rotação |
 | Atualização automática dos dados | Serviço `agendador`: a primeira carga no `docker compose up`, quando falta alguma fonte, e `ingerir --todas --atualizar-arquivos` uma vez por mês; fontes sem mudança são puladas pelo hash, e uma trava no banco impede duas cargas ao mesmo tempo |

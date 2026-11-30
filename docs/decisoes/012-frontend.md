@@ -75,9 +75,6 @@ frases a partir das respostas. Identidade visual em
 
 - Gráficos novos exigem escrever o SVG; em troca, todos seguem a identidade
   sem exceções.
-- Enquanto o backend rodava na máquina, ele precisava escutar em `0.0.0.0` para
-  o container do dashboard alcançá-lo. Resolvido no
-  [ADR 013](013-docker-e-atualizacao-automatica.md), com os dois no Docker.
 - Cada frase gerada precisa de teste para os casos-limite (empates, recorte
   sem dados, um município só) e de conferência nas 27 UFs e nas três etapas:
   concordância e empates falham em recortes específicos.

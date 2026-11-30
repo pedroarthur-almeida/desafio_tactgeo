@@ -18,8 +18,8 @@ O `settings.py` gerado pelo `startproject` tem a chave secreta no código,
 ## Alternativas descartadas
 
 - Valores em arquivos de settings por ambiente: as credenciais continuariam
-  precisando de uma origem externa. Os settings por ambiente foram adotados
-  depois ([ADR 006](006-arquitetura-do-backend.md)), só para separar
+  precisando de uma origem externa. Os settings por ambiente
+  ([ADR 006](006-arquitetura-do-backend.md)) servem só para separar
   comportamento.
 - `python-decouple`: equivalente; o `django-environ` converte listas e
   booleanos diretamente.

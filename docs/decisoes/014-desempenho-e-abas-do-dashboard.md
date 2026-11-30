@@ -52,8 +52,8 @@ novos, com os mesmos filtros.
 Orientação:
 
 - Página "Como ler o painel" (`/sobre`), último item do menu: para que o
-  painel serve, o que é o IDEB, o que cada filtro e cada aba mostram e os
-  cuidados de leitura. Um "?" ao lado dos filtros leva direto à parte deles.
+  painel serve, o que é o IDEB (com a conta feita com os números do recorte),
+  o que cada aba, filtro e edição mostram e os cuidados de leitura. Um "?" ao lado dos filtros leva direto à parte deles.
 - Na primeira visita, uma faixa na Visão geral resume o objetivo e aponta essa
   página; fechada, não volta.
 - No menu, uma linha sob cada aba diz o que ela responde; nos filtros, a lista
@@ -119,7 +119,8 @@ Textos:
 - Paginar a tabela no servidor: busca e ordenação no Explorar deixariam de ser
   instantâneas, e 5.500 linhas cabem no navegador. A paginação fica na tela:
   50 municípios por página no Explorar e 25 no Onde agir, com as posições e
-  os grupos calculados na lista inteira.
+  os grupos calculados na lista inteira, e um campo para ir direto a uma
+  página.
 - TopoJSON para os contornos: menor, mas exige biblioteca nova no ETL e no
   dashboard; com gzip e 4 casas decimais, os contornos do país têm 0,9 MB.
 - Cache do JSON já serializado e orjson: o servidor já responde em menos de
