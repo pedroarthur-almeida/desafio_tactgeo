@@ -1570,6 +1570,64 @@ main {
   padding: 0 4px;
   color: var(--texto-3);
 }
+/* "Ir para a página", ao lado dos números quando há páginas nas reticências. */
+.paginacao-ir {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--texto-2);
+  font-size: 13px;
+}
+.paginacao-ir label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.paginacao-ir input {
+  width: 64px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: 600 13px var(--fonte-texto);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  appearance: textfield;
+}
+.paginacao-ir input::-webkit-outer-spin-button,
+.paginacao-ir input::-webkit-inner-spin-button {
+  margin: 0;
+  appearance: none;
+}
+.paginacao-ir input:focus {
+  border-color: var(--alvor);
+  outline: none;
+}
+.paginacao-ir button {
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: 600 13px var(--fonte-texto);
+  cursor: pointer;
+}
+.paginacao-ir button:hover:not(:disabled) {
+  border-color: var(--alvor);
+}
+.paginacao-ir button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+@media (max-width: 640px) {
+  .paginacao-ir {
+    margin-left: 0;
+  }
+}
 .link-botao {
   border: 0;
   background: none;
