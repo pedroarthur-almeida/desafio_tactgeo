@@ -48,8 +48,8 @@ O serviço `agendador` do `docker-compose.yml` roda
 nunca foi carregada com sucesso, ele roda `ingerir --todas`, reaproveitando os
 arquivos já baixados; com os dados completos, não faz nada
 (`CARGA_AUTOMATICA=0` no `.env` desliga). Depois, executa
-`ingerir --todas --atualizar-arquivos` uma vez por mês (padrão: dia 1, às 3h de Recife; `INGESTAO_DIA` e
-`INGESTAO_HORA`) e espera a próxima data. Fontes com o mesmo hash da última
+`ingerir --todas --atualizar-arquivos` uma vez por mês (padrão: dia 1, às 3h
+de Recife; `INGESTAO_DIA` e `INGESTAO_HORA`) e espera a próxima data. Fontes com o mesmo hash da última
 carga bem-sucedida são puladas, então uma execução sem novidades não altera o
 banco. Uma falha fica no log e no histórico (`ExecucaoIngestao`) e não
 interrompe o agendador. Decisão no
@@ -73,10 +73,12 @@ backend/apps/ingestao/
 │   └── inep_censo.py
 ├── carga.py             # upsert e remoção do que saiu da fonte
 ├── pipeline.py          # fluxo comum: registro, hash, qualidade, transação
+├── trava.py             # uma carga de cada vez (advisory lock do PostgreSQL)
+├── versao.py            # versão dos dados, usada nas chaves do cache da API
 ├── models.py            # ExecucaoIngestao
 └── management/commands/
     ├── ingerir.py            # carga de uma ou de todas as fontes
-    └── agendar_ingestao.py   # atualização mensal (serviço agendador)
+    └── agendar_ingestao.py   # carga inicial e atualização mensal (serviço agendador)
 ```
 
 Novas edições do IDEB e novos anos do Censo: `catalogo.py`.
@@ -247,8 +249,8 @@ download dos arquivos):
 | INEP, IDEB oficial | 366 linhas de planilha | 4.026 | 0 | 3 s |
 | INEP, Censo Escolar | 1.093.151 | 1.227.030 (escolas, dados anuais e resumo) | 191.186 | 399 s |
 
-Total de 1,85 milhão de linhas em 9 minutos. As contagens de todas as tabelas
-ficaram iguais às do ambiente de desenvolvimento.
+Total de 1,85 milhão de linhas em 9 minutos. A carga é reproduzível: num
+clone limpo, todas as tabelas terminam com as mesmas contagens.
 
 Matrículas carregadas iguais às divulgadas pelo INEP nos cinco anos; total
 de escolas de 2025 igual ao oficial (178.766).
@@ -277,4 +279,5 @@ Descartes:
 | `test_carga.py` | Reexecução sem duplicar; atualização de valor corrigido; remoção só dentro do escopo |
 | `test_pipeline.py` | Registro da execução; pulo quando nada mudou; `--forcar`; falha sem gravar nada; limite de qualidade |
 | `test_comando.py` | Ordem das fontes; validação dos argumentos |
-| `test_agendador.py` | Próxima data da atualização (virada de mês e de ano); falha na carga sem derrubar o agendador; carga inicial só quando falta fonte e se ligada |
+| `test_agendador.py` | Próxima data da atualização (virada de mês e de ano); falha na carga sem derrubar o agendador; carga inicial só quando falta fonte e se ligada; carga em processo separado |
+| `test_api.py` | Histórico sem detalhes internos; status com as fontes em andamento; resposta em cache invalidada quando uma fonte termina; duas cargas ao mesmo tempo recusadas; cache limpo depois da carga |

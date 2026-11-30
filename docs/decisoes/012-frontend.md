@@ -79,5 +79,5 @@ frases a partir das respostas. Identidade visual em
   o container do dashboard alcançá-lo. Resolvido no
   [ADR 013](013-docker-e-atualizacao-automatica.md), com os dois no Docker.
 - Cada frase gerada precisa de teste para os casos-limite (empates, recorte
-  sem dados, etapa no singular); a revisão das 27 UFs nas três etapas mostrou
-  erros que um recorte só não mostrava.
+  sem dados, um município só) e de conferência nas 27 UFs e nas três etapas:
+  concordância e empates falham em recortes específicos.

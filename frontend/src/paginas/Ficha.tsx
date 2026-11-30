@@ -160,7 +160,7 @@ export function Ficha() {
           .join(" · ")
           .concat(".")}
         numeros={
-          // Posição, comparação por riqueza e alertas dependem do IDEB: sem ele, nenhum número no lugar de três traços.
+          // Posição, comparação por riqueza e alertas dependem do IDEB do município: sem ele, o cabeçalho fica sem números.
           semIdeb
             ? []
             : [
@@ -312,7 +312,7 @@ export function Ficha() {
           </h2>
         </div>
         {resumoDoAno.censo.ano === null ? (
-          // Antes de 2021 não há Censo carregado: nada de traços, "0 de 0" ou a série de outros anos.
+          // Antes de 2021 não há Censo carregado: a seção explica e oferece a edição de 2021.
           <div className="aviso-cobertura" role="status">
             <p>
               <b>O Censo Escolar carregado começa em 2021.</b> Matrículas, escolas e internet aparecem a partir da edição de 2021 do IDEB.

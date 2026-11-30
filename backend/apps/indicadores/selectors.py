@@ -674,7 +674,7 @@ def ficha_municipio(codigo: int) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# Diagnóstico: anos finais que ficam para trás
+# Trajetória: anos finais que ficam para trás
 # ---------------------------------------------------------------------------
 
 PERDA_RELEVANTE = 20.0  # pontos percentuais de posição entre anos iniciais e finais

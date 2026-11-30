@@ -30,8 +30,9 @@ docker compose up -d --wait
 
 Ao subir, os dados são carregados sozinhos. Na primeira vez, a carga baixa
 cerca de 750 MB e grava mais de 1,8 milhão de linhas: leva de 5 a 15 minutos,
-conforme o computador e a internet. O dashboard, em http://localhost:5173, já abre mostrando o
-progresso de cada fonte e passa para as análises quando a carga termina. API
+conforme o computador e a internet. O dashboard, em http://localhost:5173,
+já abre mostrando o progresso de cada fonte e passa para as análises quando a
+carga termina. API
 em http://localhost:8000/api/v1/ e documentação da API em
 http://localhost:8000/api/docs/. Detalhes em
 [Como executar](#como-executar); se algo der errado, veja
@@ -119,7 +120,7 @@ Também há tema escuro e layout para celular.
 | Banco de dados | `docker-compose.yml` (serviço `db`) | PostgreSQL 18 com as restrições de integridade |
 | Backend | `backend/` | Django + DRF: modelos, API e ETL |
 | ETL | `backend/apps/ingestao/` | Comando `ingerir`, um pipeline por fonte |
-| Agendador | `docker-compose.yml` (serviço `agendador`) | Roda o ETL uma vez por mês |
+| Agendador | `docker-compose.yml` (serviço `agendador`) | Faz a primeira carga ao subir e atualiza os dados uma vez por mês |
 | Frontend | `frontend/` | React + TypeScript; gráficos em SVG e mapa em canvas, servido pelo nginx |
 
 O backend tem um app por domínio e camadas com papéis fixos
@@ -211,8 +212,8 @@ uma fonte cujo hash não mudou é pulada. Cada execução fica registrada (tabel
 motivo.
 
 A carga completa grava cerca de 1,85 milhão de linhas, e as matrículas
-batem com os números oficiais do INEP de 2021 a 2025. Num clone limpo, as
-contagens de todas as tabelas ficam iguais às do ambiente de desenvolvimento.
+batem com os números oficiais do INEP de 2021 a 2025. É reproduzível: num
+clone limpo, todas as tabelas terminam com as mesmas contagens.
 
 Duas planilhas oficiais do INEP vieram com defeito (uma coluna com o nome
 errado e um código de coluna vazio); o ETL corrige e registra as duas.
@@ -295,12 +296,11 @@ imagens leva alguns minutos; depois, uns 30 segundos.
 Começa sozinha assim que os serviços sobem: o agendador vê que o banco está
 vazio e carrega as fontes. Na primeira vez, leva de 5 a 15 minutos, conforme
 o computador e a internet. A maior parte é o Censo Escolar: cerca de 700 MB
-de download e 1,2 milhão de linhas gravadas no banco, que é o passo mais
-lento (de 2 a 7 minutos nos testes, no Docker do Windows). Se uma carga
-anterior foi interrompida, os arquivos já baixados são reaproveitados. O
-dashboard mostra o progresso de
-cada fonte no lugar das abas e abre sozinho quando os dados estão completos.
-Para acompanhar pelo terminal:
+de download e 1,2 milhão de linhas gravadas no banco, o passo mais lento (de
+2 a 7 minutos no Docker do Windows). Se uma carga anterior foi interrompida,
+os arquivos já baixados são reaproveitados. O dashboard mostra o progresso
+de cada fonte no lugar das abas e abre sozinho quando os dados estão
+completos. Para acompanhar pelo terminal:
 
 ```bash
 docker compose logs -f agendador

@@ -17,7 +17,7 @@ from .serializers import ExecucaoIngestaoSerializer, StatusSerializer
 
 logger = logging.getLogger(__name__)
 
-# A carga completa leva no máximo dezenas de minutos; uma execução "em andamento" mais antiga que
+# A carga completa leva minutos; uma execução "em andamento" mais antiga que
 # isto foi interrompida e não deve fazer o dashboard anunciar uma carga em curso.
 JANELA_DA_CARGA_EM_ANDAMENTO = timedelta(hours=3)
 
