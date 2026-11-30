@@ -3,7 +3,8 @@
  * quem pode aprender, que alertas tem e como está a escola (matrículas e internet).
  */
 
-import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { useEffect, useRef } from "react";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { useParesDoMunicipio, useResumoDoMunicipio } from "../api/consultas";
 import { CabecalhoAnalise } from "../componentes/CabecalhoAnalise";
@@ -31,6 +32,30 @@ export function Ficha() {
   const pares = useParesDoMunicipio(Number.isInteger(codigo) ? codigo : null, filtros);
   // População, PIB e Censo do ano da edição escolhida, como no resto do painel.
   const doAno = useResumoDoMunicipio(Number.isInteger(codigo) ? codigo : null, filtros.ano);
+
+  // O filtro de território acompanha a UF do município. Ao abrir a ficha, ele passa a mostrar
+  // essa UF (sem criar entrada no histórico, para o "Voltar" levar à página de antes). Depois,
+  // trocar o território leva à Visão geral da UF escolhida: a ficha é de um município só.
+  const [, setBusca] = useSearchParams();
+  const ufDoMunicipio = d.ficha?.municipio.uf ?? null;
+  const sincronizada = useRef<number | null>(null);
+  useEffect(() => {
+    if (!ufDoMunicipio) return;
+    if (sincronizada.current !== codigo) {
+      sincronizada.current = codigo;
+      if (filtros.uf !== ufDoMunicipio)
+        setBusca(
+          (atual) => {
+            const proxima = new URLSearchParams(atual);
+            proxima.set("uf", ufDoMunicipio);
+            return proxima;
+          },
+          { replace: true },
+        );
+      return;
+    }
+    if (filtros.uf !== ufDoMunicipio) navegar({ pathname: "/", search });
+  }, [codigo, ufDoMunicipio, filtros.uf, search, setBusca, navegar]);
 
   if (d.erro) {
     return (
