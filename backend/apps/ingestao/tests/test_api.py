@@ -3,9 +3,12 @@ from datetime import timedelta
 import pytest
 from django.core.cache import cache
 from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.db import connections
 from django.utils import timezone
 
 from apps.ingestao.models import ExecucaoIngestao, SituacaoExecucao
+from apps.ingestao.trava import CHAVE_DA_TRAVA
 from apps.ingestao.versao import chave_versionada
 from apps.territorios.selectors import contornos_geojson
 
@@ -57,6 +60,20 @@ def test_resposta_em_cache_deixa_de_valer_quando_uma_fonte_termina(settings, db)
     execucao.save()
 
     assert contornos_geojson("PE") == {"type": "FeatureCollection", "features": []}
+
+
+@pytest.mark.django_db(transaction=True)
+def test_duas_cargas_ao_mesmo_tempo_nao_acontecem():
+    """Com a trava tomada por outra conexão (o agendador), o comando recusa e não carrega nada."""
+    outra = connections.create_connection("default")
+    try:
+        with outra.cursor() as cursor:
+            cursor.execute("SELECT pg_advisory_lock(%s)", [CHAVE_DA_TRAVA])
+        with pytest.raises(CommandError, match="Já há uma carga dos dados em andamento"):
+            call_command("ingerir", "IBGE_PIB")
+        assert not ExecucaoIngestao.objects.exists()
+    finally:
+        outra.close()  # fechar a conexão solta a trava, como quando um processo morre
 
 
 def test_ingestao_com_dados_novos_limpa_o_cache(settings, monkeypatch, db):

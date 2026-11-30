@@ -7,8 +7,11 @@ Exemplos (a partir de backend/):
     python manage.py agendar_ingestao                    # dia 1, às 3h (padrão)
     python manage.py agendar_ingestao --dia 15 --hora 2
     python manage.py agendar_ingestao --agora            # roda uma vez já e continua agendado
+    python manage.py agendar_ingestao --carga-inicial    # carrega o que falta ao iniciar
 
-No Docker, é o serviço `agendador` (docker-compose.yml). A carga baixa de novo os
+No Docker, é o serviço `agendador` (docker-compose.yml), com --carga-inicial: o
+primeiro `docker compose up` já carrega os dados, sem comando à parte (desligável com
+CARGA_AUTOMATICA=0 no .env). A atualização mensal baixa de novo os
 arquivos do INEP (`--atualizar-arquivos`); o ETL compara o hash da origem e pula
 as fontes que não mudaram, então uma execução sem novidades não altera o banco.
 """
@@ -21,7 +24,17 @@ from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
+from apps.ingestao.models import ExecucaoIngestao, Fonte, SituacaoExecucao
+
 logger = logging.getLogger("apps.ingestao")
+
+
+def fontes_sem_dados() -> list[str]:
+    """Fontes que nunca foram carregadas com sucesso, na ordem da carga."""
+    carregadas = set(
+        ExecucaoIngestao.objects.filter(situacao=SituacaoExecucao.SUCESSO).values_list("fonte", flat=True)
+    )
+    return [fonte for fonte in Fonte.values if fonte not in carregadas]
 
 
 def proxima_execucao(agora: datetime, dia: int, hora: int) -> datetime:
@@ -47,10 +60,18 @@ class Command(BaseCommand):
         parser.add_argument(
             "--agora", action="store_true", help="Roda uma vez ao iniciar, antes de esperar o agendamento."
         )
+        parser.add_argument(
+            "--carga-inicial",
+            action="store_true",
+            help="Ao iniciar, carrega as fontes que ainda não têm dados (a primeira carga, depois do docker compose up).",
+        )
 
-    def handle(self, *args, dia: int, hora: int, agora: bool, **opcoes):
+    def handle(self, *args, dia: int, hora: int, agora: bool, carga_inicial: bool, **opcoes):
         if agora:
             self.executar()
+        elif carga_inicial and (faltando := fontes_sem_dados()):
+            logger.info("Carga inicial dos dados: faltam %s", ", ".join(faltando))
+            self.executar(inicial=True)
         while True:
             alvo = proxima_execucao(timezone.localtime(), dia, hora)
             logger.info("Próxima atualização dos dados: %s", alvo.strftime("%d/%m/%Y %H:%M"))
@@ -62,13 +83,17 @@ class Command(BaseCommand):
         while (restante := (alvo - timezone.localtime()).total_seconds()) > 0:
             time.sleep(min(restante, timedelta(hours=1).total_seconds()))
 
-    def executar(self) -> None:
-        logger.info("Atualização agendada dos dados: início")
+    def executar(self, inicial: bool = False) -> None:
+        nome = "Carga inicial dos dados" if inicial else "Atualização agendada dos dados"
+        logger.info("%s: início", nome)
         try:
-            call_command("ingerir", "--todas", "--atualizar-arquivos")
+            # Na carga inicial, reaproveita os arquivos já baixados (uma carga interrompida
+            # não baixa tudo de novo); as fontes já carregadas são puladas pelo hash.
+            call_command("ingerir", "--todas", *([] if inicial else ["--atualizar-arquivos"]))
         except Exception:
-            # Uma falha (fonte fora do ar, por exemplo) não derruba o agendador: fica no
-            # log e no histórico de execuções, e a próxima tentativa é no mês seguinte.
-            logger.exception("Atualização agendada dos dados: falhou")
+            # Uma falha (fonte fora do ar, outra carga rodando) não derruba o agendador: fica
+            # no log e no histórico de execuções. O dashboard mostra o que falta e o comando
+            # para tentar de novo; a atualização seguinte é no mês seguinte.
+            logger.exception("%s: falhou", nome)
         else:
-            logger.info("Atualização agendada dos dados: concluída")
+            logger.info("%s: concluída", nome)
