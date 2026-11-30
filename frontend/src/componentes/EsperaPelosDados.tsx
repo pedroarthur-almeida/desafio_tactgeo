@@ -57,7 +57,7 @@ export function EsperaPelosDados({ children }: Readonly<{ children: ReactNode }>
       <h1>{carregando ? "Os dados estão sendo carregados." : "A carga dos dados não terminou."}</h1>
       <p className="lead">
         {carregando
-          ? `O painel abre sozinho quando a carga terminar, sem precisar recarregar a página. Na primeira vez, ela baixa cerca de 750 MB e leva uns 10 minutos, a maior parte no Censo Escolar. ${prontas} de ${FONTES.length} fontes prontas.`
+          ? `O painel abre sozinho quando a carga terminar, sem precisar recarregar a página. Na primeira vez, ela baixa cerca de 750 MB, quase tudo do Censo Escolar, e o tempo depende da internet: de poucos minutos a uns 10. ${prontas} de ${FONTES.length} fontes prontas.`
           : `${prontas} de ${FONTES.length} fontes prontas e nenhuma carregando agora. Logo depois do docker compose up, a carga começa sozinha em alguns segundos. Se esta mensagem continuar, a carga foi interrompida ou está desligada (CARGA_AUTOMATICA=0): rode o comando abaixo na pasta do projeto; o painel abre sozinho quando ela terminar.`}
       </p>
       {!carregando && <code className="comando">docker compose exec backend python manage.py ingerir --todas</code>}

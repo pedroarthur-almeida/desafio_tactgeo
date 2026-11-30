@@ -65,7 +65,7 @@ manual. As fontes também só eram atualizadas quando alguém rodava o `ingerir`
 - Gunicorn com `collectstatic` no compose: faz sentido num ambiente
   publicado, fora do escopo.
 - Carga inicial no container da API, antes do servidor subir: o `up --wait`
-  ficaria preso uns 10 minutos, e o dashboard não abriria para mostrar o
+  ficaria preso durante toda a carga, e o dashboard não abriria para mostrar o
   progresso.
 
 ## Consequências

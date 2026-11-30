@@ -33,7 +33,8 @@ Fontes disponíveis: `IBGE_LOCALIDADES`, `IBGE_MALHAS`, `IBGE_POPULACAO`,
 
 A primeira execução baixa cerca de 750 MB para `<DATA_DIR>/raw/`. Num clone
 limpo, no container, a carga completa levou 9 minutos com o download; a maior
-parte é o Censo Escolar.
+parte é o Censo Escolar. O tempo depende sobretudo da conexão: com internet
+rápida, ou com os arquivos já baixados, leva bem menos.
 
 ## Atualização automática
 

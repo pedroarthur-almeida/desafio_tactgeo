@@ -104,7 +104,7 @@ services:
         condition: service_healthy
 
   # Carga dos dados: ao subir, carrega as fontes que ainda não têm dados (a primeira
-  # carga leva uns 10 minutos; o dashboard mostra o progresso), e depois atualiza uma
+  # carga baixa cerca de 750 MB; o dashboard mostra o progresso), e depois atualiza uma
   # vez por mês (INGESTAO_DIA e INGESTAO_HORA). CARGA_AUTOMATICA=0 no .env desliga a
   # carga ao subir. Mesma imagem do backend; espera a API subir para não aplicar
   # migrations ao mesmo tempo.
