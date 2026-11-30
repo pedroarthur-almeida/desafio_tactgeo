@@ -61,7 +61,11 @@ Orientação:
 - No celular, as abas ficam numa linha abaixo dos filtros.
 - Cada aba tem um cabeçalho de seção que apresenta as análises numeradas; a
   Onde agir explica os seis alertas (critério e por que importam) antes da
-  tabela, e cada cartão filtra a tabela para os municípios com aquele alerta.
+  tabela. Os filtros por alerta ficam numa linha logo acima da tabela, como
+  os filtros rápidos do Explorar (os cartões acionam os mesmos filtros), e o
+  filtro ativo se repete no rodapé, junto da paginação. Clicar no título da
+  coluna não filtra: nas tabelas, esse gesto costuma ordenar, e as duas abas
+  precisam se comportar igual.
 - A ficha do município acompanha a UF dele: o filtro de território passa a
   mostrar essa UF, e trocá-lo leva à Visão geral da UF escolhida.
 - Termos técnicos saem da tela: em vez de "IDEB esperado", "municípios de

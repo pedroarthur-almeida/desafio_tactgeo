@@ -426,6 +426,12 @@ limite) a 1:
 A ordem é pelo número de alertas e, no empate, pela soma de 0,5 + 0,5 ×
 gravidade de cada um.
 
+Na tabela, toda célula tem o valor do município: colorida quando o alerta
+está ativo, em cinza quando está dentro do limite, e "sem dado" quando a
+fonte não traz o valor (por exemplo, a variação de quem não tinha IDEB na
+edição anterior, ou a passagem para os anos finais de quem não tem os dois
+resultados). Célula vazia parecia dado ausente.
+
 ### Matrículas
 
 Ensino regular = infantil + fundamental + médio (sem EJA, que oscila muito, e

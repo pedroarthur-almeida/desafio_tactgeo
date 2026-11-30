@@ -5,7 +5,7 @@
 
 import { Fragment, useRef, useState } from "react";
 
-import { ALERTAS, type LinhaDeAlertas } from "../hooks/useOndeAgir";
+import { ALERTAS, type Alerta, type LinhaDeAlertas } from "../hooks/useOndeAgir";
 import { abreviado, numero } from "../util/formato";
 import { Paginacao } from "./Paginacao";
 
@@ -13,12 +13,35 @@ export interface TabelaAlertasProps {
   linhas: LinhaDeAlertas[];
   porAlerta: number[];
   aoSelecionar: (codigo: number) => void;
-  /** Alerta escolhido num cartão: a tabela mostra só quem o tem, e a coluna dele fica em destaque. */
+  /** Alerta escolhido (nos botões acima da tabela ou nos cartões): só quem o tem, com a coluna em destaque. */
   filtro?: number | null;
-  aoLimparFiltro?: () => void;
+  /** Escolhe um alerta, ou nenhum (null). */
+  aoFiltrar?: (alerta: number | null) => void;
 }
 
-/** Filtro ativo, no topo e no rodapé da tabela: não some de vista ao rolar ou trocar de página. */
+/** Filtros por alerta logo acima da tabela, no mesmo padrão dos filtros rápidos do Explorar. */
+function FiltrosDeAlerta({
+  colunas,
+  porAlerta,
+  filtro,
+  aoFiltrar,
+}: Readonly<{ colunas: { a: Alerta; i: number }[]; porAlerta: number[]; filtro: number | null; aoFiltrar: (alerta: number | null) => void }>) {
+  return (
+    <div className="filtros-rapidos filtros-alerta" role="group" aria-label="Filtrar por alerta">
+      <span>Filtrar:</span>
+      <button className={`chip ${filtro === null ? "ativo" : ""}`} aria-pressed={filtro === null} onClick={() => aoFiltrar(null)}>
+        Todos os alertas
+      </button>
+      {colunas.map(({ a, i }) => (
+        <button key={a.chave} className={`chip ${filtro === i ? "ativo" : ""}`} aria-pressed={filtro === i} onClick={() => aoFiltrar(filtro === i ? null : i)}>
+          {a.titulo} <small>{numero(porAlerta[i])}</small>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Filtro ativo no rodapé da tabela, perto da paginação: não some de vista depois de rolar. */
 function AvisoDoFiltro({ filtro, total, aoLimpar }: Readonly<{ filtro: number; total: number; aoLimpar?: () => void }>) {
   return (
     <p className="filtro-alerta">
@@ -34,7 +57,7 @@ function AvisoDoFiltro({ filtro, total, aoLimpar }: Readonly<{ filtro: number; t
 
 const POR_PAGINA = 25;
 
-export function TabelaAlertas({ linhas, porAlerta, aoSelecionar, filtro = null, aoLimparFiltro }: Readonly<TabelaAlertasProps>) {
+export function TabelaAlertas({ linhas, porAlerta, aoSelecionar, filtro = null, aoFiltrar }: Readonly<TabelaAlertasProps>) {
   const [pagina, setPagina] = useState(1);
   const topo = useRef<HTMLDivElement>(null);
   const colunas = ALERTAS.map((a, i) => ({ a, i })).filter(({ i }) => porAlerta[i]! > 0);
@@ -51,7 +74,7 @@ export function TabelaAlertas({ linhas, porAlerta, aoSelecionar, filtro = null, 
 
   return (
     <div className="tabela-alertas" ref={topo}>
-      {filtro !== null && <AvisoDoFiltro filtro={filtro} total={comAlerta.length} aoLimpar={aoLimparFiltro} />}
+      {aoFiltrar && <FiltrosDeAlerta colunas={colunas} porAlerta={porAlerta} filtro={filtro} aoFiltrar={aoFiltrar} />}
       <div className="rolagem">
         <table>
           <thead>
@@ -87,7 +110,7 @@ export function TabelaAlertas({ linhas, porAlerta, aoSelecionar, filtro = null, 
                 </tr>
                 {visiveis
                   .filter((l) => l.total === total)
-                  .map(({ municipio: m, celulas }) => (
+                  .map(({ municipio: m, celulas, valores }) => (
                     <tr
                       key={m.municipio}
                       onClick={() => aoSelecionar(m.municipio)}
@@ -116,7 +139,14 @@ export function TabelaAlertas({ linhas, porAlerta, aoSelecionar, filtro = null, 
                             {c.texto}
                           </td>
                         ) : (
-                          <td key={a.chave} className="vazio" title={`Sem o alerta ${a.titulo.toLowerCase()}`} />
+                          // Fora do limite: o valor do município em cinza, para não parecer dado ausente.
+                          <td
+                            key={a.chave}
+                            className={valores[i] === null ? "fora sem-dado" : "fora"}
+                            title={valores[i] === null ? `${a.titulo}: sem dado na fonte` : `${a.titulo}: ${valores[i]}, dentro do limite`}
+                          >
+                            {valores[i] ?? "sem dado"}
+                          </td>
                         );
                       })}
                     </tr>
@@ -127,7 +157,9 @@ export function TabelaAlertas({ linhas, porAlerta, aoSelecionar, filtro = null, 
         </table>
       </div>
       <Paginacao pagina={atual} total={comAlerta.length} porPagina={POR_PAGINA} aoMudar={mudarPagina} rotulo="municípios com alerta" />
-      {filtro !== null && comAlerta.length > POR_PAGINA && <AvisoDoFiltro filtro={filtro} total={comAlerta.length} aoLimpar={aoLimparFiltro} />}
+      {filtro !== null && comAlerta.length > POR_PAGINA && (
+        <AvisoDoFiltro filtro={filtro} total={comAlerta.length} aoLimpar={aoFiltrar ? () => aoFiltrar(null) : undefined} />
+      )}
       {omitidas.length > 0 && (
         <div className="rodape-tabela">
           <span>Sem ocorrências neste recorte: {omitidas.join(", ")}.</span>

@@ -176,8 +176,8 @@ export function OndeAgir() {
                 <span>muito além do limite</span>
               </div>
               <p>
-                Célula preenchida: o município tem o alerta, e a cor mostra quão longe do limite ele está. Célula em branco: não tem esse alerta. Clique num
-                município para abrir o resumo dele.
+                Célula colorida: o município tem o alerta, e a cor mostra quão longe do limite ele está. Valor em cinza: dentro do limite. Clique num município
+                para abrir o resumo dele.
               </p>
             </div>
           </div>
@@ -188,7 +188,7 @@ export function OndeAgir() {
             porAlerta={d.porAlerta}
             aoSelecionar={selecionar}
             filtro={soAlerta}
-            aoLimparFiltro={() => setSoAlerta(null)}
+            aoFiltrar={setSoAlerta}
           />
         </section>
       )}
