@@ -908,9 +908,21 @@ main {
 .alertas-explicados small {
   color: var(--texto-3);
 }
+/* Filtro de um alerta, no topo e no rodapé da tabela. */
 .filtro-alerta {
   margin: 0 0 12px;
+  padding: 9px 12px;
+  border-left: 3px solid var(--alvor);
+  border-radius: 8px;
+  background: var(--alvor-suave);
   color: var(--texto-2);
+  font-size: 13.5px;
+}
+.filtro-alerta b {
+  color: var(--texto);
+}
+.paginacao + .filtro-alerta {
+  margin: 12px 0 0;
 }
 
 /* Boas-vindas da primeira visita. */
@@ -1701,6 +1713,17 @@ main {
 }
 .tabela-alertas thead th small.contagem {
   color: var(--texto-3);
+}
+/* Coluna do alerta filtrado: cabeçalho sublinhado e células com contorno. */
+.tabela-alertas thead th.filtrada {
+  box-shadow: inset 0 -3px 0 var(--alvor);
+}
+.tabela-alertas thead th.filtrada span {
+  color: var(--alvor-texto);
+}
+.tabela-alertas td.filtrada {
+  outline: 2px solid var(--alvor);
+  outline-offset: -2px;
 }
 .tabela-alertas .mun {
   text-align: left;

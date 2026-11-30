@@ -26,6 +26,11 @@ manual. As fontes também só eram atualizadas quando alguém rodava o `ingerir`
   nunca foi carregada com sucesso e, se faltar, roda `ingerir --todas`,
   reaproveitando os arquivos já baixados. Com os dados completos, reiniciar
   não baixa nada. `CARGA_AUTOMATICA=0` no `.env` desliga.
+- O agendador roda cada carga num processo à parte (`manage.py ingerir`),
+  e não dentro dele mesmo: o Censo chega a 1,3 GB no pico, e o Python não
+  devolve ao sistema toda a memória que o pandas usou. Num processo separado,
+  ela volta ao sistema quando a carga termina, em vez de ficar presa ao
+  agendador, parado, até o mês seguinte.
 - Uma carga de cada vez: o `ingerir` toma uma trava no PostgreSQL (advisory
   lock de sessão) e recusa rodar se outra carga estiver em andamento. Se o
   processo morrer, a conexão fecha e o banco solta a trava.

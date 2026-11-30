@@ -33,8 +33,13 @@ Fontes disponíveis: `IBGE_LOCALIDADES`, `IBGE_MALHAS`, `IBGE_POPULACAO`,
 
 A primeira execução baixa cerca de 750 MB para `<DATA_DIR>/raw/`. Num clone
 limpo, no container, a carga completa levou 9 minutos com o download; a maior
-parte é o Censo Escolar. O tempo depende sobretudo da conexão: com internet
-rápida, ou com os arquivos já baixados, leva bem menos.
+parte é o Censo Escolar. Medido etapa por etapa, com os arquivos já baixados,
+o Censo leva 11 s para ler e transformar os cinco anos e de 2 a 7 minutos
+para gravar as 1,2 milhão de linhas no banco (`bulk_create` com
+`ON CONFLICT`, em lotes de 2.000); a variação vem do disco do Docker no
+Windows. O download soma de 1 a 3 minutos, conforme a internet. No pico, a
+carga do Censo usa cerca de 1,3 GB de memória; o agendador a roda num
+processo à parte, que devolve essa memória ao terminar.
 
 ## Atualização automática
 

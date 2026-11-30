@@ -176,24 +176,19 @@ export function OndeAgir() {
                 <span>muito além do limite</span>
               </div>
               <p>
-                Cada célula preenchida é um alerta ativo; a cor mostra quão longe do limite o município está. Clique num município para abrir o resumo dele.
+                Célula preenchida: o município tem o alerta, e a cor mostra quão longe do limite ele está. Célula em branco: não tem esse alerta. Clique num
+                município para abrir o resumo dele.
               </p>
             </div>
           </div>
-          {soAlerta !== null && (
-            <p className="filtro-alerta">
-              Só os {numero(d.porAlerta[soAlerta]!)} municípios com o alerta <b>{ALERTAS[soAlerta]!.titulo.toLowerCase()}</b>.{" "}
-              <button className="link-botao" onClick={() => setSoAlerta(null)}>
-                Ver todos
-              </button>
-            </p>
-          )}
           <TabelaAlertas
             // Trocar o alerta ou o recorte volta para a primeira página.
             key={`${soAlerta}|${filtros.uf}|${filtros.etapa}|${filtros.rede}|${filtros.ano}`}
             linhas={soAlerta === null ? d.alertas : d.alertas.filter((a) => a.celulas[soAlerta])}
             porAlerta={d.porAlerta}
             aoSelecionar={selecionar}
+            filtro={soAlerta}
+            aoLimparFiltro={() => setSoAlerta(null)}
           />
         </section>
       )}

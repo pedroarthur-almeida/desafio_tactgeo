@@ -17,16 +17,31 @@ as fontes que não mudaram, então uma execução sem novidades não altera o ba
 """
 
 import logging
+import subprocess
+import sys
 import time
 from datetime import datetime, timedelta
 
-from django.core.management import call_command
+from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from apps.ingestao.models import ExecucaoIngestao, Fonte, SituacaoExecucao
 
 logger = logging.getLogger("apps.ingestao")
+
+
+def rodar_ingerir(*argumentos: str) -> None:
+    """
+    Roda o `ingerir` num processo à parte. O Censo Escolar chega a 1,3 GB de memória
+    no pico, e o Python não devolve ao sistema toda a memória que o pandas usou: no
+    mesmo processo, o agendador ficaria com ela o mês inteiro, parado. Num processo
+    separado, ela volta ao sistema quando a carga termina. A saída vai para o log do
+    container; um código de saída diferente de zero vira exceção.
+    """
+    comando = [sys.executable, "manage.py", "ingerir", *argumentos]
+    # Argumentos fixos do próprio agendador, sem entrada externa e sem shell.
+    subprocess.run(comando, cwd=settings.BASE_DIR, check=True)  # noqa: S603
 
 
 def fontes_sem_dados() -> list[str]:
@@ -89,7 +104,7 @@ class Command(BaseCommand):
         try:
             # Na carga inicial, reaproveita os arquivos já baixados (uma carga interrompida
             # não baixa tudo de novo); as fontes já carregadas são puladas pelo hash.
-            call_command("ingerir", "--todas", *([] if inicial else ["--atualizar-arquivos"]))
+            rodar_ingerir("--todas", *([] if inicial else ["--atualizar-arquivos"]))
         except Exception:
             # Uma falha (fonte fora do ar, outra carga rodando) não derruba o agendador: fica
             # no log e no histórico de execuções. O dashboard mostra o que falta e o comando
