@@ -14,8 +14,8 @@ consultas do dashboard agregam centenas de milhares de linhas.
 
 - Restrições de unicidade compostas e chaves estrangeiras impedem duplicatas
   na reexecução da carga.
-- `INSERT ... ON CONFLICT`, usado pelo Django em
-  `bulk_create(update_conflicts=True)`, permite o upsert.
+- `INSERT ... ON CONFLICT` permite o upsert, e o `COPY` grava milhões de
+  linhas de uma vez na carga do ETL.
 - Testes no mesmo banco da aplicação evitam diferenças de tipos, ordenação e
   restrições.
 - Docker dispensa instalação e configuração local do PostgreSQL.

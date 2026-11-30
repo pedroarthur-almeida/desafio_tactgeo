@@ -188,7 +188,8 @@ fim, parâmetros, hash da origem, contagens, descartes por motivo, erro).
 ## Integridade
 
 Regras implementadas como restrições do PostgreSQL; valem para qualquer
-escrita, inclusive `bulk_create`, que ignora as validações dos models.
+escrita, inclusive a carga em massa do ETL (`COPY`), que não passa pelas
+validações dos models.
 
 | Regra | Como |
 |---|---|
