@@ -2,9 +2,8 @@
 Registro das execuções do ETL.
 
 Cada execução de uma fonte gera uma linha, com início, fim, situação,
-contagens e o motivo de cada linha descartada. É o histórico da ingestão
-(diferencial "registro de logs do processo de ingestão"), consultável pelo
-admin e pela API.
+contagens e o motivo de cada linha descartada. É o histórico da ingestão,
+consultável pelo admin e pela API.
 """
 
 from django.db import models

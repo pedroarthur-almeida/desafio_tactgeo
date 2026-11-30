@@ -139,22 +139,31 @@ GET /api/v1/indicadores/municipios/?uf=PE
   "ideb": 5.8, "ideb_anterior": 5.5, "variacao": 0.3, "variacao_atipica": false,
   "ideb_2021": 5.3, "meta_2021": 5.5, "atingiu_meta_2021": false,
   "ideb_por_etapa": { "AI": 5.8, "AF": 4.9, "EM": 4.6 },
-  "populacao": 1588983, "pib_per_capita": 40350.57, "escolas": 498, "matriculas": 188273,
+  "nota_media": 5.846073, "rendimento": 0.992991, "aprova_sem_aprender": false,
+  "populacao": 1588376, "pib_per_capita": 40350.57, "escolas": 498, "matriculas": 188273,
   "percentual_escolas_com": { "internet_alunos": 66.3, "biblioteca": 80.3, "laboratorio_ciencias": 18.7, "quadra": 38.4 },
-  "ideb_esperado": 6.35, "diferenca_do_esperado": -0.55
+  "alunos": 188273, "alunos_sem_internet": 41267, "variacao_matriculas_regulares": 1.2,
+  "ideb_esperado_na_uf": 5.96, "diferenca_do_esperado_na_uf": -0.16,
+  "ideb_esperado": 6.35, "diferenca_do_esperado": -0.55,
+  "pares": []
 }
 ```
 
-Modelo do IDEB esperado, incluído na mesma resposta (5.477 municípios com
-IDEB e PIB per capita):
+`diferenca_do_esperado_na_uf = -0.16`: o IDEB de Recife está 0,16 ponto
+abaixo do que têm os municípios de mesma riqueza em Pernambuco. É a
+comparação usada pelo dashboard. A resposta traz os dois ajustes:
 
 ```json
-{ "intercepto": 2.8177, "inclinacao": 0.3333, "r": 0.2722, "n": 5477,
+"modelo_na_uf": { "inclinacao": 0.0857, "n": 5476, "minimo_por_uf": 10,
+  "descricao": "IDEB = intercepto da UF + inclinacao × ln(PIB per capita); compara com municípios de mesma riqueza na mesma UF" },
+"modelo": { "intercepto": 2.8177, "inclinacao": 0.3333, "r": 0.2722, "n": 5477,
   "descricao": "IDEB = intercepto + inclinacao × ln(PIB per capita), ajustado sobre todos os municípios" }
 ```
 
-`diferenca_do_esperado = -0.55`: IDEB de Recife 0,55 abaixo do previsto pelo
-PIB per capita. Associação estatística (r = 0,27), não causalidade.
+A reta nacional (`modelo`) fica como referência: ela mistura a política de
+cada estado com a do município, e por isso o painel não a usa
+([dados.md](dados.md#análises-descartadas)). Nos dois casos, é associação
+estatística, não causalidade.
 
 ### Campos de `indicadores/municipios/`
 
@@ -164,8 +173,8 @@ PIB per capita. Associação estatística (r = 0,27), não causalidade.
 | `aprova_sem_aprender` | Rendimento de 0,98 ou mais com nota no quartil inferior do país |
 | `alunos`, `alunos_sem_internet` | Matrículas nas escolas da rede e, delas, as que estão em escolas sem internet para os alunos (Censo do ano do IDEB) |
 | `variacao_matriculas_regulares` | Variação percentual das matrículas do ensino regular (infantil, fundamental e médio, todas as redes) de 2022 ao Censo do ano do IDEB. A EJA fica de fora porque oscila muito entre anos, e 2021 porque a educação infantil ainda estava na queda da pandemia |
-| `ideb_esperado`, `diferenca_do_esperado` | Esperado pela reta nacional IDEB × ln(PIB per capita) (`modelo`) |
 | `ideb_esperado_na_uf`, `diferenca_do_esperado_na_uf` | Esperado com intercepto próprio por UF e inclinação comum (`modelo_na_uf`): compara com municípios de mesma riqueza na mesma UF. Nulo em UFs com menos de 10 municípios no recorte (o DF tem um só; a rede estadual dos anos iniciais em PE, dois) |
+| `ideb_esperado`, `diferenca_do_esperado` | Esperado pela reta nacional IDEB × ln(PIB per capita) (`modelo`), como referência |
 | `pares` | Até três municípios da mesma UF com população entre metade e o dobro, PIB per capita até 1,5 vez maior ou menor e IDEB pelo menos 0,5 ponto acima |
 
 ## Erros

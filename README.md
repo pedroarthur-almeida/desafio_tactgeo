@@ -32,8 +32,7 @@ Ao subir, os dados são carregados sozinhos. Na primeira vez, a carga baixa
 cerca de 750 MB e grava mais de 1,8 milhão de linhas: leva de 5 a 15 minutos,
 conforme o computador e a internet. O dashboard, em http://localhost:5173,
 já abre mostrando o progresso de cada fonte e passa para as análises quando a
-carga termina. API
-em http://localhost:8000/api/v1/ e documentação da API em
+carga termina. API em http://localhost:8000/api/v1/ e documentação da API em
 http://localhost:8000/api/docs/. Detalhes em
 [Como executar](#como-executar); se algo der errado, veja
 [Problemas comuns](#problemas-comuns).
@@ -99,7 +98,7 @@ página "Como ler o painel" explica o IDEB, os filtros e as abas.
   </tr>
   <tr>
     <td><sub><b>Aprendizagem:</b> em PE, 35 municípios aprovam quase todos os alunos com nota entre as 25% mais baixas do país.</sub></td>
-    <td><sub><b>Onde agir:</b> cada coluna é um alerta; a cor mostra quão longe do limite o município está.</sub></td>
+    <td><sub><b>Onde agir:</b> em PE, 19 municípios acumulam três alertas ou mais; cada alerta tem critério fixo e explica por que importa.</sub></td>
   </tr>
   <tr>
     <td><img src="docs/imagens/dashboard-condicoes.png" alt="Condições: municípios com mais alunos em escolas sem internet"></td>
@@ -295,7 +294,7 @@ imagens leva alguns minutos; depois, uns 30 segundos.
 
 Começa sozinha assim que os serviços sobem: o agendador vê que o banco está
 vazio e carrega as fontes. Na primeira vez, leva de 5 a 15 minutos, conforme
-o computador e a internet; no teste num ambiente novo, 8 minutos. A maior
+o computador e a internet; num clone limpo, cerca de 8 minutos. A maior
 parte é o Censo Escolar: cerca de 700 MB de download e 1,2 milhão de linhas
 gravadas no banco com o `COPY` do PostgreSQL. Se uma carga anterior foi interrompida,
 os arquivos já baixados são reaproveitados. O dashboard mostra o progresso

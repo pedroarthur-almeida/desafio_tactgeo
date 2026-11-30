@@ -373,7 +373,7 @@ tendência não usa esse ano.
 O padrão não é de um município só. De 2021 a 2025, 102 dos 5.571 municípios
 (1,8%) têm pelo menos um pico assim, 123 no total, espalhados entre 2022 (40),
 2023 (44) e 2024 (39), 74 para cima e 49 para baixo. A série nacional sobe sem
-saltos (31,5%, 35,4%, 39,2%, 40,4%, 42,5%), então não é um ano carregado errado
+saltos (31,5%, 35,5%, 39,2%, 40,4%, 42,5%), então não é um ano carregado errado
 pelo ETL. O número de escolas também não muda no ano do pico: muda a resposta
 das escolas à pergunta do Censo. Em 111 dos 123 casos a rede tem até 20 escolas
 públicas, e em 68 tem até 3, onde uma escola sozinha vale 33 pontos ou mais. Por

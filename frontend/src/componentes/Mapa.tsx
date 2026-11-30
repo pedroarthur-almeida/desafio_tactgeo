@@ -1,5 +1,5 @@
 /**
- * Mapa coroplético dos municípios em SVG. Projeção plana com correção da longitude
+ * Mapa coroplético dos municípios. Projeção plana com correção da longitude
  * pela latitude média (equirretangular), suficiente para um estado ou para o país.
  * Fernando de Noronha, longe do continente, aparece num detalhe à parte.
  *

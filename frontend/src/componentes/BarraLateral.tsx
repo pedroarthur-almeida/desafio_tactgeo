@@ -8,8 +8,6 @@ import { numero } from "../util/formato";
 import { Logo } from "./Logo";
 import { Seletor } from "./Seletor";
 
-const PAGINAS = ABAS;
-
 /** Os quatro filtros globais; usados na barra lateral e no topo do celular. */
 export function Filtros({ compacto = false }: { compacto?: boolean }) {
   const [filtros, mudar] = useFiltros();
@@ -94,7 +92,7 @@ export function BarraLateral({ tema, alternarTema }: { tema: string; alternarTem
       </div>
       <nav className="navegacao" aria-label="Análises">
         <div className="grupo-rotulo">Análises</div>
-        {PAGINAS.map((p) => (
+        {ABAS.map((p) => (
           <NavLink key={p.caminho} to={{ pathname: p.caminho, search }} end>
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <path d={p.icone} />
@@ -142,7 +140,7 @@ export function TopoMovel({ tema, alternarTema }: { tema: string; alternarTema: 
       </div>
       {/* No celular a barra lateral some: as abas ficam numa linha que rola na horizontal. */}
       <nav className="abas-movel" aria-label="Análises">
-        {[...PAGINAS, { caminho: "/sobre", rotulo: "Como ler" }].map((p) => (
+        {[...ABAS, { caminho: "/sobre", rotulo: "Como ler" }].map((p) => (
           <NavLink key={p.caminho} to={{ pathname: p.caminho, search }} end>
             {p.rotulo}
           </NavLink>
