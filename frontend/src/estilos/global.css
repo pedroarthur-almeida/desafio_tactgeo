@@ -1045,43 +1045,289 @@ main {
   color: var(--alvor-texto);
 }
 
-/* Como ler o painel: blocos de texto em largura de leitura. */
-.sobre {
+/* ================================================================ como ler o painel */
+
+/* Atalhos para as abas, dentro da abertura noturna. */
+.atalhos-abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 26px;
+}
+.atalhos-abas a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--noite-borda);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--noite-texto);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.atalhos-abas a:hover {
+  border-color: #f2a43a;
+}
+.atalhos-abas svg {
+  color: #f2a43a;
+}
+
+/* Fórmula do IDEB em três blocos. */
+.formula-ideb {
   display: grid;
-  gap: 36px;
-  max-width: 78ch;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 18px;
 }
-.sobre h2 {
-  margin: 0 0 10px;
-  font-family: var(--fonte-titulo);
-  font-size: 22px;
+.formula-ideb .termo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 22px 24px;
+  border: 1px solid var(--borda);
+  border-radius: 16px;
+  background: var(--superficie);
 }
-.sobre p,
-.sobre li,
-.sobre dd {
+.formula-ideb .termo small {
   color: var(--texto-2);
-  line-height: 1.6;
-}
-.sobre dl {
-  margin: 14px 0 0;
-}
-.sobre dt {
-  margin-top: 12px;
-  color: var(--texto);
+  font-size: 13px;
   font-weight: 600;
 }
-.sobre dd {
-  margin: 2px 0 0;
-}
-.sobre .edicoes {
-  margin: 8px 0;
-  padding-left: 18px;
-}
-.sobre .edicoes b {
+.formula-ideb .termo b {
+  font: 800 34px/1.1 var(--fonte-titulo);
+  letter-spacing: -0.03em;
   color: var(--texto);
 }
-.sobre a {
+.formula-ideb .termo span {
+  color: var(--texto-2);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.formula-ideb .resultado {
+  border-color: var(--alvor);
+  background: var(--alvor-suave);
+}
+.formula-ideb .resultado b {
   color: var(--alvor-texto);
+}
+.formula-ideb .operador {
+  align-self: center;
+  color: var(--texto-3);
+  font: 600 30px var(--fonte-titulo);
+}
+.formula-exemplo {
+  margin: 18px 0 0;
+  color: var(--texto-2);
+  font-size: 14.5px;
+}
+.formula-exemplo b {
+  color: var(--texto);
+}
+
+/* As abas em cartões, cada um abre a aba com o recorte atual. */
+.cartoes-abas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+}
+.cartao-aba {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px 22px;
+  border: 1px solid var(--borda);
+  border-radius: 16px;
+  background: var(--superficie);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s;
+}
+.cartao-aba:hover {
+  border-color: var(--alvor);
+}
+.cartao-aba-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--alvor-suave);
+  color: var(--alvor-texto);
+}
+.cartao-aba-nome {
+  margin-top: 4px;
+  color: var(--texto-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.cartao-aba b {
+  font: 700 18px/1.3 var(--fonte-titulo);
+  color: var(--texto);
+}
+.cartao-aba-texto {
+  color: var(--texto-2);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.cartao-aba-abrir {
+  margin-top: auto;
+  padding-top: 6px;
+  color: var(--alvor-texto);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Os quatro filtros, com as opções como etiquetas. */
+.cartoes-filtros {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  scroll-margin-top: 16px;
+}
+.cartao-filtro {
+  padding: 20px 22px;
+  border: 1px solid var(--borda);
+  border-radius: 16px;
+  background: var(--superficie);
+}
+.cartao-filtro small {
+  color: var(--alvor-texto);
+  font-size: 13px;
+  font-weight: 700;
+}
+.cartao-filtro p {
+  margin: 6px 0 14px;
+  color: var(--texto-2);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.cartao-filtro .opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cartao-filtro .opcoes span {
+  padding: 5px 11px;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  color: var(--texto);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.cartao-filtro .opcoes em {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--texto-3);
+}
+
+/* Linha do tempo das edições: faixas do âmbar suave ao forte, conforme o que dá para cruzar. */
+.linha-edicoes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.faixa-edicoes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 8px;
+}
+.faixa-barra {
+  height: 10px;
+  margin-bottom: 6px;
+  border-radius: 999px;
+}
+.nivel-1 .faixa-barra {
+  background: color-mix(in srgb, var(--alvor) 22%, var(--superficie));
+}
+.nivel-2 .faixa-barra {
+  background: color-mix(in srgb, var(--alvor) 45%, var(--superficie));
+}
+.nivel-3 .faixa-barra {
+  background: color-mix(in srgb, var(--alvor) 70%, var(--superficie));
+}
+.nivel-4 .faixa-barra {
+  background: var(--alvor);
+}
+.faixa-anos {
+  color: var(--texto-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.faixa-edicoes b {
+  font: 700 16px/1.3 var(--fonte-titulo);
+  color: var(--texto);
+}
+.faixa-texto {
+  color: var(--texto-2);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.faixa-marca {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--alvor-suave);
+  color: var(--alvor-texto);
+  font-size: 12px;
+  font-weight: 700;
+}
+.faixa-edicoes.escolhida .faixa-barra {
+  box-shadow: 0 0 0 3px var(--alvor-suave);
+}
+
+/* Cuidados de leitura, lado a lado. */
+.cuidados {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cuidados li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 20px;
+  border-left: 3px solid var(--alvor);
+  border-radius: 12px;
+  background: var(--superficie);
+}
+.cuidados-icone {
+  color: var(--alvor-texto);
+}
+.cuidados b {
+  color: var(--texto);
+  font-size: 15px;
+}
+.cuidados li > span:last-child {
+  color: var(--texto-2);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+@media (max-width: 900px) {
+  .formula-ideb {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .formula-ideb .operador {
+    justify-self: center;
+    line-height: 1;
+  }
+  .cartoes-filtros {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .linha-edicoes {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Série do IDEB: o recorte em destaque, o Brasil como referência. */
