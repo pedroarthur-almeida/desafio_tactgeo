@@ -6,6 +6,7 @@ import type { Contornos, IdebOficial, LinhaMunicipio } from "../../api/tipos";
 import { Contagem } from "../../componentes/Contagem";
 import { useDica } from "../../componentes/Dica";
 import { Mapa, SEM_DADO } from "../../componentes/Mapa";
+import { MINIMO_MUNICIPIOS } from "../../hooks/useCobertura";
 import { comSinal, lista, numero } from "../../util/formato";
 import { faixasDoMapa } from "./mapa";
 
@@ -153,75 +154,96 @@ export function Abertura(p: PropsAbertura) {
                 </div>
               </div>
             )}
-            {p.subiram && (
-              <div className="numero">
-                <div className="v">
-                  {numero((100 * p.subiram.quantos) / p.subiram.total)}
-                  <small>%</small>
+            {p.subiram &&
+              // Com poucos municípios, um percentual não informa nada: a contagem diz o mesmo sem exagero.
+              (p.subiram.total < MINIMO_MUNICIPIOS ? (
+                <div className="numero">
+                  <div className="v">
+                    {numero(p.subiram.quantos)}
+                    <small> de {numero(p.subiram.total)}</small>
+                  </div>
+                  <div className="d">
+                    <b>{p.subiram.quantos === 1 ? "subiu o IDEB" : "subiram o IDEB"}</b> desde a edição anterior, entre os municípios com resultado nesta etapa
+                    e rede.
+                  </div>
                 </div>
-                <div className="d">
-                  <b>dos municípios subiram o IDEB</b> desde a edição anterior ({numero(p.subiram.quantos)} de {numero(p.subiram.total)}).
+              ) : (
+                <div className="numero">
+                  <div className="v">
+                    {numero((100 * p.subiram.quantos) / p.subiram.total)}
+                    <small>%</small>
+                  </div>
+                  <div className="d">
+                    <b>dos municípios subiram o IDEB</b> desde a edição anterior ({numero(p.subiram.quantos)} de {numero(p.subiram.total)}).
+                  </div>
                 </div>
-              </div>
-            )}
+              ))}
           </div>
         </div>
 
-        <div className="mapa-area">
-          <div className="mapa-topo">
-            <div>
-              <h2>Onde o IDEB é mais alto</h2>
-              <p>Quanto mais claro, maior o IDEB. Clique num município.</p>
-            </div>
+        {p.linhas.length === 0 ? (
+          // Um mapa inteiro hachurado não diz nada: no lugar dele, o porquê, que o aviso abaixo detalha.
+          <div className="mapa-area mapa-vazio">
+            <h2>Sem IDEB por município</h2>
+            <p>O mapa pinta cada município pelo IDEB, e nesta etapa, rede e edição nenhum tem resultado. O aviso abaixo explica por quê e o que escolher.</p>
           </div>
-          <Mapa
-            contornos={p.contornos}
-            corDe={corDe}
-            selecionado={p.selecionado}
-            aoSelecionar={p.aoSelecionar}
-            rotulo="IDEB por município"
-            aoPassar={(codigo, evento) => {
-              if (codigo === null || !evento) return dica.esconder();
-              const linha = porCodigo.get(codigo);
-              dica.mostrar(
-                linha ? (
-                  <>
-                    <b>{linha.municipio_nome}</b>
-                    <br />
-                    IDEB <b>{numero(linha.ideb, 1)}</b>
-                    {linha.ideb_anterior !== null && <span className="c"> ({numero(linha.ideb_anterior, 1)} na edição anterior)</span>}
-                  </>
-                ) : (
-                  <>
-                    <b>{nomes.get(codigo) ?? "Município"}</b>
-                    <br />
-                    <span className="c">{p.semDado}</span>
-                  </>
-                ),
-                evento,
-              );
-            }}
-            legenda={
-              <div className="legenda">
-                <div className="titulo-leg">IDEB</div>
-                <div className="escala">
-                  {RAMPA.map((cor, i) => (
-                    <div key={cor}>
-                      <i style={{ background: cor }} />
-                      <span>{faixas.rotulos[i]}</span>
-                    </div>
-                  ))}
-                  {algumSemDado && (
-                    <div className="sem-dado">
-                      <i />
-                      <span>sem IDEB</span>
-                    </div>
-                  )}
-                </div>
+        ) : (
+          <div className="mapa-area">
+            <div className="mapa-topo">
+              <div>
+                <h2>Onde o IDEB é mais alto</h2>
+                <p>Quanto mais claro, maior o IDEB. Clique num município.</p>
               </div>
-            }
-          />
-        </div>
+            </div>
+            <Mapa
+              contornos={p.contornos}
+              corDe={corDe}
+              selecionado={p.selecionado}
+              aoSelecionar={p.aoSelecionar}
+              rotulo="IDEB por município"
+              aoPassar={(codigo, evento) => {
+                if (codigo === null || !evento) return dica.esconder();
+                const linha = porCodigo.get(codigo);
+                dica.mostrar(
+                  linha ? (
+                    <>
+                      <b>{linha.municipio_nome}</b>
+                      <br />
+                      IDEB <b>{numero(linha.ideb, 1)}</b>
+                      {linha.ideb_anterior !== null && <span className="c"> ({numero(linha.ideb_anterior, 1)} na edição anterior)</span>}
+                    </>
+                  ) : (
+                    <>
+                      <b>{nomes.get(codigo) ?? "Município"}</b>
+                      <br />
+                      <span className="c">{p.semDado}</span>
+                    </>
+                  ),
+                  evento,
+                );
+              }}
+              legenda={
+                <div className="legenda">
+                  <div className="titulo-leg">IDEB</div>
+                  <div className="escala">
+                    {RAMPA.map((cor, i) => (
+                      <div key={cor}>
+                        <i style={{ background: cor }} />
+                        <span>{faixas.rotulos[i]}</span>
+                      </div>
+                    ))}
+                    {algumSemDado && (
+                      <div className="sem-dado">
+                        <i />
+                        <span>sem IDEB</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              }
+            />
+          </div>
+        )}
       </div>
     </section>
   );

@@ -3,10 +3,11 @@
  * alertas que existem no recorte, e a cor de cada célula proporcional à gravidade.
  */
 
-import { Fragment, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 
 import { ALERTAS, type LinhaDeAlertas } from "../hooks/useOndeAgir";
 import { abreviado, numero } from "../util/formato";
+import { Paginacao } from "./Paginacao";
 
 export interface TabelaAlertasProps {
   linhas: LinhaDeAlertas[];
@@ -14,18 +15,25 @@ export interface TabelaAlertasProps {
   aoSelecionar: (codigo: number) => void;
 }
 
-const INICIAIS = 20;
+const POR_PAGINA = 25;
 
 export function TabelaAlertas({ linhas, porAlerta, aoSelecionar }: Readonly<TabelaAlertasProps>) {
-  const [todas, setTodas] = useState(false);
+  const [pagina, setPagina] = useState(1);
+  const topo = useRef<HTMLDivElement>(null);
   const colunas = ALERTAS.map((a, i) => ({ a, i })).filter(({ i }) => porAlerta[i]! > 0);
   const omitidas = ALERTAS.filter((_, i) => porAlerta[i] === 0).map((a) => a.titulo.toLowerCase());
   const comAlerta = linhas.filter((l) => l.total > 0);
-  const visiveis = todas ? comAlerta : comAlerta.slice(0, INICIAIS);
+  // Se o recorte encolheu, a página não passa da última.
+  const atual = Math.min(pagina, Math.max(1, Math.ceil(comAlerta.length / POR_PAGINA)));
+  const visiveis = comAlerta.slice((atual - 1) * POR_PAGINA, atual * POR_PAGINA);
   const grupos = [...new Set(visiveis.map((l) => l.total))];
+  const mudarPagina = (p: number) => {
+    setPagina(p);
+    topo.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   return (
-    <div className="tabela-alertas">
+    <div className="tabela-alertas" ref={topo}>
       <div className="rolagem">
         <table>
           <thead>
@@ -100,14 +108,12 @@ export function TabelaAlertas({ linhas, porAlerta, aoSelecionar }: Readonly<Tabe
           </tbody>
         </table>
       </div>
-      <div className="rodape-tabela">
-        {comAlerta.length > INICIAIS && (
-          <button className="link-botao" onClick={() => setTodas(!todas)}>
-            {todas ? "Mostrar menos" : `Ver todos os ${numero(comAlerta.length)} municípios com alerta`}
-          </button>
-        )}
-        <span>{omitidas.length > 0 && `Sem ocorrências neste recorte: ${omitidas.join(", ")}.`}</span>
-      </div>
+      <Paginacao pagina={atual} total={comAlerta.length} porPagina={POR_PAGINA} aoMudar={mudarPagina} rotulo="municípios com alerta" />
+      {omitidas.length > 0 && (
+        <div className="rodape-tabela">
+          <span>Sem ocorrências neste recorte: {omitidas.join(", ")}.</span>
+        </div>
+      )}
     </div>
   );
 }
