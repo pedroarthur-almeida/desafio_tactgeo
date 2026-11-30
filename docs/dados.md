@@ -353,6 +353,25 @@ mostra também o primeiro número: quase todas as escolas têm internet; o que
 falta é ela chegar aos alunos. A medida não diz se o aluno tem internet em
 casa.
 
+Na ficha, a série de escolas públicas com internet para os alunos (por escola,
+não por aluno) marca como atípico o ano com um pico isolado: 30 pontos ou mais
+acima ou abaixo dos dois anos vizinhos, que entre si ficam a menos de 15 pontos.
+Em Cumaru (PE), por exemplo, a série é 5%, 6%, 77%, 6%, 12%, com 17 a 19 escolas
+públicas por ano. A barra aparece só com contorno, e a frase da
+tendência não usa esse ano.
+
+O padrão não é de um município só. De 2021 a 2025, 102 dos 5.571 municípios
+(1,8%) têm pelo menos um pico assim, 123 no total, espalhados entre 2022 (40),
+2023 (44) e 2024 (39), 74 para cima e 49 para baixo. A série nacional sobe sem
+saltos (31,5%, 35,4%, 39,2%, 40,4%, 42,5%), então não é um ano carregado errado
+pelo ETL. O número de escolas também não muda no ano do pico: muda a resposta
+das escolas à pergunta do Censo. Em 111 dos 123 casos a rede tem até 20 escolas
+públicas, e em 68 tem até 3, onde uma escola sozinha vale 33 pontos ou mais. Por
+isso a ficha diz que o valor "pode ser" erro de declaração, sem afirmar. Em 17
+municípios os picos caem em anos seguidos (Corupá, SC: 45%, 30%, 90%, 30%,
+100%); aí a série oscila, nenhum ano é marcado e a ficha diz que não há
+tendência clara.
+
 ### IDEB esperado na UF
 
 Reta com intercepto próprio por UF e inclinação comum (efeito fixo de UF):

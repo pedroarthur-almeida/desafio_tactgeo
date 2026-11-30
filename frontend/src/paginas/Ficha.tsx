@@ -7,6 +7,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router";
 
 import { useParesDoMunicipio, useResumoDoMunicipio } from "../api/consultas";
 import { CabecalhoAnalise } from "../componentes/CabecalhoAnalise";
+import { BarrasPorAno } from "../componentes/graficos/BarrasPorAno";
 import { ComparacaoPares } from "../componentes/graficos/ComparacaoPares";
 import { EvolucaoIdeb } from "../componentes/graficos/EvolucaoIdeb";
 import { ETAPAS, REDES, useFiltros } from "../filtros";
@@ -14,7 +15,7 @@ import { evolucao, posicaoNaUf, useFichaMunicipio } from "../hooks/useFichaMunic
 import { ALERTAS } from "../hooks/useOndeAgir";
 import { comSinal, numero, percentualComSinal } from "../util/formato";
 import { em } from "./visao-geral/textos";
-import { semDadoParaOAlerta, textoDaPosicao, tituloDaFicha, valorDoAlerta } from "./ficha/textos";
+import { anosAtipicos, leituraDaInternet, semDadoParaOAlerta, textoDaPosicao, tituloDaFicha, valorDoAlerta } from "./ficha/textos";
 
 const ANO_BASE_MATRICULAS = 2022;
 /** Abaixo disso, posição e esperado na UF dizem pouco (mesmo limite da API). */
@@ -71,7 +72,13 @@ export function Ficha() {
   const populacao = resumoDoAno.populacao;
   const poucosNaUf = !d.carregandoTabela && idebsDaUf.length > 0 && idebsDaUf.length < MINIMO_NA_UF;
   const pib = resumoDoAno.pib_per_capita;
-  const internetEscolas = Object.entries(f.resumo.censo.escolas_publicas_com_internet_alunos ?? {}).filter(([, v]) => v !== null);
+  // Série das escolas conectadas até o Censo da edição escolhida, não além dele.
+  const anoDoCenso = resumoDoAno.censo.ano ?? Infinity;
+  const internetEscolas = Object.entries(f.resumo.censo.escolas_publicas_com_internet_alunos ?? {})
+    .filter((par): par is [string, number] => par[1] !== null)
+    .map(([ano, valor]) => ({ ano: Number(ano), valor }))
+    .filter((p) => p.ano <= anoDoCenso)
+    .sort((a, b) => a.ano - b.ano);
   const semInternet = resumoDoAno.censo.alunos_publica_sem_internet;
   const etapasCenso = [
     { chave: "matriculas_infantil", rotulo: "Educação infantil" },
@@ -263,14 +270,24 @@ export function Ficha() {
             </table>
           )}
           <div className="ficha-internet">
+            <h3>Internet para os alunos</h3>
             <div className="numero">
               <div className="v num">{semInternet.percentual !== null ? `${numero(semInternet.percentual)}%` : "—"}</div>
               <div className="d">
-                <b>dos alunos da rede pública</b> em escolas sem internet para os alunos ({numero(semInternet.sem_internet)} de {numero(semInternet.alunos)})
+                <b>dos alunos da rede pública</b> estudam em escolas sem internet para eles ({numero(semInternet.sem_internet)} de {numero(semInternet.alunos)}
+                {resumoDoAno.censo.ano ? `, Censo Escolar ${resumoDoAno.censo.ano}` : ""})
               </div>
             </div>
             {internetEscolas.length > 1 && (
-              <p>Escolas públicas com internet para os alunos: {internetEscolas.map(([ano, v]) => `${numero(v, 0)}% em ${ano}`).join(", ")}.</p>
+              <figure>
+                <figcaption>Escolas públicas com internet para os alunos</figcaption>
+                <BarrasPorAno
+                  pontos={internetEscolas}
+                  atipicos={anosAtipicos(internetEscolas)}
+                  rotulo={`Escolas públicas com internet para os alunos: ${internetEscolas.map((p) => `${numero(p.valor)}% em ${p.ano}`).join(", ")}`}
+                />
+                <p>Aqui a conta é por escola, e não por aluno: escolas pequenas pesam o mesmo que as grandes. {leituraDaInternet(internetEscolas)}</p>
+              </figure>
             )}
           </div>
         </div>

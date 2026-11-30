@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { FichaMunicipio } from "../api/tipos";
 import { evolucao, posicaoNaUf } from "../hooks/useFichaMunicipio";
-import { semDadoParaOAlerta, textoDaPosicao, tituloDaFicha, valorDoAlerta } from "../paginas/ficha/textos";
+import { anosAtipicos, leituraDaInternet, semDadoParaOAlerta, textoDaPosicao, tituloDaFicha, valorDoAlerta } from "../paginas/ficha/textos";
 import { espalhar } from "../util/rotulos";
 
 const ficha = {
@@ -87,5 +87,32 @@ describe("cobertura do IDEB", async () => {
     // 21 de 22 (95%) não merece aviso.
     expect(situacao(cobertura, "AI", "PUBLICA").incompleta).toBe(false);
     expect(situacao(cobertura, "EM", "MUNICIPAL").municipios).toBe(0);
+  });
+});
+
+describe("leitura da internet nas escolas", () => {
+  const s = (...v: number[]) => v.map((valor, i) => ({ ano: 2021 + i, valor }));
+  it("queda depois do pico vem com o ano do pico", () => {
+    expect(leituraDaInternet(s(18, 32, 32, 30, 24))).toBe("A parcela caiu de 32% em 2022 para 24% em 2025.");
+  });
+  it("subida desde o primeiro ano", () => {
+    expect(leituraDaInternet(s(40, 52, 58, 66))).toBe("A parcela subiu de 40% em 2021 para 66% em 2024.");
+  });
+  it("pico isolado fica fora da tendência e ganha aviso", () => {
+    expect(anosAtipicos(s(5, 6, 77, 6, 12))).toEqual([2023]);
+    expect(leituraDaInternet(s(5, 6, 77, 6, 12))).toBe(
+      "A parcela subiu de 5% em 2021 para 12% em 2025. O valor de 2023 (77%) destoa dos anos vizinhos e pode ser erro de declaração ao Censo; a tendência não o considera.",
+    );
+  });
+  it("picos em anos seguidos são oscilação, sem ano marcado", () => {
+    // Corupá (SC): 45%, 30%, 90%, 30%, 100%.
+    expect(anosAtipicos(s(45, 30, 90, 30, 100))).toEqual([]);
+    expect(leituraDaInternet(s(45, 30, 90, 30, 100))).toMatch(/^A parcela sobe e desce muito/);
+  });
+  it("mudança que se mantém não é pico", () => {
+    expect(anosAtipicos(s(20, 60, 65, 70))).toEqual([]);
+  });
+  it("menos de 5 pontos é estabilidade", () => {
+    expect(leituraDaInternet(s(60, 62, 63))).toBe("A parcela pouco mudou desde 2021.");
   });
 });

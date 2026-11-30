@@ -2045,9 +2045,66 @@ main {
   color: var(--texto);
 }
 .ficha-internet p {
+  margin: 8px 0 0;
   color: var(--texto-2);
   font-size: 13.5px;
   line-height: 1.55;
+}
+/* O título ocupa a mesma altura do cabeçalho da tabela ao lado, com a mesma linha embaixo. */
+.ficha-internet h3 {
+  margin: 0 0 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--borda);
+  color: var(--texto-2);
+  font-family: var(--fonte-texto);
+  letter-spacing: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.ficha-internet figure {
+  margin: 22px 0 0;
+}
+.ficha-internet figcaption {
+  margin-bottom: 6px;
+  color: var(--texto);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.barras-ano {
+  display: block;
+  overflow: visible;
+}
+.barras-ano .base {
+  stroke: var(--borda);
+}
+.barras-ano path {
+  fill: var(--texto-3);
+  opacity: 0.35;
+}
+.barras-ano .atipico path {
+  fill: none;
+  opacity: 1;
+  stroke: var(--texto-3);
+  stroke-dasharray: 3 3;
+}
+.barras-ano .atipico text {
+  fill: var(--texto-3);
+}
+.barras-ano .atual path {
+  fill: var(--alvor);
+  opacity: 1;
+}
+.barras-ano text {
+  fill: var(--texto-2);
+  font-size: 11px;
+}
+.barras-ano .valor {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.barras-ano .atual text {
+  fill: var(--texto);
 }
 @media (max-width: 900px) {
   .paineis-evolucao,
