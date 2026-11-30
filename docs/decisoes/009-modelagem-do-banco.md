@@ -31,8 +31,8 @@ descrição das tabelas em [modelagem.md](../modelagem.md).
   municípios. Uma tabela única teria chaves opcionais e unicidade ambígua.
 - Detalhe do Censo preserva a origem; resumo evita agregar 180 mil escolas
   por consulta. O resumo é recalculado inteiro a cada carga.
-- Restrições no banco valem também para `bulk_create`, que ignora as
-  validações dos models.
+- Restrições no banco valem também para a carga em massa do ETL (`COPY`),
+  que não passa pelas validações dos models.
 - PIB per capita armazenado poderia divergir do PIB e da população.
 - `DECIMAL` evita erro de arredondamento em comparações como "IDEB ≥ meta".
 - O mapa só desenha polígonos; PostGIS exigiria outra imagem de banco e GDAL

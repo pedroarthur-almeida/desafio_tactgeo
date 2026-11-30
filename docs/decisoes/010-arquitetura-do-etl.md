@@ -14,8 +14,10 @@ problemas pontuais da fonte. Problemas conhecidos de cada fonte em
    (`extrair → transformar → carregar`). Registro, hash, checagem de
    qualidade e transação ficam na classe base.
 2. Transformações como funções puras (`transformacoes/`), sem banco nem rede.
-3. Upsert (`INSERT ... ON CONFLICT DO UPDATE`) sobre as restrições de
-   unicidade, com remoção, dentro do escopo da carga, do que saiu da fonte.
+3. Upsert sobre as restrições de unicidade, com remoção, dentro do escopo da
+   carga, do que saiu da fonte. Os registros vão por `COPY` para uma tabela
+   temporária e entram na tabela real num único
+   `INSERT ... SELECT ... ON CONFLICT DO UPDATE`.
 4. Hash SHA-256 da origem: carga pulada se igual ao da última execução bem
    sucedida.
 5. Descarte por linha, com motivo, gravado em CSV. Mais de 5% de descartes
@@ -33,6 +35,11 @@ problemas pontuais da fonte. Problemas conhecidos de cada fonte em
   banco.
 - Upsert com escopo torna a reexecução determinística e propaga correções e
   remoções da fonte.
+- O `COPY` é o caminho que o PostgreSQL recomenda para carga em massa: o
+  driver (psycopg 3) o suporta direto, e as restrições valem no `INSERT`
+  final como em qualquer escrita. Gravar o Censo caiu de 121 s para 45 s na
+  primeira carga e de 146 s para 55 s na recarga, com o conteúdo das 11
+  tabelas idêntico, comparado por hash.
 - O hash evita recargas desnecessárias na atualização automática.
 - Descarte por linha não bloqueia a carga por um registro inválido; o limite
   de 5% bloqueia mudanças de formato.
@@ -45,6 +52,8 @@ problemas pontuais da fonte. Problemas conhecidos de cada fonte em
   mudou.
 - `update_or_create` por linha: uma consulta por linha, inviável para 1,2
   milhão de linhas.
+- `bulk_create(update_conflicts=True)` em lotes: monta um objeto do Django
+  por linha e um comando por lote; 2,7 vezes mais lento que o `COPY`.
 - Carga incremental por data: as fontes publicam arquivos completos, sem data
   por registro.
 - Preencher ausências com valores padrão: cria dados não publicados.
@@ -52,8 +61,10 @@ problemas pontuais da fonte. Problemas conhecidos de cada fonte em
 ## Consequências
 
 - Fonte nova: pipeline em `fontes/`, funções em `transformacoes/` e testes.
-- Censo Escolar (~1,2 milhão de linhas): de 2 a 7 minutos para gravar no
-  banco, no container; ler e transformar os cinco anos leva 11 s
+- Censo Escolar (~1,2 milhão de linhas): 45 s para gravar no banco, no
+  container; ler e transformar os cinco anos leva 11 s
   ([etl.md](../etl.md#como-executar)).
+- A gravação depende do `COPY` do PostgreSQL, que já é o único banco do
+  projeto ([ADR 002](002-postgresql-com-docker.md)).
 - Arquivos de descarte se acumulam em `<DATA_DIR>/processed/descartes/`.
 - Mudança de escala exige ajustar ETL e restrições do banco juntos.

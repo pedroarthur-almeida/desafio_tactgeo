@@ -32,14 +32,14 @@ Fontes disponíveis: `IBGE_LOCALIDADES`, `IBGE_MALHAS`, `IBGE_POPULACAO`,
 `INEP_CENSO_ESCOLAR`.
 
 A primeira execução baixa cerca de 750 MB para `<DATA_DIR>/raw/`. Num clone
-limpo, no container, a carga completa levou 9 minutos com o download; a maior
-parte é o Censo Escolar. Medido etapa por etapa, com os arquivos já baixados,
-o Censo leva 11 s para ler e transformar os cinco anos e de 2 a 7 minutos
-para gravar as 1,2 milhão de linhas no banco (`bulk_create` com
-`ON CONFLICT`, em lotes de 2.000); a variação vem do disco do Docker no
-Windows. O download soma de 1 a 3 minutos, conforme a internet. No pico, a
-carga do Censo usa cerca de 1,3 GB de memória; o agendador a roda num
-processo à parte, que devolve essa memória ao terminar.
+limpo, no container, a carga completa leva cerca de 8 minutos com o download
+([resultado](#resultado-da-carga)). Com os arquivos já baixados, o Censo
+leva 11 s para ler e transformar os cinco anos e 45 s para gravar as 1,2
+milhão de linhas no banco, com `COPY` ([idempotência](#idempotência)). O
+resto é rede: o download do INEP e as consultas ao SIDRA, que variam de uma
+execução para outra. No pico, a carga do Censo usa cerca de 1,3 GB de
+memória; o agendador a roda num processo à parte, que devolve essa memória
+ao terminar.
 
 ## Atualização automática
 
@@ -189,8 +189,10 @@ inválida e registra o motivo; o banco é a garantia final.
 
 ## Idempotência
 
-[`carga.py`](../backend/apps/ingestao/carga.py) executa
-`INSERT ... ON CONFLICT DO UPDATE` sobre as restrições de unicidade:
+[`carga.py`](../backend/apps/ingestao/carga.py) grava os registros com `COPY`
+numa tabela temporária e os passa para a tabela real com um único
+`INSERT ... SELECT ... ON CONFLICT DO UPDATE` sobre as restrições de
+unicidade:
 
 - registro novo: inserido;
 - registro existente: atualizado;
@@ -243,14 +245,16 @@ download dos arquivos):
 |---|---:|---:|---:|---:|
 | IBGE, Localidades | 5.571 | 5.603 (5 regiões, 27 UFs, 5.571 municípios) | 0 | 1 s |
 | IBGE, Malhas | 5.570 | 5.570 | 0 | 1 s |
-| IBGE, População | 128.132 | 128.049 | 83 | 20 s |
-| IBGE, PIB | 122.540 | 122.465 | 75 | 20 s |
-| INEP, IDEB municipal | 40.682 linhas de planilha | 356.106 (formato longo) | 0 | 103 s |
-| INEP, IDEB oficial | 366 linhas de planilha | 4.026 | 0 | 3 s |
-| INEP, Censo Escolar | 1.093.151 | 1.227.030 (escolas, dados anuais e resumo) | 191.186 | 399 s |
+| IBGE, População | 128.132 | 128.049 | 83 | 72 s |
+| IBGE, PIB | 122.540 | 122.465 | 75 | 75 s |
+| INEP, IDEB municipal | 40.682 linhas de planilha | 356.106 (formato longo) | 0 | 78 s |
+| INEP, IDEB oficial | 366 linhas de planilha | 4.026 | 0 | 2 s |
+| INEP, Censo Escolar | 1.093.151 | 1.227.030 (escolas, dados anuais e resumo) | 191.186 | 251 s |
 
-Total de 1,85 milhão de linhas em 9 minutos. A carga é reproduzível: num
-clone limpo, todas as tabelas terminam com as mesmas contagens.
+Total de 1,85 milhão de linhas em 8 minutos. População e PIB dependem da
+resposta do SIDRA, um ano por consulta, e já levaram 20 s cada em outra
+execução. A carga é reproduzível: num clone limpo, todas as tabelas terminam
+com as mesmas contagens.
 
 Matrículas carregadas iguais às divulgadas pelo INEP nos cinco anos; total
 de escolas de 2025 igual ao oficial (178.766).
@@ -276,7 +280,7 @@ Descartes:
 | `test_transformacoes_ideb.py` | Planilha em miniatura com cabeçalho e rodapé; formato longo; coluna repetida; código de coluna vazio; fórmula do IDEB; nomes abreviados de UF |
 | `test_transformacoes_censo.py` | Os dois layouts do Censo com a mesma saída; nulo que não vira zero; critério oficial de escolas no resumo |
 | `test_transformacoes_ibge.py` | Município sem microrregião; cabeçalho do SIDRA; `...` |
-| `test_carga.py` | Reexecução sem duplicar; atualização de valor corrigido; remoção só dentro do escopo |
+| `test_carga.py` | Reexecução sem duplicar; atualização de valor corrigido; remoção só dentro do escopo; valor padrão para campo ausente; data de criação mantida na recarga; JSON e chave natural; campo desconhecido recusado |
 | `test_pipeline.py` | Registro da execução; pulo quando nada mudou; `--forcar`; falha sem gravar nada; limite de qualidade |
 | `test_comando.py` | Ordem das fontes; validação dos argumentos |
 | `test_agendador.py` | Próxima data da atualização (virada de mês e de ano); falha na carga sem derrubar o agendador; carga inicial só quando falta fonte e se ligada; carga em processo separado |

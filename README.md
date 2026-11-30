@@ -295,9 +295,9 @@ imagens leva alguns minutos; depois, uns 30 segundos.
 
 Começa sozinha assim que os serviços sobem: o agendador vê que o banco está
 vazio e carrega as fontes. Na primeira vez, leva de 5 a 15 minutos, conforme
-o computador e a internet. A maior parte é o Censo Escolar: cerca de 700 MB
-de download e 1,2 milhão de linhas gravadas no banco, o passo mais lento (de
-2 a 7 minutos no Docker do Windows). Se uma carga anterior foi interrompida,
+o computador e a internet; no teste num ambiente novo, 8 minutos. A maior
+parte é o Censo Escolar: cerca de 700 MB de download e 1,2 milhão de linhas
+gravadas no banco com o `COPY` do PostgreSQL. Se uma carga anterior foi interrompida,
 os arquivos já baixados são reaproveitados. O dashboard mostra o progresso
 de cada fonte no lugar das abas e abre sozinho quando os dados estão
 completos. Para acompanhar pelo terminal:
