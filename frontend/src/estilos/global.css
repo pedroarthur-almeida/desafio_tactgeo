@@ -528,6 +528,24 @@ main {
   flex-direction: column;
   min-width: 0;
 }
+/* Sem nenhum município com IDEB: uma mensagem no lugar do mapa. */
+.mapa-vazio {
+  justify-content: center;
+  max-width: 44ch;
+  margin: auto;
+  text-align: center;
+}
+.mapa-vazio h2 {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--noite-texto);
+}
+.mapa-vazio p {
+  margin: 8px 0 0;
+  color: var(--noite-texto-2);
+  font-size: 14px;
+  line-height: 1.55;
+}
 .mapa-topo {
   display: flex;
   justify-content: space-between;
@@ -1245,6 +1263,53 @@ main {
   font-weight: 600;
 }
 .chip span {
+  color: var(--texto-3);
+}
+/* Paginação das tabelas de municípios. */
+.paginacao {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 24px;
+  padding: 14px 12px 0;
+}
+.paginacao-conta {
+  color: var(--texto-2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.paginacao-paginas {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.paginacao-paginas button {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: 600 13px var(--fonte-texto);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.paginacao-paginas button:hover:not(:disabled) {
+  border-color: var(--alvor);
+}
+.paginacao-paginas button[aria-current="page"] {
+  border-color: var(--alvor);
+  background: var(--alvor);
+  color: #1c1f26;
+}
+.paginacao-paginas button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.paginacao-paginas .reticencias {
+  padding: 0 4px;
   color: var(--texto-3);
 }
 .link-botao {

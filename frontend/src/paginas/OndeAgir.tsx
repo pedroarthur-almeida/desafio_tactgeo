@@ -4,6 +4,7 @@
  */
 
 import { useCallback, useState } from "react";
+import { Link, useLocation } from "react-router";
 
 import { useResumo } from "../api/consultas";
 import { AvisoCobertura } from "../componentes/AvisoCobertura";
@@ -11,14 +12,16 @@ import { CabecalhoAnalise } from "../componentes/CabecalhoAnalise";
 import { PainelMunicipio } from "../componentes/PainelMunicipio";
 import { TabelaAlertas } from "../componentes/TabelaAlertas";
 import { ETAPAS, REDES, useFiltros } from "../filtros";
+import { MINIMO_MUNICIPIOS } from "../hooks/useCobertura";
 import { ALERTAS, useOndeAgir } from "../hooks/useOndeAgir";
 import { abreviado, numero } from "../util/formato";
-import { de, em } from "./visao-geral/textos";
+import { de, em, sujeito } from "./visao-geral/textos";
 
 const maiuscula = (texto: string) => texto.replace(/^./, (c) => c.toUpperCase());
 
 export function OndeAgir() {
   const [filtros] = useFiltros();
+  const { search } = useLocation();
   const resumo = useResumo(filtros.uf);
   const d = useOndeAgir(filtros);
   const [selecionado, setSelecionado] = useState<number | null>(null);
@@ -46,34 +49,43 @@ export function OndeAgir() {
   const alunosTres = tresOuMais.reduce((s, a) => s + (a.municipio.alunos ?? 0), 0);
   const maisComum = d.porAlerta.indexOf(Math.max(...d.porAlerta));
   const linhaSelecionada = selecionado !== null ? (d.linhas.find((l) => l.municipio === selecionado) ?? null) : null;
+  // Os alertas comparam cada município com os outros do recorte (mesma riqueza, posição nos
+  // anos finais): com menos de 10, a comparação não se sustenta, como na Aprendizagem.
+  const poucos = d.linhas.length > 0 && d.linhas.length < MINIMO_MUNICIPIOS;
+  const municipios = (n: number) => (n === 1 ? "município" : "municípios");
 
   return (
     <>
       <CabecalhoAnalise
         sobrelinha={`Onde agir ${em(nome)} · ${etapa} · rede ${rede} · ${filtros.ano}`}
         titulo={
-          tresOuMais.length
-            ? `${maiuscula(em(nome))}, ${numero(tresOuMais.length)} ${tresOuMais.length === 1 ? "município acumula" : "municípios acumulam"} três ou mais alertas ao mesmo tempo.`
-            : d.alertas.length === 0
-              ? `${maiuscula(em(nome))}, nenhum município tem IDEB nesta etapa e rede para avaliar.`
-              : `${maiuscula(em(nome))}, nenhum município acumula três alertas; ${
-                  doisOuMais.length === 0 ? "nenhum soma dois" : doisOuMais.length === 1 ? "um soma dois" : `${numero(doisOuMais.length)} somam dois`
-                }.`
+          d.linhas.length === 0
+            ? `${maiuscula(em(nome))}, nenhum município tem IDEB nesta etapa e rede para avaliar.`
+            : poucos
+              ? `${sujeito(nome)} tem ${d.linhas.length === 1 ? "um único município" : `só ${numero(d.linhas.length)} municípios`} com IDEB nesta etapa e rede.`
+              : tresOuMais.length
+                ? `${maiuscula(em(nome))}, ${numero(tresOuMais.length)} ${tresOuMais.length === 1 ? "município acumula" : "municípios acumulam"} três ou mais alertas ao mesmo tempo.`
+                : `${maiuscula(em(nome))}, nenhum município acumula três alertas; ${
+                    doisOuMais.length === 0 ? "nenhum soma dois" : doisOuMais.length === 1 ? "um soma dois" : `${numero(doisOuMais.length)} somam dois`
+                  }.`
         }
         lead={
           d.linhas.length === 0
             ? "Os alertas comparam o IDEB, a nota e as matrículas de cada município: sem o IDEB por município, não há o que avaliar. O aviso abaixo explica o motivo e o que escolher."
-            : "Esta aba junta, município por município, os sinais de problema que as outras abas mostram um de cada vez. Um alerta sozinho pode ter explicação local; vários ao mesmo tempo mostram por onde começar. A tabela vem nessa ordem: primeiro quem acumula mais."
+            : poucos
+              ? `Os alertas comparam cada município com os outros do recorte, e a comparação precisa de pelo menos ${MINIMO_MUNICIPIOS} para significar algo. ${d.linhas.length === 1 ? "O resultado dele está na ficha do município." : "Os resultados de cada um estão na ficha de cada município."}`
+              : "Esta aba junta, município por município, os sinais de problema que as outras abas mostram um de cada vez. Um alerta sozinho pode ter explicação local; vários ao mesmo tempo mostram por onde começar. A tabela vem nessa ordem: primeiro quem acumula mais."
         }
         numeros={
-          d.linhas.length === 0
+          d.linhas.length === 0 || poucos
             ? []
             : [
                 {
                   valor: numero(tresOuMais.length),
                   descricao: (
                     <>
-                      <b>municípios com três alertas ou mais</b>, onde estudam {abreviado(alunosTres)} alunos
+                      <b>{municipios(tresOuMais.length)} com três alertas ou mais</b>
+                      {alunosTres > 0 && <>, onde estudam {abreviado(alunosTres)} alunos</>}
                     </>
                   ),
                 },
@@ -81,7 +93,7 @@ export function OndeAgir() {
                   valor: numero(doisOuMais.length),
                   descricao: (
                     <>
-                      <b>municípios com dois alertas ou mais</b>
+                      <b>{municipios(doisOuMais.length)} com dois alertas ou mais</b>
                     </>
                   ),
                 },
@@ -91,7 +103,7 @@ export function OndeAgir() {
                         valor: numero(d.porAlerta[maisComum]),
                         descricao: (
                           <>
-                            <b>municípios com o alerta mais comum</b>: {ALERTAS[maisComum]!.titulo.toLowerCase()}
+                            <b>{municipios(d.porAlerta[maisComum])} com o alerta mais comum</b>: {ALERTAS[maisComum]!.titulo.toLowerCase()}
                           </>
                         ),
                       },
@@ -103,7 +115,20 @@ export function OndeAgir() {
 
       <AvisoCobertura doRecorte={de(nome)} temDistribuicao={false} />
 
-      {d.alertas.length > 0 && (
+      {poucos && (
+        <div className="nota-secao">
+          {d.linhas.length === 1 ? "Ficha do município: " : "Fichas dos municípios: "}
+          {d.linhas.map((l, i) => (
+            <span key={l.municipio}>
+              {i > 0 && (i === d.linhas.length - 1 ? " e " : ", ")}
+              <Link to={{ pathname: `/municipio/${l.municipio}`, search }}>{l.municipio_nome}</Link>
+            </span>
+          ))}
+          .
+        </div>
+      )}
+
+      {d.alertas.length > 0 && !poucos && (
         <section className="secao">
           <div className="secao-cabeca">
             <h2>
@@ -137,7 +162,7 @@ export function OndeAgir() {
         </section>
       )}
 
-      {d.alertas.length > 0 && (
+      {d.alertas.length > 0 && !poucos && (
         <section className="secao" id="tabela-alertas">
           <div className="secao-cabeca">
             <h2>
@@ -164,6 +189,8 @@ export function OndeAgir() {
             </p>
           )}
           <TabelaAlertas
+            // Trocar o alerta ou o recorte volta para a primeira página.
+            key={`${soAlerta}|${filtros.uf}|${filtros.etapa}|${filtros.rede}|${filtros.ano}`}
             linhas={soAlerta === null ? d.alertas : d.alertas.filter((a) => a.celulas[soAlerta])}
             porAlerta={d.porAlerta}
             aoSelecionar={selecionar}

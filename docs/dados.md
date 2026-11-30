@@ -289,8 +289,18 @@ Correlações são apresentadas como associação, não como causa.
 - Cobertura por rede: cada rede oferece etapas diferentes conforme o estado.
   Em 2025, o ensino médio da rede municipal tem IDEB em 44 municípios do país;
   os anos finais da rede municipal, em 9 dos 22 do Acre e em 1 dos 399 do
-  Paraná; o DF é um município só. Percentis, correlações e o esperado na UF
-  exigem pelo menos 10 municípios; abaixo disso o painel avisa e não calcula.
+  Paraná; o DF é um município só. Percentis, correlações, o esperado na UF e
+  os alertas do Onde agir exigem pelo menos 10 municípios; abaixo disso o
+  painel avisa e não calcula: some a seção, em vez de mostrar zero ou "nenhum"
+  como se fosse resultado, e contagens ("1 de 2") substituem percentuais.
+- Dado ausente: a tela diz o motivo real e oferece a escolha que tem dados. Na
+  ficha, sem o IDEB do município na etapa, rede e edição, o motivo sai das
+  edições em que ele tem resultado: ensino médio antes de 2017 (só havia o
+  resultado por estado), rede que nunca ofereceu a etapa, série que acabou ou
+  começou depois, ou edição não divulgada no meio da série (o INEP não divulga
+  quando poucos alunos fazem o SAEB). Posição, comparação por riqueza e
+  alertas saem junto; antes de 2021, sem Censo carregado, matrículas e
+  internet também.
 - Desigualdade entre municípios: a distância entre os 10% melhores e os 10%
   piores (p90 − p10) é lida em pontos e em proporção da mediana. Quando todos
   sobem, a distância em pontos tende a crescer: de 2005 a 2025, nos anos

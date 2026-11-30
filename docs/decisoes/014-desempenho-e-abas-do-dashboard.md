@@ -114,7 +114,9 @@ Textos:
 ## Alternativas descartadas
 
 - Paginar a tabela no servidor: busca e ordenação no Explorar deixariam de ser
-  instantâneas, e 5.500 linhas cabem no navegador.
+  instantâneas, e 5.500 linhas cabem no navegador. A paginação fica na tela:
+  50 municípios por página no Explorar e 25 no Onde agir, com as posições e
+  os grupos calculados na lista inteira.
 - TopoJSON para os contornos: menor, mas exige biblioteca nova no ETL e no
   dashboard; com gzip e 4 casas decimais, os contornos do país têm 0,9 MB.
 - Cache do JSON já serializado e orjson: o servidor já responde em menos de

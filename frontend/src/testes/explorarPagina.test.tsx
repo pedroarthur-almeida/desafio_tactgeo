@@ -33,6 +33,8 @@ const LINHAS = [
   linha(2, "Recife", { ideb: 5.4, alertas: 2, diferenca_do_esperado_na_uf: -0.4 }),
   linha(3, "Água Preta", { ideb: 4.8, alertas: 3, diferenca_do_esperado_na_uf: -0.6 }),
   linha(4, "Olinda", { ideb: 5.4 }),
+  // Com menos de 10 municípios, alertas e comparação por riqueza saem da tabela (como no Onde agir).
+  ...Array.from({ length: 6 }, (_, i) => linha(10 + i, `Município ${i + 1}`, { ideb: 4 })),
 ];
 
 vi.mock("../api/consultas", () => ({
@@ -75,10 +77,10 @@ describe("página Explorar", () => {
 
   it("começa ordenada pelo IDEB, com empate dividindo a posição", () => {
     abrir();
-    expect(nomes()).toEqual(["São José do Egito", "Olinda", "Recife", "Água Preta"]);
+    expect(nomes().slice(0, 4)).toEqual(["São José do Egito", "Olinda", "Recife", "Água Preta"]);
     const posicoes = within(screen.getByRole("table"))
       .getAllByRole("row")
-      .slice(1)
+      .slice(1, 5)
       .map((r) => r.querySelector(".pos")?.textContent);
     expect(posicoes).toEqual(["1", "2", "2", "4"]);
   });
@@ -113,6 +115,18 @@ describe("página Explorar", () => {
     abrir();
     await usuario.click(screen.getByRole("rowheader", { name: "Recife" }));
     expect(screen.getByRole("dialog")).toHaveTextContent("Recife");
+  });
+
+  it("com menos de 10 municípios, sem alertas nem comparação por riqueza", () => {
+    LINHAS.splice(4);
+    try {
+      abrir();
+      expect(screen.queryByRole("button", { name: "Dois alertas ou mais" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Alertas/ })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Acima da mesma riqueza" })).toBeInTheDocument();
+    } finally {
+      LINHAS.push(...Array.from({ length: 6 }, (_, i) => linha(10 + i, `Município ${i + 1}`, { ideb: 4 })));
+    }
   });
 
   it("exporta só as linhas filtradas", async () => {

@@ -12,6 +12,7 @@ import { IDEB_QUASE_MAXIMO } from "../componentes/graficos/calculos";
 import { PainelMunicipio } from "../componentes/PainelMunicipio";
 import { TabelaExplorar } from "../componentes/TabelaExplorar";
 import { ETAPAS, REDES, useFiltros } from "../filtros";
+import { MINIMO_MUNICIPIOS } from "../hooks/useCobertura";
 import { FILTROS_RAPIDOS, filtrarEOrdenar, paraCsv, useExplorar, type Ordem } from "../hooks/useExplorar";
 import { numero, percentil } from "../util/formato";
 import { de } from "./visao-geral/textos";
@@ -56,6 +57,13 @@ export function Explorar() {
   const idebs = d.linhas.map((l) => l.ideb);
   const acima = d.linhas.filter((l) => (l.diferenca_do_esperado_na_uf ?? 0) >= 0.3).length;
   const abaixo = d.linhas.filter((l) => (l.diferenca_do_esperado_na_uf ?? 0) <= -0.3).length;
+  // A comparação por riqueza só existe em UFs com pelo menos 10 municípios no recorte: sem ela,
+  // o número e os filtros de riqueza dariam zero, como se fosse um resultado.
+  const temRiqueza = d.linhas.some((l) => l.diferenca_do_esperado_na_uf !== null);
+  // Os alertas comparam o município com os outros do recorte: com menos de 10, como no Onde agir, saem.
+  const temAlertas = d.linhas.length >= MINIMO_MUNICIPIOS;
+  const ocultas = [...(temRiqueza ? [] : ["esperado"]), ...(temAlertas ? [] : ["alertas"])];
+  const filtrosRapidos = FILTROS_RAPIDOS.filter((f) => (temRiqueza || (f.chave !== "acima" && f.chave !== "abaixo")) && (temAlertas || f.chave !== "alertas"));
   const { ano_censo: anoCenso, ano_pib_per_capita: anoPib } = tabela.data.parametros;
   const comUf = filtros.uf === null;
   // Nota quase máxima no SAEB numa rede inteira: dado publicado, mas pouco plausível.
@@ -97,14 +105,19 @@ export function Explorar() {
                     </>
                   ),
                 },
-                {
-                  valor: numero(acima),
-                  descricao: (
-                    <>
-                      <b>municípios acima dos de mesma riqueza</b> na UF, por 0,3 ponto ou mais; {numero(abaixo)} abaixo
-                    </>
-                  ),
-                },
+                ...(temRiqueza
+                  ? [
+                      {
+                        valor: numero(acima),
+                        descricao: (
+                          <>
+                            <b>{acima === 1 ? "município acima" : "municípios acima"} dos de mesma riqueza</b> na UF, por 0,3 ponto ou mais; {numero(abaixo)}{" "}
+                            abaixo
+                          </>
+                        ),
+                      },
+                    ]
+                  : []),
                 {
                   valor: anoCenso ?? "—",
                   descricao: (
@@ -127,7 +140,7 @@ export function Explorar() {
               <input type="search" placeholder="Buscar município" value={busca} onChange={(e) => setBusca(e.target.value)} />
             </label>
             <div className="filtros-rapidos" role="group" aria-label="Filtros rápidos">
-              {FILTROS_RAPIDOS.map((f) => (
+              {filtrosRapidos.map((f) => (
                 <button
                   key={f.chave}
                   className={`chip ${ativos.includes(f.chave) ? "ativo" : ""}`}
@@ -152,13 +165,15 @@ export function Explorar() {
             </div>
           </div>
           <TabelaExplorar
-            key={`${busca}|${ativos.join(",")}|${ordem.coluna}|${ordem.crescente}`}
+            // Qualquer mudança no que a tabela mostra volta para a primeira página.
+            key={`${busca}|${ativos.join(",")}|${ordem.coluna}|${ordem.crescente}|${filtros.uf}|${filtros.etapa}|${filtros.rede}|${filtros.ano}`}
             linhas={linhas}
             referencia={d.linhas}
             ordem={ordem}
             aoOrdenar={setOrdem}
             comUf={comUf}
             aoSelecionar={selecionar}
+            ocultas={ocultas}
           />
           {quaseMaximos.length > 0 && (
             <div className="nota-secao">

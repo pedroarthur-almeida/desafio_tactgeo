@@ -2,7 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import type { FichaMunicipio } from "../api/tipos";
 import { evolucao, posicaoNaUf } from "../hooks/useFichaMunicipio";
-import { anosAtipicos, leituraDaInternet, semDadoParaOAlerta, textoDaPosicao, tituloDaFicha, valorDoAlerta } from "../paginas/ficha/textos";
+import {
+  anosAtipicos,
+  leituraDaInternet,
+  notaDaSerieDoMunicipio,
+  semIdebNoMunicipio,
+  semDadoParaOAlerta,
+  textoDaPosicao,
+  tituloDaFicha,
+  valorDoAlerta,
+} from "../paginas/ficha/textos";
 import { espalhar } from "../util/rotulos";
 
 const ficha = {
@@ -114,5 +123,48 @@ describe("leitura da internet nas escolas", () => {
   });
   it("menos de 5 pontos é estabilidade", () => {
     expect(leituraDaInternet(s(60, 62, 63))).toBe("A parcela pouco mudou desde 2021.");
+  });
+});
+
+describe("município sem IDEB na etapa, rede e edição", () => {
+  const base = {
+    nome: "Recife",
+    etapa: "ensino médio",
+    ensinoMedio: true,
+    rede: "pública",
+    redePublica: true,
+    ano: 2025,
+    anosComIdeb: [],
+    temNaPublica: false,
+  };
+  it("ensino médio antes de 2017 vem com o motivo e a edição de 2017", () => {
+    const r = semIdebNoMunicipio({ ...base, ano: 2015, anosComIdeb: [2017, 2019] });
+    expect(r.motivo).toBe("O INEP só publica o IDEB do ensino médio por município a partir de 2017.");
+    expect(r.acao).toEqual({ rotulo: "Ver a edição de 2017", ano: 2017 });
+  });
+  it("rede que nunca teve a etapa sugere a rede pública", () => {
+    const r = semIdebNoMunicipio({ ...base, rede: "municipal", redePublica: false, temNaPublica: true });
+    expect(r.motivo).toBe("Recife não tem IDEB da rede municipal no ensino médio em nenhuma edição.");
+    expect(r.acao).toEqual({ rotulo: "Ver a rede pública", rede: "PUBLICA" });
+  });
+  it("série que acabou antes leva à última edição com resultado", () => {
+    const r = semIdebNoMunicipio({ ...base, etapa: "anos iniciais", ensinoMedio: false, anosComIdeb: [2007, 2009] });
+    expect(r.motivo).toBe("A última edição com IDEB da rede pública nos anos iniciais em Recife foi a de 2009.");
+    expect(r.acao).toEqual({ rotulo: "Ver a edição de 2009", ano: 2009 });
+  });
+  it("buraco na série leva à edição mais próxima, de preferência a seguinte", () => {
+    const r = semIdebNoMunicipio({ ...base, ensinoMedio: false, etapa: "anos finais", ano: 2021, anosComIdeb: [2019, 2023] });
+    expect(r.motivo).toBe("O INEP não divulgou o IDEB de 2021 da rede pública nos anos finais em Recife.");
+    expect(r.acao?.ano).toBe(2023);
+  });
+});
+
+describe("nota da série do município no painel de evolução", () => {
+  const anos = [2005, 2007, 2009, 2011, 2013];
+  it("série curta, que acaba antes ou ausente ganha nota; completa, não", () => {
+    expect(notaDaSerieDoMunicipio("Cumaru", anos, [2009])).toBe("Cumaru: só 2009");
+    expect(notaDaSerieDoMunicipio("Cumaru", anos, [2005, 2007, 2009])).toBe("Cumaru: até 2009");
+    expect(notaDaSerieDoMunicipio("Cumaru", anos, [])).toBe("Cumaru: sem IDEB nesta rede");
+    expect(notaDaSerieDoMunicipio("Cumaru", anos, anos)).toBeNull();
   });
 });

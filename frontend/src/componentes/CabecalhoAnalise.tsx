@@ -28,14 +28,16 @@ export function CabecalhoAnalise({ sobrelinha, titulo, lead, numeros, lateral }:
           <p className="lead" style={lateral ? undefined : { maxWidth: "70ch" }}>
             {lead}
           </p>
-          <div className={`numeros ${lateral ? "" : "em-linha"}`} style={lateral ? undefined : { flexDirection: "row", flexWrap: "wrap", gap: "0 40px" }}>
-            {numeros.map((n, i) => (
-              <div key={i} className="numero" style={lateral ? undefined : { flex: "1 1 260px" }}>
-                <div className="v num">{n.valor}</div>
-                <div className="d">{n.descricao}</div>
-              </div>
-            ))}
-          </div>
+          {numeros.length > 0 && (
+            <div className={`numeros ${lateral ? "" : "em-linha"}`} style={lateral ? undefined : { flexDirection: "row", flexWrap: "wrap", gap: "0 40px" }}>
+              {numeros.map((n, i) => (
+                <div key={i} className="numero" style={lateral ? undefined : { flex: "1 1 260px" }}>
+                  <div className="v num">{n.valor}</div>
+                  <div className="d">{n.descricao}</div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
         {lateral && <div className="mapa-area">{lateral}</div>}
       </div>
