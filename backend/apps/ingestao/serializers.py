@@ -49,5 +49,9 @@ class StatusSerializer(serializers.Serializer):
     banco = serializers.CharField()
     ultima_atualizacao = serializers.DictField(
         child=serializers.DateTimeField(allow_null=True),
-        help_text="Fonte -> fim da última carga com dados novos",
+        help_text="Fonte -> fim da última carga com dados novos (nulo: a fonte ainda não foi carregada)",
+    )
+    em_andamento = serializers.ListField(
+        child=serializers.CharField(),
+        help_text="Fontes com carga em curso, iniciada nas últimas 3 horas",
     )

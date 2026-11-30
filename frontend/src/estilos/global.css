@@ -951,6 +951,70 @@ main {
   }
 }
 
+/* Tela de espera da primeira carga: no lugar das abas até os dados estarem completos. */
+.espera-dados {
+  max-width: 68ch;
+  padding: 48px 0;
+}
+.espera-dados h1 {
+  margin: 8px 0 14px;
+  font: 800 40px/1.1 var(--fonte-titulo);
+  letter-spacing: -0.03em;
+  color: var(--texto);
+}
+.espera-dados .sobrelinha {
+  color: var(--alvor-texto);
+}
+.espera-dados .lead {
+  margin: 0 0 20px;
+  color: var(--texto-2);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.espera-dados .comando {
+  display: block;
+  margin-bottom: 20px;
+  padding: 12px 14px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 13px;
+}
+.espera-dados .fontes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--borda);
+}
+.espera-dados .fontes li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--borda);
+  color: var(--texto-3);
+  font-size: 14px;
+}
+.espera-dados .fontes li small {
+  font-size: 12.5px;
+}
+.espera-dados .fontes .pronta {
+  color: var(--texto);
+}
+.espera-dados .fontes .pronta span {
+  color: var(--bom);
+  font-weight: 700;
+}
+.espera-dados .fontes .agora {
+  color: var(--texto);
+  font-weight: 600;
+}
+.espera-dados .fontes .agora small {
+  color: var(--alvor-texto);
+}
+
 /* Como ler o painel: blocos de texto em largura de leitura. */
 .sobre {
   display: grid;

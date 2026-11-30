@@ -2,6 +2,7 @@ import { Navigate, Route, Routes, useLocation } from "react-router";
 
 import { BarraLateral, TopoMovel } from "./componentes/BarraLateral";
 import { ProvedorDica } from "./componentes/Dica";
+import { EsperaPelosDados } from "./componentes/EsperaPelosDados";
 import { Aprendizagem } from "./paginas/Aprendizagem";
 import { Condicoes } from "./paginas/Condicoes";
 import { Explorar } from "./paginas/Explorar";
@@ -27,18 +28,20 @@ export function App() {
         <div className="conteudo">
           <TopoMovel tema={tema} alternarTema={alternarTema} />
           <main id="conteudo">
-            <Routes>
-              <Route index element={<VisaoGeral />} />
-              <Route path="aprendizagem" element={<Aprendizagem />} />
-              <Route path="condicoes" element={<Condicoes />} />
-              <Route path="onde-agir" element={<OndeAgir />} />
-              <Route path="diagnostico" element={<Redirecionar para="/aprendizagem" />} />
-              <Route path="demografia" element={<Redirecionar para="/condicoes" />} />
-              <Route path="explorar" element={<Explorar />} />
-              <Route path="municipio/:codigo" element={<Ficha />} />
-              <Route path="sobre" element={<Sobre />} />
-              <Route path="*" element={<NaoEncontrada />} />
-            </Routes>
+            <EsperaPelosDados>
+              <Routes>
+                <Route index element={<VisaoGeral />} />
+                <Route path="aprendizagem" element={<Aprendizagem />} />
+                <Route path="condicoes" element={<Condicoes />} />
+                <Route path="onde-agir" element={<OndeAgir />} />
+                <Route path="diagnostico" element={<Redirecionar para="/aprendizagem" />} />
+                <Route path="demografia" element={<Redirecionar para="/condicoes" />} />
+                <Route path="explorar" element={<Explorar />} />
+                <Route path="municipio/:codigo" element={<Ficha />} />
+                <Route path="sobre" element={<Sobre />} />
+                <Route path="*" element={<NaoEncontrada />} />
+              </Routes>
+            </EsperaPelosDados>
           </main>
         </div>
       </div>

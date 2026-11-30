@@ -3,7 +3,8 @@ Consultas que cruzam domínios: resumo (cartões), tabela analítica por
 município, desigualdade entre municípios e ficha do município.
 
 Os insights estão descritos em docs/dados.md (seção "Insights"). Cálculos
-mais pesados ficam em cache, que o ETL limpa ao terminar uma carga.
+mais pesados ficam em cache, com a chave presa à versão dos dados (ver
+apps/ingestao/versao.py).
 """
 
 import math
@@ -16,6 +17,7 @@ from django.db.models import Count, Max, Q, Sum
 from apps.educacao.choices import AbrangenciaIdeb, Dependencia, Etapa, Rede
 from apps.educacao.models import CensoEscola, IdebMunicipal, IdebOficial, ResumoCensoMunicipio
 from apps.educacao.selectors import totais_censo
+from apps.ingestao.versao import chave_versionada
 from apps.socioeconomico.models import PibMunicipio, PopulacaoMunicipio
 from apps.territorios.models import UF, Municipio
 
@@ -179,7 +181,7 @@ def resumo(*, uf: str | None = None, municipio: int | None = None, ano: int | No
     Para Brasil e UF, o IDEB é o **oficial** do INEP (ponderado pelo número de
     alunos), e não a média dos municípios (ver docs/dados.md).
     """
-    chave = f"resumo:{uf or ''}:{municipio or ''}:{ano or ''}"
+    chave = chave_versionada(f"resumo:{uf or ''}:{municipio or ''}:{ano or ''}")
     if (dados := cache.get(chave)) is not None:
         return dados
 
@@ -307,7 +309,7 @@ def tabela_municipios(
     Com `detalhes=False`, as linhas saem sem `CAMPOS_DE_DETALHE` (cerca de 30% do
     tamanho no recorte do Brasil); com `municipio`, só a linha dele.
     """
-    chave = f"tabela:{ano}:{etapa}:{rede}"
+    chave = chave_versionada(f"tabela:{ano}:{etapa}:{rede}")
     if (dados := cache.get(chave)) is None:
         dados = _calcular_tabela(ano, etapa, rede)
         cache.set(chave, dados)
@@ -565,7 +567,7 @@ def desigualdade(*, etapa: str, rede: str, uf: str | None = None) -> dict:
     amplitude entre os 10% melhores e os 10% piores, para o recorte e para o Brasil.
     Com UF, inclui a série de cada município (para o gráfico de pontos).
     """
-    chave = f"desigualdade:{etapa}:{rede}:{uf or ''}"
+    chave = chave_versionada(f"desigualdade:{etapa}:{rede}:{uf or ''}")
     if (dados := cache.get(chave)) is not None:
         return dados
 
@@ -704,7 +706,7 @@ def trajetoria_entre_etapas(*, rede: str, uf: str | None = None) -> dict:
     anos finais. Quem perde muitas posições de uma etapa para a outra em várias edições
     seguidas tem um problema recorrente nos anos finais, e não um resultado isolado.
     """
-    chave = f"trajetoria:{rede}:{uf or ''}"
+    chave = chave_versionada(f"trajetoria:{rede}:{uf or ''}")
     if (dados := cache.get(chave)) is not None:
         return dados
     if uf:
@@ -811,7 +813,7 @@ def evolucao_matriculas(*, uf: str | None = None, ano: int | None = None) -> dic
         raise ResumoCensoMunicipio.DoesNotExist("Sem Censo Escolar até o ano pedido.")
     inicial, final = anos[0], anos[-1]
 
-    chave = f"matriculas:{uf or ''}:{final}"
+    chave = chave_versionada(f"matriculas:{uf or ''}:{final}")
     if (dados := cache.get(chave)) is not None:
         return dados
 

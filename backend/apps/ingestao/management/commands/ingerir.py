@@ -68,7 +68,6 @@ class Command(BaseCommand):
             try:
                 execucao = PIPELINES[fonte](**parametros).executar()
             except Exception as erro:
-                self._limpar_cache(resultados)
                 self._resumo(resultados)
                 raise CommandError(
                     f"Falha em {fonte}: {erro}. As fontes seguintes não foram executadas. "
@@ -76,13 +75,17 @@ class Command(BaseCommand):
                 ) from erro
             resultados.append(execucao)
             self.stdout.write(self._linha(execucao))
+            # A cada fonte, e não só no fim: quem abre o dashboard durante a carga
+            # vê os dados já carregados. As chaves do cache também mudam com a
+            # versão dos dados (apps/ingestao/versao.py), o que cobre uma carga
+            # interrompida antes de chegar aqui.
+            self._limpar_cache(execucao)
 
-        self._limpar_cache(resultados)
         self._resumo(resultados)
 
-    def _limpar_cache(self, resultados) -> None:
+    def _limpar_cache(self, execucao) -> None:
         """Os dados mudaram: as respostas da API guardadas em cache deixam de valer."""
-        if not any(e.situacao == SituacaoExecucao.SUCESSO for e in resultados):
+        if execucao.situacao != SituacaoExecucao.SUCESSO:
             return
         try:
             cache.clear()

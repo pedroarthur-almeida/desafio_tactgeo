@@ -13,10 +13,27 @@ import type {
   IdebOficial,
   Paginado,
   Resumo,
+  StatusDaCarga,
   TabelaMunicipios,
   Trajetoria,
   UF,
 } from "./tipos";
+
+/**
+ * Situação da carga dos dados. Enquanto falta alguma fonte, pergunta de novo a cada 15 s;
+ * com tudo carregado, para de perguntar.
+ */
+export function useStatusDaCarga() {
+  return useQuery({
+    queryKey: ["status"],
+    queryFn: ({ signal }) => buscar<StatusDaCarga>("status/", {}, signal),
+    staleTime: 0,
+    refetchInterval: (consulta) => {
+      const dados = consulta.state.data;
+      return !dados || Object.values(dados.ultima_atualizacao).some((v) => v === null) ? 15_000 : false;
+    },
+  });
+}
 
 export function useUfs() {
   return useQuery({

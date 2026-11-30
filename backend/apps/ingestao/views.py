@@ -1,8 +1,10 @@
 import logging
+from datetime import timedelta
 
 import django_filters
 from django.db import DatabaseError, connection
 from django.db.models import Max
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import mixins, status, viewsets
 from rest_framework.response import Response
@@ -14,6 +16,10 @@ from .models import ExecucaoIngestao, Fonte, SituacaoExecucao
 from .serializers import ExecucaoIngestaoSerializer, StatusSerializer
 
 logger = logging.getLogger(__name__)
+
+# A carga completa leva uns 10 minutos; uma execução "em andamento" mais antiga que
+# isto foi interrompida e não deve fazer o dashboard anunciar uma carga em curso.
+JANELA_DA_CARGA_EM_ANDAMENTO = timedelta(hours=3)
 
 
 class ExecucaoFilter(django_filters.FilterSet):
@@ -50,6 +56,16 @@ class StatusView(APIView):
                 .annotate(fim=Max("finalizada_em"))
                 .values_list("fonte", "fim")
             )
+            # Uma carga interrompida (container derrubado) fica "em andamento" para
+            # sempre; só contam as iniciadas há pouco.
+            em_andamento = sorted(
+                set(
+                    ExecucaoIngestao.objects.filter(
+                        situacao=SituacaoExecucao.EM_ANDAMENTO,
+                        iniciada_em__gte=timezone.now() - JANELA_DA_CARGA_EM_ANDAMENTO,
+                    ).values_list("fonte", flat=True)
+                )
+            )
         except DatabaseError:
             logger.exception("Banco indisponível na verificação de status")
             return Response(
@@ -61,5 +77,6 @@ class StatusView(APIView):
                 "api": "ok",
                 "banco": "ok",
                 "ultima_atualizacao": {fonte: ultimas.get(fonte) for fonte in Fonte.values},
+                "em_andamento": em_andamento,
             }
         )
