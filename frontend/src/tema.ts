@@ -1,4 +1,4 @@
-/** Modo claro ou escuro: segue o sistema até a pessoa escolher, e a escolha fica salva. */
+/** Modo claro ou escuro: abre no claro, e a escolha da pessoa fica salva. */
 
 import { useCallback, useEffect, useState } from "react";
 
@@ -7,8 +7,7 @@ const CHAVE = "alvor:tema";
 
 function temaInicial(): Tema {
   const salvo = localStorage.getItem(CHAVE);
-  if (salvo === "claro" || salvo === "escuro") return salvo;
-  return matchMedia("(prefers-color-scheme: dark)").matches ? "escuro" : "claro";
+  return salvo === "escuro" ? "escuro" : "claro";
 }
 
 export function useTema(): [Tema, () => void] {

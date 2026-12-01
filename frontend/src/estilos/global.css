@@ -1044,6 +1044,35 @@ main {
 .espera-dados .fontes .agora small {
   color: var(--alvor-texto);
 }
+/* Fonte em carga: três pontos que acendem em sequência. Só opacidade, sem refazer o layout. */
+.pontos-carregando {
+  display: inline-flex;
+  gap: 3px;
+}
+.pontos-carregando i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--alvor);
+  opacity: 0.25;
+  animation: ponto-acende 1.2s ease-in-out infinite;
+}
+.pontos-carregando i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.pontos-carregando i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes ponto-acende {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
 
 /* ================================================================ como ler o painel */
 

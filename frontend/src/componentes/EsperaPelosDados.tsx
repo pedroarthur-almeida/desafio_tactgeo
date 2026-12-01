@@ -67,7 +67,19 @@ export function EsperaPelosDados({ children }: Readonly<{ children: ReactNode }>
           const agora = data.em_andamento.includes(fonte);
           return (
             <li key={fonte} className={pronta ? "pronta" : agora ? "agora" : undefined}>
-              <span aria-hidden="true">{pronta ? "✓" : agora ? "…" : ""}</span>
+              <span aria-hidden="true">
+                {pronta ? (
+                  "✓"
+                ) : agora ? (
+                  <span className="pontos-carregando">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                ) : (
+                  ""
+                )}
+              </span>
               {nome}
               <small>{pronta ? "pronta" : agora ? "carregando agora" : "na fila"}</small>
             </li>
